@@ -196,11 +196,17 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         // PLAY button, above the tab bar.
         val pw = u * 0.62f; val ph = u * 0.17f
         val py = tabH + u * 0.07f
-        button(w / 2f - pw / 2f, py, pw, ph, Color(0.20f, 0.62f, 0.30f, 1f), ::play)
-        texts += { text("PLAY", w / 2f, py + ph / 2f, u / 220f) }
-        if (GameWebSocketClient.serverStatus != ServerStatus.READY) {
+        val status = GameWebSocketClient.serverStatus
+        if (status.canPlay) button(w / 2f - pw / 2f, py, pw, ph, Color(0.20f, 0.62f, 0.30f, 1f), ::play)
+        else { sr.color = Color(0.25f, 0.27f, 0.30f, 1f); sr.rect(w / 2f - pw / 2f, py, pw, ph) }     // disabled: no tap target
+        texts += { text("PLAY", w / 2f, py + ph / 2f, u / 220f, if (status.canPlay) Color.WHITE else Color(0.55f, 0.57f, 0.60f, 1f)) }
+        if (!status.canPlay) {
             val warnY = py + ph + u * 0.09f
-            val msg = if (GameWebSocketClient.serverStatus == ServerStatus.WAKING) "Server is waking up (free hosting, ~1 min)..." else "Contacting the server..."
+            val msg = when (status) {
+                ServerStatus.WAKING -> "Server is waking up (free hosting, ~1 min)..."
+                ServerStatus.UNAVAILABLE -> "Server unavailable - still trying..."
+                else -> "Contacting the server..."
+            }
             texts += { text(msg, w / 2f, warnY, u / 480f, gold) }
         }
         texts += { text("deck avg ${"%.1f".format(choices.deck.averageElixir(CardHandUI.COSTS::getValue))} elixir", w / 2f, py + ph + u * 0.035f, u / 480f, Color.LIGHT_GRAY) }

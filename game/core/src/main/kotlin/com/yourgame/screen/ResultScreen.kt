@@ -33,7 +33,7 @@ class ResultScreen(private val game: StrifelandsGame) : ScreenAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 val fx = screenX.toFloat()
                 val fy = Gdx.graphics.height - screenY.toFloat()
-                if (inside(fx, fy, againY)) {
+                if (inside(fx, fy, againY) && GameWebSocketClient.serverStatus.canPlay) {
                     SoundManager.sfx("click", 0.8f, 0f)
                     GameWebSocketClient.joinQueue()
                     game.setScreen(MatchmakingScreen(game))
@@ -84,7 +84,9 @@ class ResultScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         }
         game.font.setUiScale(1.5f)
         game.font.color = Color.WHITE
+        game.font.color = if (GameWebSocketClient.serverStatus.canPlay) Color.WHITE else Color.GRAY
         game.font.drawCentered(game.batch, "PLAY AGAIN", w / 2f, againY + btnH / 2f)
+        game.font.color = Color.WHITE
         game.font.drawCentered(game.batch, "MENU", w / 2f, menuY + btnH / 2f)
         game.batch.end()
         System.getProperty("resultshot")?.let { if (++frames == 10) { shot(it); Gdx.app.exit() } }
