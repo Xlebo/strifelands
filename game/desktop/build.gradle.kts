@@ -17,7 +17,11 @@ application {
 tasks.named<JavaExec>("run") {
     // Gdx.files.internal() resolves against the working dir on desktop; Android reads the same folder from the APK.
     workingDir = rootProject.file("game/android/src/main/assets")
-    val url = project.findProperty("serverUrl")?.toString() ?: "ws://localhost:8080/ws"
+    val profile = project.findProperty("server")?.toString() ?: "render"
+    val url = project.findProperty("serverUrl")?.toString()
+        ?: mapOf("render" to "wss://cr-spinoff.onrender.com/ws", "local" to "ws://localhost:8080/ws",
+                 "emulator" to "ws://10.0.2.2:8080/ws")[profile]
+        ?: error("Unknown -Pserver=$profile (render | local | emulator)")
     jvmArgs("-DserverUrl=$url")
     // Dev preview (scripted battle, no server):  ./gradlew :game:desktop:run -Ppreview
     if (project.hasProperty("preview")) jvmArgs("-Dpreview=true")

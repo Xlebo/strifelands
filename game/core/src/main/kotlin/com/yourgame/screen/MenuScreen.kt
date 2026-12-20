@@ -14,6 +14,7 @@ import com.yourgame.audio.SoundManager
 import com.yourgame.menu.MenuChoices
 import com.yourgame.menu.MenuStore
 import com.yourgame.network.GameWebSocketClient
+import com.yourgame.network.ServerStatus
 import com.yourgame.shared.BotPersonality
 import com.yourgame.shared.CardType
 import com.yourgame.shared.GameMode
@@ -197,6 +198,11 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
         val py = tabH + u * 0.07f
         button(w / 2f - pw / 2f, py, pw, ph, Color(0.20f, 0.62f, 0.30f, 1f), ::play)
         texts += { text("PLAY", w / 2f, py + ph / 2f, u / 220f) }
+        if (GameWebSocketClient.serverStatus != ServerStatus.READY) {
+            val warnY = py + ph + u * 0.09f
+            val msg = if (GameWebSocketClient.serverStatus == ServerStatus.WAKING) "Server is waking up (free hosting, ~1 min)..." else "Contacting the server..."
+            texts += { text(msg, w / 2f, warnY, u / 480f, gold) }
+        }
         texts += { text("deck avg ${"%.1f".format(choices.deck.averageElixir(CardHandUI.COSTS::getValue))} elixir", w / 2f, py + ph + u * 0.035f, u / 480f, Color.LIGHT_GRAY) }
     }
 

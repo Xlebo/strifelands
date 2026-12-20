@@ -20,8 +20,12 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        // Override serverUrl in gradle.properties for Wi-Fi or Railway testing.
-        val serverUrl = project.findProperty("serverUrl")?.toString() ?: "ws://10.0.2.2:8080/ws"
+        // Server profile: -Pserver=render|local|emulator (see gradle.properties); -PserverUrl=ws://<PC IP>:8080/ws for a phone on Wi-Fi.
+        val profile = project.findProperty("server")?.toString() ?: "render"
+        val serverUrl = project.findProperty("serverUrl")?.toString()
+            ?: mapOf("render" to "wss://cr-spinoff.onrender.com/ws", "local" to "ws://localhost:8080/ws",
+                     "emulator" to "ws://10.0.2.2:8080/ws")[profile]
+            ?: error("Unknown -Pserver=$profile (render | local | emulator)")
         buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
     }
 

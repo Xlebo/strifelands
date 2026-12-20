@@ -5,6 +5,8 @@ import com.badlogic.gdx.Gdx
 import com.yourgame.shared.*
 import io.ktor.client.*
 import io.ktor.client.plugins.websocket.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -51,8 +53,31 @@ object GameWebSocketClient {
     private val wantsToQueue = AtomicBoolean(false)
     private val joinSignal   = Channel<Unit>(Channel.CONFLATED)
 
+    @Volatile var serverStatus = ServerStatus.CHECKING
+        private set
+
     fun start(serverUrl: String, scope: CoroutineScope) {
+        scope.launch { wakeServer(serverUrl) }
         scope.launch { connectLoop(serverUrl) }
+    }
+
+    /**
+     * Pings GET /health right at launch so a sleeping free-tier server starts booting while the player is still
+     * in the menu. The menu shows a hint until it answers. Gives up quietly after 3 minutes (the connect loop
+     * keeps retrying on its own).
+     */
+    private suspend fun wakeServer(serverUrl: String) {
+        val url = try { healthUrlFor(serverUrl) } catch (e: Exception) { serverStatus = ServerStatus.READY; return }
+        val t0 = System.currentTimeMillis()
+        while (System.currentTimeMillis() - t0 < 180_000L) {
+            val ok = try {
+                withTimeout(20_000L) { httpClient.get(url).status.value in 200..299 }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
+            if (ok) { serverStatus = ServerStatus.READY; println("[Network] Server is up ($url)"); return }
+            if (System.currentTimeMillis() - t0 > 2_000L) serverStatus = ServerStatus.WAKING
+            delay(2_000L)
+        }
+        serverStatus = ServerStatus.READY
     }
 
     /** Call when the user taps PLAY (or PLAY AGAIN). Safe to call before the WebSocket connects. */

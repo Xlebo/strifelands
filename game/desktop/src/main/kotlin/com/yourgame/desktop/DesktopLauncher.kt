@@ -12,7 +12,7 @@ fun main() {
         setForegroundFPS(60)
         setBackBufferConfig(8, 8, 8, 8, 16, 0, 4)   // 4x MSAA keeps the low-poly edges clean
     }
-    val serverUrl = System.getProperty("serverUrl", "ws://localhost:8080/ws")
+    val serverUrl = System.getProperty("serverUrl", "wss://cr-spinoff.onrender.com/ws")
     val preview = System.getProperty("preview") != null || System.getProperty("cardart") != null
     Lwjgl3Application(ClashGame(serverUrl, preview), config)
 }
