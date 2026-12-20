@@ -3,6 +3,7 @@ package com.yourgame.server.bots
 import com.yourgame.server.CardDefs
 import com.yourgame.server.GameState
 import com.yourgame.shared.*
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.random.Random
 
@@ -68,6 +69,8 @@ object BotFactory {
         BotPersonality.RUSHER   -> RusherBot()
         BotPersonality.DEFENDER -> DefenderBot()
         BotPersonality.CHAOS    -> ChaosBot(seed)
+        BotPersonality.COACH    -> CoachBot()
+        BotPersonality.MASTER   -> MasterBot()
     }
 }
 
@@ -156,4 +159,100 @@ class DefenderBot : Bot {
     }
 
     private fun dist(ax: Float, ay: Float, bx: Float, by: Float) = hypot(ax - bx, ay - by)
+}
+
+/** Away from keyboard: never plays a card. A sparring partner for practising (the towers still shoot back). */
+class CoachBot : Bot {
+    override val name = "coach"
+    override val deck: List<CardType> = Decks.DEFAULT
+    override fun decide(view: BotView): Play? = null
+}
+
+/**
+ * The strongest opponent. It plays like a careful human with perfect information:
+ *  - never wastes elixir: defends only as much as the threat needs and lets its own troops finish the job;
+ *  - spells only where they trade well (cluster value above the cost, or a tower it can finish);
+ *  - answers every threat from behind its own tower with the fitting counter (air: Minions/Sharpshooter, ground: Mini PEKKA/Knight);
+ *  - attacks only with a full bar: a Giant in the lane of the weakest enemy tower, shooters behind it, then more support.
+ */
+class MasterBot : Bot {
+    override val name = "master"
+    override val deck = listOf(
+        CardType.GIANT, CardType.MINI_PEKKA, CardType.KNIGHT, CardType.SHARPSHOOTER,
+        CardType.MUSKETEER, CardType.MINIONS, CardType.ZAP, CardType.FIREBALL,
+    )
+
+    private var pushLane = 150f
+    private var lastSpellMs = Long.MAX_VALUE
+
+    private fun value(u: UnitState): Float = CardDefs[u.card].elixirCost.toFloat() / Footprints.spawnCount(u.card) * (u.hp.toFloat() / u.maxHp).coerceAtLeast(0.3f)
+    private fun dist(ax: Float, ay: Float, bx: Float, by: Float) = hypot(ax - bx, ay - by)
+
+    override fun decide(view: BotView): Play? {
+        val enemies = view.enemyUnits
+        // 1. Finish a tower with a fireball.
+        if (view.canAfford(CardType.FIREBALL)) {
+            view.enemyTowers.filter { it.hp <= CardDefs[CardType.FIREBALL].damage && (it.type == TowerType.PRINCESS || view.enemyTowers.size == 1) }
+                .minByOrNull { it.hp }?.let { return Play(CardType.FIREBALL, it.x, it.y) }
+        }
+        // 2. Spells where they trade well: what the spell kills counts in full, what it only hurts or stuns counts a little.
+        if (lastSpellMs - view.timeRemainingMs > 1_500L || lastSpellMs < view.timeRemainingMs) {
+            for ((spell, minValue) in listOf(CardType.FIREBALL to 5.5f, CardType.ZAP to 3.2f)) {
+                if (!view.canAfford(spell)) continue
+                val r = Footprints.spellRadius(spell) * 0.8f
+                val dmg = CardDefs[spell].damage
+                fun worth(c: UnitState): Float = enemies.filter { dist(it.x, it.y, c.x, c.y) < r }
+                    .sumOf { (if (it.hp <= dmg) value(it) else value(it) * 0.3f).toDouble() }.toFloat()
+                val best = enemies.maxByOrNull { worth(it) } ?: continue
+                if (worth(best) >= minValue && enemies.count { dist(it.x, it.y, best.x, best.y) < r } >= 2) {
+                    lastSpellMs = view.timeRemainingMs
+                    return Play(spell, best.x, best.y)
+                }
+            }
+        }
+        // 3. Defence: the most dangerous enemy group on my side, or about to reach it.
+        val ys = Arena.placementYRange(view.me)
+        val danger = enemies.filter { view.inMyHalf(it.y) || abs(it.y - Arena.RIVER_MID) < 300f }
+        if (danger.isNotEmpty()) {
+            val lead = danger.minByOrNull { u -> view.myTowers.minOfOrNull { dist(u.x, u.y, it.x, it.y) } ?: 0f }!!
+            val group = danger.filter { dist(it.x, it.y, lead.x, lead.y) < 400f }
+            val threat = group.sumOf { value(it).toDouble() }.toFloat()
+            val mine = view.myUnits.filter { dist(it.x, it.y, lead.x, lead.y) < 450f }.sumOf { value(it).toDouble() }.toFloat()
+            if (mine < threat * 0.9f) {
+                val air = group.count { it.isFlying }
+                val tanky = group.any { it.card == CardType.GIANT }
+                val order = when {
+                    air * 2 > group.size -> listOf(CardType.MINIONS, CardType.SHARPSHOOTER, CardType.MUSKETEER)
+                    tanky -> listOf(CardType.MINI_PEKKA, CardType.SHARPSHOOTER, CardType.MUSKETEER, CardType.KNIGHT)
+                    threat >= 6f -> listOf(CardType.MINI_PEKKA, CardType.KNIGHT, CardType.SHARPSHOOTER, CardType.MUSKETEER)
+                    else -> listOf(CardType.KNIGHT, CardType.MUSKETEER, CardType.MINI_PEKKA, CardType.MINIONS)
+                }
+                val card = firstAffordable(view, *order.toTypedArray())
+                if (card != null) {
+                    // ranged units stand back, melee units meet the enemy in front of the tower
+                    val back = if (card == CardType.KNIGHT || card == CardType.MINI_PEKKA) 100f else 250f
+                    val py = if (view.me == 0) lead.y - back else lead.y + back
+                    return view.troop(card, lead.x, py.coerceIn(ys.start, ys.endInclusive))
+                }
+            }
+            if (mine >= threat * 0.9f && enemies.size > 0 && view.elixir < 9f) return null    // our troops have it covered: save elixir
+        }
+        // 4. Attack with a full bar. Support a pushing troop of mine first, otherwise start a new push.
+        val pusher = view.myUnits.filter { it.card == CardType.GIANT || it.card == CardType.MINI_PEKKA || it.card == CardType.KNIGHT }
+            .filter { view.inMyHalf(it.y) }.maxByOrNull { if (view.me == 0) it.y else -it.y }
+        if (pusher != null && view.elixir >= 4f) {
+            val sup = firstAffordable(view, CardType.SHARPSHOOTER, CardType.MUSKETEER, CardType.MINIONS)
+            if (sup != null && view.myUnits.count { it.card == sup } < 2) {
+                val py = if (view.me == 0) pusher.y - 200f else pusher.y + 200f
+                return view.troop(sup, pusher.x, py.coerceIn(ys.start, ys.endInclusive))
+            }
+        }
+        if (view.elixir >= 9f) {
+            val target = view.enemyTowers.filter { it.type == TowerType.PRINCESS }.minByOrNull { it.hp }
+            pushLane = if (target != null && target.x > Arena.CENTER_BRIDGE_X) 850f else 150f
+            val tank = firstAffordable(view, CardType.GIANT, CardType.MINI_PEKKA, CardType.KNIGHT) ?: return null
+            return view.troop(tank, pushLane, view.myY(if (tank == CardType.GIANT) 500f else 600f))
+        }
+        return null
+    }
 }

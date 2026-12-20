@@ -36,18 +36,38 @@ class BotMatchTest {
     }
 
     @Test fun `an active bot beats the idle bot from either side`() {
-        for (maker in listOf({ RusherBot() as Bot }, { DefenderBot() as Bot })) for (seed in seeds) {
-            val asP0 = MatchSimulator.run(maker(), IdleBot())
-            val asP1 = MatchSimulator.run(IdleBot(), maker())
-            assertEquals(0, asP0.winner, "${maker().name} as player 0 should beat idle (seed $seed)")
-            assertEquals(1, asP1.winner, "${maker().name} as player 1 should beat idle (seed $seed)")
+        for (maker in listOf({ RusherBot() as Bot }, { DefenderBot() as Bot }, { MasterBot() as Bot })) for (seed in seeds) {
+            val asP0 = MatchSimulator.run(maker(), CoachBot())
+            val asP1 = MatchSimulator.run(CoachBot(), maker())
+            assertEquals(0, asP0.winner, "${maker().name} as player 0 should beat the coach (seed $seed)")
+            assertEquals(1, asP1.winner, "${maker().name} as player 1 should beat the coach (seed $seed)")
         }
     }
 
-    @Test fun `idle against idle plays regular time plus overtime and ends in a draw`() {
-        val r = MatchSimulator.run(IdleBot(), IdleBot())
+    @Test fun `coach against coach plays regular time plus overtime and ends in a draw`() {
+        val r = MatchSimulator.run(CoachBot(), CoachBot())
         assertFalse(r.byKing)
         assertEquals(3_600 + 1_200, r.ticks)      // 3 min + 1 min overtime at 20 ticks/s
         assertEquals(DRAW, r.winner)
+    }
+
+    @Test fun `the master beats every other bot from either seat`() {
+        for (other in listOf({ RusherBot() as Bot }, { DefenderBot() as Bot })) {
+            val asP0 = MatchSimulator.run(MasterBot(), other()); val asP1 = MatchSimulator.run(other(), MasterBot())
+            assertEquals(0, asP0.winner, "master as player 0 vs ${other().name}")
+            assertEquals(1, asP1.winner, "master as player 1 vs ${other().name}")
+        }
+        var wins = 0; var games = 0
+        for (seed in seeds) {
+            if (MatchSimulator.run(MasterBot(), ChaosBot(seed)).winner == 0) wins++
+            if (MatchSimulator.run(ChaosBot(seed), MasterBot()).winner == 1) wins++
+            games += 2
+        }
+        assertTrue(wins >= games * 0.9, "master won only $wins of $games against chaos")
+    }
+
+    @Test fun `the coach never plays and a bot match against it is won by whoever plays`() {
+        val r = MatchSimulator.run(CoachBot(), MasterBot())
+        assertEquals(0, r.plays[0]); assertEquals(1, r.winner)
     }
 }

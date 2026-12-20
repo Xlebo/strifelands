@@ -21,7 +21,7 @@ enum class CardType {
 enum class GameMode { PVP, BOT }
 
 /** Play style of the server-side bot opponent. */
-enum class BotPersonality { RUSHER, DEFENDER, CHAOS }
+enum class BotPersonality { RUSHER, DEFENDER, CHAOS, COACH, MASTER }
 
 /** Deck rules, shared so the menu and the server agree. */
 object Decks {

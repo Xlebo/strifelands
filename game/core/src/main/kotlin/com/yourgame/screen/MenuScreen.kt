@@ -175,7 +175,8 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
             val headY = y - u * 0.02f
             texts += { text("OPPONENT STYLE", w / 2f, headY, u / 480f, gold) }
             y -= u * 0.06f
-            val ch = u * 0.14f
+            val few = BotPersonality.entries.size <= 3
+            val ch = if (few) u * 0.14f else u * 0.10f
             for (p in BotPersonality.entries) {
                 val on = choices.bot == p
                 val bx = w / 2f - u * 0.45f
@@ -185,7 +186,7 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
                 val (name, blurb) = botInfo(p)
                 texts += { text(name, w / 2f, by + ch * 0.66f, u / 400f) }
                 texts += { text(blurb, w / 2f, by + ch * 0.28f, u / 500f, Color.LIGHT_GRAY) }
-                y = by - u * 0.025f
+                y = by - (if (few) u * 0.025f else u * 0.012f)
             }
         } else {
             val infoY = y - u * 0.05f
@@ -216,6 +217,8 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         BotPersonality.RUSHER   -> "RUSHER" to "pushes lanes non-stop"
         BotPersonality.DEFENDER -> "DEFENDER" to "waits, counters, then strikes"
         BotPersonality.CHAOS    -> "CHAOS" to "random deck, random plays"
+        BotPersonality.COACH    -> "COACH" to "away from keyboard, never plays"
+        BotPersonality.MASTER   -> "MASTER" to "very strong, hard to beat"
     }
 
     // ── DECK tab ──────────────────────────────────────────────────────────────
