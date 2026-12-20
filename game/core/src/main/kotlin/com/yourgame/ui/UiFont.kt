@@ -24,4 +24,12 @@ object UiFont {
     }
 }
 
+private val centerLayout = com.badlogic.gdx.graphics.g2d.GlyphLayout()
+
+/** Draws [text] centred on ([cx], [cy]) using its real measured size, at the current scale and colour. */
+fun BitmapFont.drawCentered(batch: com.badlogic.gdx.graphics.g2d.Batch, text: String, cx: Float, cy: Float) {
+    centerLayout.setText(this, text)
+    draw(batch, text, cx - centerLayout.width / 2f, cy + centerLayout.height / 2f)
+}
+
 fun BitmapFont.setUiScale(scale: Float) = data.setScale(scale * UiFont.UNIT)

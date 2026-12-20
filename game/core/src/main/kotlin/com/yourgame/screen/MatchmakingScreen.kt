@@ -2,6 +2,7 @@ package com.yourgame.screen
 
 import com.badlogic.gdx.Gdx
 import com.yourgame.ui.setUiScale
+import com.yourgame.ui.drawCentered
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
@@ -32,7 +33,7 @@ class MatchmakingScreen(private val game: ClashGame) : ScreenAdapter() {
         game.batch.begin()
         game.font.color = Color.WHITE
         game.font.setUiScale(1.3f)
-        game.font.draw(game.batch, msg, w / 2f - 110f, h / 2f)
+        game.font.drawCentered(game.batch, msg, w / 2f, h / 2f)
         game.batch.end()
     }
 }

@@ -2,6 +2,7 @@ package com.yourgame.screen
 
 import com.badlogic.gdx.Gdx
 import com.yourgame.ui.setUiScale
+import com.yourgame.ui.drawCentered
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.GL20
 import com.yourgame.ClashGame
@@ -49,7 +50,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
         val h = Gdx.graphics.height.toFloat()
 
         arena.render(gs, game.camera.combined, delta)
-        if (sel != null) arena.renderSelectionOverlay(gs.playerIndex, game.camera.combined, controller.selectedCard == com.yourgame.shared.CardType.FIREBALL)
+        if (sel != null) arena.renderSelectionOverlay(gs.playerIndex, game.camera.combined, controller.selectedCard.let { it == com.yourgame.shared.CardType.FIREBALL || it == com.yourgame.shared.CardType.ZAP })
         cardUI.renderShapes(game.camera.combined, w, elixir, sel)
 
         game.batch.projectionMatrix = game.camera.combined
@@ -58,7 +59,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
         game.font.setUiScale(1.5f)
         gs.lastUpdate?.let { u ->
             val secs = (u.timeRemainingMs / 1000).toInt()
-            game.font.draw(game.batch, "${secs / 60}:${"%02d".format(secs % 60)}", w / 2f - 18f, h - 6f)
+            game.font.drawCentered(game.batch, "${secs / 60}:${"%02d".format(secs % 60)}", w / 2f, h - 6f - game.font.capHeight / 2f)
         }
         cardUI.drawGlyphs(game.batch, w, elixir, sel)
         gs.lastUpdate?.let { arena.drawElixirText(game.batch, game.font, it.myElixir, it.elixirRate) }
@@ -71,7 +72,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
         if (banner != null) {
             game.font.setUiScale(1.2f)
             game.font.color = com.badlogic.gdx.graphics.Color.ORANGE
-            game.font.draw(game.batch, banner, w / 2f - banner.length * 5f, h * 0.62f)
+            game.font.drawCentered(game.batch, banner, w / 2f, h * 0.62f)
         }
         game.batch.end()
     }

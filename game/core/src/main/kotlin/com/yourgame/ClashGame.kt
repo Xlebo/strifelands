@@ -30,6 +30,9 @@ class ClashGame(
         val cardArtDir = System.getProperty("cardart")
         if (cardArtDir != null) {
             setScreen(com.yourgame.screen.CardArtScreen(this, cardArtDir))
+        } else if (System.getProperty("resultshot") != null) {
+            GameWebSocketClient.debugShowResult(com.yourgame.shared.GameEnded(0, com.yourgame.shared.GameEndReason.KING_DESTROYED), 0)
+            setScreen(com.yourgame.screen.ResultScreen(this))
         } else if (preview) {
             setScreen(com.yourgame.screen.ModelPreviewScreen(this))
         } else {

@@ -110,7 +110,8 @@ class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFA
 
             // Name, near the top
             font.color = if (affordable) Color.WHITE else Color(0.55f, 0.55f, 0.55f, 1f)
-            font.draw(batch, LABELS.getValue(card), x + gap / 2f, slotY + cardH - gap * 0.6f)
+            layout.setText(font, LABELS.getValue(card))
+            font.draw(batch, layout, x + cardW / 2f - layout.width / 2f, slotY + cardH - gap * 0.6f)
 
             // Cost, centred in the badge
             font.color = Color.WHITE

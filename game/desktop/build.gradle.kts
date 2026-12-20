@@ -28,7 +28,7 @@ tasks.named<JavaExec>("run") {
     // Card art export:  ./gradlew :game:desktop:run -Pcardart=<output dir>
     project.findProperty("cardart")?.let { jvmArgs("-Dcardart=$it") }
     // Menu screenshot (dev):  -Pmenushot=<png path> [-Pmenutab=DECK] [-Pmenumode=BOT]
-    for (k in listOf("menushot", "menutab", "menumode")) project.findProperty(k)?.let { jvmArgs("-D$k=$it") }
+    for (k in listOf("menushot", "menutab", "menumode", "resultshot")) project.findProperty(k)?.let { jvmArgs("-D$k=$it") }
     project.findProperty("preview.viewer")?.let { jvmArgs("-Dpreview.viewer=$it") }
     project.findProperty("preview.script")?.let { jvmArgs("-Dpreview.script=$it") }
 }

@@ -53,6 +53,9 @@ object GameWebSocketClient {
     private val wantsToQueue = AtomicBoolean(false)
     private val joinSignal   = Channel<Unit>(Channel.CONFLATED)
 
+    /** Dev only (-Presultshot): shows a finished match without a server. */
+    fun debugShowResult(ended: GameEnded, playerIndex: Int) { _state.set(ClientGameState(phase = Phase.GAME_OVER, playerIndex = playerIndex, gameEnded = ended)) }
+
     @Volatile var serverStatus = ServerStatus.CHECKING
         private set
 
