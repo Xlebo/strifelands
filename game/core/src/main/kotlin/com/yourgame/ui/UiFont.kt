@@ -17,7 +17,10 @@ object UiFont {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
         }
         return BitmapFont(BitmapFont.BitmapFontData(Gdx.files.internal("fonts/ui.fnt"), false), TextureRegion(tex), true)
-            .apply { data.setScale(UNIT) }
+            .apply {
+                data.setScale(UNIT)
+                setUseIntegerPositions(false)   // rounding each scaled glyph to whole pixels made letters jump up and down
+            }
     }
 }
 
