@@ -166,7 +166,7 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 
 The server is a plain JVM app: the `Dockerfile` builds a fat JAR (`:server:shadowJar`) and runs it; it reads `PORT` (default 8080) and exposes `GET /health`. The previous Fly.io deployment was removed.
 
-- **Default for development is local:** `gradle.properties` has `serverUrl=ws://localhost:8080/ws`. Override per run with `-PserverUrl=...` (emulator `ws://10.0.2.2:8080/ws`, phone `ws://<PC IP>:8080/ws`, allow port 8080 in the Windows firewall).
+- **Default is the Render server:** `gradle.properties` has `serverUrl=wss://cr-spinoff.onrender.com/ws` (first connect after idle takes ~1 min, cold start). For a local server run `./gradlew :server:run` and override per run with `-PserverUrl=ws://localhost:8080/ws` (emulator `ws://10.0.2.2:8080/ws`, phone `ws://<PC IP>:8080/ws`, allow port 8080 in the Windows firewall).
 - **Free hosting without billing risk:** Render's free web service (Docker). Do NOT add a payment method — without one, hitting the free limits suspends the service instead of billing. Free services sleep after ~15 min idle (cold start ≈ 1 min). Setup: Render dashboard → New → Web Service → this repo → Language Docker → Instance type Free → Health Check Path `/health`. Then use `wss://<service>.onrender.com/ws` as `serverUrl`.
 - Leftover from an earlier Railway attempt: `railway.json` and `Procfile` (unused).
 
