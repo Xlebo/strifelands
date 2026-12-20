@@ -67,13 +67,18 @@ class ReconnectIntegrationTest {
 
     @Test
     fun `client keeps the match across a dropped connection and can play again afterwards`() {
-        // Run on its own scope so a stuck step fails the test after 60s instead of hanging the build.
-        val body = CoroutineScope(Dispatchers.IO).async { scenario() }
-        try { runBlocking { withTimeout(60_000) { body.await() } } }
-        catch (e: TimeoutCancellationException) { body.cancel(); throw AssertionError("scenario hung; state=${GameWebSocketClient.state}") }
+        // The result is decided when the last assertion has run. Teardown (closing sockets, stopping the server)
+        // runs on its own and is not awaited: in CI a ktor websocket session kept the scenario scope open for
+        // ever although everything had been asserted. A stuck step still fails the test after 60s.
+        val done = CompletableDeferred<Unit>()
+        CoroutineScope(Dispatchers.IO).launch {
+            try { scenario(done) } catch (e: Throwable) { done.completeExceptionally(e) }
+        }
+        try { runBlocking { withTimeout(60_000) { done.await() } } }
+        catch (e: TimeoutCancellationException) { throw AssertionError("scenario hung; state=${GameWebSocketClient.state}") }
     }
 
-    private suspend fun scenario() = coroutineScope {
+    private suspend fun scenario(done: CompletableDeferred<Unit>) = coroutineScope {
         val serverPort = ServerSocket(0).use { it.localPort }
         val server = embeddedServer(Netty, port = serverPort, module = { module() }).start(wait = false)
         val proxy = CuttableProxy(serverPort)
@@ -123,6 +128,7 @@ class ReconnectIntegrationTest {
             waitFor("second match") { GameWebSocketClient.state.phase == Phase.IN_GAME && GameWebSocketClient.state.lastUpdate != null }
             assertNotEquals(roomId, GameWebSocketClient.state.roomId)
             assertTrue(GameWebSocketClient.state.connected)
+            done.complete(Unit)
             opponent2.close()
         } finally {
             scope.cancel(); http.close(); proxy.close(); server.stop(0, 0)
