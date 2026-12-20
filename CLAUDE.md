@@ -52,16 +52,16 @@ Tower positions:
 | Card | Elixir | HP | DMG | Speed | Range | Targets | Notes |
 |---|---|---|---|---|---|---|---|
 | Knight | 3 | 1200 | 120 | 60 | melee | Ground | Tanky melee |
-| Archer | 3 | 340 | 60 | 60 | 5.0 | All | Ranged, spawns 2 |
+| Archer | 3 | 340 | 60 | 60 | 4.5 | All | Ranged, spawns 2 |
 | Giant | 5 | 3000 | 140 | 40 | melee | Buildings | Ignores troops |
 | Fireball | 4 | — | 600 | — | AoE r=3.5 | Enemy only | Spell, flies 1.2 s (`flightTicks`) then damages whatever is in the circle |
 | Minions | 3 | 240 | 55 | 80 | 2.0 | All | Flying, spawns 3 |
 | Barbarians | 5 | 900 | 100 | 60 | melee | Ground | Spawns 4 |
-| Musketeer | 4 | 580 | 180 | 60 | 6.0 | All | Long range |
+| Musketeer | 4 | 580 | 180 | 60 | 4.0 | All | Hard-hitting ranged |
 | Mini PEKKA | 4 | 1200 | 380 | 60 | melee | Ground | Slow, high DMG |
 | Zap | 2 | — | 160 | — | AoE r=2.5 | Enemy only | Spell, lands after 2 ticks, stuns (no attacks for 0.5 s) |
 | Goblins | 2 | 200 | 80 | 110 | melee | Ground | Fast, spawns 3 |
-| Spear Goblins | 2 | 110 | 50 | 100 | 5.0 | All | Ranged, spawns 3 |
+| Spear Goblins | 2 | 110 | 50 | 100 | 3.5 | All | Ranged, spawns 3 |
 | Sharpshooter | 5 | 320 | 260 | 45 | 6.5 | All | Archer with the longest troop range, slow shots |
 
 ## Server Architecture
@@ -74,7 +74,7 @@ Tower positions:
 
 **Movement & targeting:** ground units path around the river (`Pathing`: walk to the bridge with the shortest trip, cross, continue; `Pathing.clampGround` keeps them out of the river); melee units cannot hit across the river, ranged ones can. Units only notice enemy troops within `GameLogic.SIGHT_RANGE` (600 = 6 tiles); otherwise they follow their lane: ground troops on the middle bridge go for the king tower, those on a side bridge for that side's princess tower (any other tower if that one is down); flyers take the nearest tower. Giants ignore troops. The client draws dirt roads from each bridge to its tower (`BattleScene.buildArena`).
 
-**Tower range:** a princess tower reaches half a tile less than its distance to the near end of the bridge in front of it (`PRINCESS_RANGE` = 550, derived from `Arena`), the king tower one tile less than that (`KING_RANGE` = 450), measured to the edge of the target's hitbox. Musketeer (6.0) and Sharpshooter (6.5) therefore outrange the towers.
+**Tower range:** a princess tower reaches half a tile less than its distance to the near end of the bridge in front of it (`PRINCESS_RANGE` = 550, derived from `Arena`), the king tower one tile less than that (`KING_RANGE` = 450), measured to the edge of the target's hitbox. Ranged troops are tuned against it: Sharpshooter 6.5 (a tile more than a princess tower), Archer 4.5 (one less), Musketeer 4.0 (1.5 less), Spear Goblins 3.5 (2 less).
 
 **Focus:** towers and troops lock on their first target (`focusUnit` on `UnitData`/`TowerData`, `focusTower` for troops) and keep it until it dies, leaves the tower's range / the troop's sight, or the shooter is stunned by Zap. A tower locks only onto troops that are in range (nearest first). A troop locks onto a tower once it starts hitting it, so passing enemies do not distract it; before that it still switches to troops that come into sight.
 

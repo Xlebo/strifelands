@@ -494,6 +494,13 @@ class GameLogicTest {
         assertEquals(550f, PRINCESS_RANGE); assertEquals(450f, KING_RANGE)
     }
 
+    @Test fun `ranged troops are tuned against the princess tower range`() {
+        assertEquals(PRINCESS_RANGE + Arena.TILE, CardDefs[CardType.SHARPSHOOTER].range)
+        assertEquals(PRINCESS_RANGE - Arena.TILE, CardDefs[CardType.ARCHER].range)
+        assertEquals(PRINCESS_RANGE - 1.5f * Arena.TILE, CardDefs[CardType.MUSKETEER].range)
+        assertEquals(PRINCESS_RANGE - 2 * Arena.TILE, CardDefs[CardType.SPEAR_GOBLINS].range)
+    }
+
     @Test fun `goblins are fast and cheap, spear goblins shoot from range`() {
         assertEquals(2, CardDefs[CardType.GOBLINS].elixirCost)
         assertTrue(CardDefs[CardType.GOBLINS].speed > CardDefs[CardType.KNIGHT].speed)
