@@ -1,5 +1,6 @@
 package com.yourgame.server
 
+import com.yourgame.shared.Arena
 import com.yourgame.shared.CardType
 import com.yourgame.shared.TowerType
 import kotlin.test.Test
@@ -8,7 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GameLogicTest {
-    private companion object { const val ISOLATED_X = -100f; const val ISOLATED_Y = 670f }
+    private companion object { const val ISOLATED_X = -100f; const val ISOLATED_Y = 730f }
 
 
     // All towers are disabled so tower auto-attack doesn't interfere with unit-only tests.
@@ -277,7 +278,7 @@ class GameLogicTest {
     @Test fun `tower attacks nearest enemy unit in range`() {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
-        // (-100, 670) is just inside the left P1 princess' range (700 wu) but outside the P1 king's (900 wu) and the
+        // (-100, 730) is just inside the left P1 princess' range (700 wu) but outside the P1 king's (900 wu) and the
         // other P1 tower's: only this tower fires. It is inside the arena.
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
         val unit = state.units[0]
@@ -411,18 +412,18 @@ class GameLogicTest {
         val state = GameState()
         GameLogic.applyCardPlay(state, 0, CardType.KNIGHT, 200f, 200f)       // own knight, next to own princess tower
         GameLogic.applyCardPlay(state, 1, CardType.KNIGHT, 200f, 200f)       // enemy knight in the same spot
-        val ownTowerHp = state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == 200f }.hp
+        val ownTowerHp = state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }.hp
         state.elixir[0] = 10f
         GameLogic.tryPlay(state, 0, CardType.FIREBALL, 200f, 200f)
         landSpells(state)
         assertEquals(CardDefs[CardType.KNIGHT].hp, state.units.first { it.owner == 0 }.hp)
         assertEquals(CardDefs[CardType.KNIGHT].hp - CardDefs[CardType.FIREBALL].damage, state.units.first { it.owner == 1 }.hp)
-        assertEquals(ownTowerHp, state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == 200f }.hp)
+        assertEquals(ownTowerHp, state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }.hp)
     }
 
     @Test fun `fireball still damages enemy towers`() {
         val state = GameState()
-        val enemy = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS && it.x == 200f }
+        val enemy = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }
         state.elixir[0] = 10f
         GameLogic.tryPlay(state, 0, CardType.FIREBALL, enemy.x, enemy.y)
         landSpells(state)

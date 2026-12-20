@@ -100,7 +100,7 @@ class RusherBot(jitterSeed: Int? = null) : Bot {
     private var step = 0
     private val order = listOf(CardType.GIANT, CardType.MUSKETEER, CardType.KNIGHT, CardType.BARBARIANS, CardType.GOBLINS, CardType.MINI_PEKKA, CardType.MINIONS)
     // tile centres, mirror-symmetric about the middle of the field (so both seats play the same lanes)
-    private val LANES = floatArrayOf(250f, 450f, 750f, 550f)
+    private val LANES = floatArrayOf(150f, 450f, 850f, 550f)
     private val tanks = setOf(CardType.GIANT, CardType.KNIGHT, CardType.BARBARIANS, CardType.MINI_PEKKA)
 
     override fun decide(view: BotView): Play? {

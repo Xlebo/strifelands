@@ -7,7 +7,7 @@ import kotlin.test.*
 
 class PlacementPreviewTest {
     private val towers = listOf(
-        TowerState(TowerType.PRINCESS, 200f, 500f, 1400, 1400, 0, true),
+        TowerState(TowerType.PRINCESS, 100f, 400f, 1400, 1400, 0, true),
         TowerState(TowerType.KING, 500f, 100f, 2400, 2400, 0, true),
     )
 
@@ -22,7 +22,7 @@ class PlacementPreviewTest {
     }
 
     @Test fun `a tile under a tower is invalid`() {
-        assertFalse(assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 210f, 510f, towers)).valid)
+        assertFalse(assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 110f, 410f, towers)).valid)
         assertFalse(assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 520f, 120f, towers)).valid)
     }
 

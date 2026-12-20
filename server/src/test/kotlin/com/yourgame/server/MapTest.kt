@@ -61,7 +61,7 @@ class MapTest {
     }
 
     @Test fun `a troop in a side lane goes for that sides princess tower`() {
-        for ((x, towerX) in listOf(200f to Arena.PRINCESS_LEFT_X, 800f to Arena.PRINCESS_RIGHT_X)) {
+        for ((x, towerX) in listOf(Arena.PRINCESS_LEFT_X to Arena.PRINCESS_LEFT_X, Arena.PRINCESS_RIGHT_X to Arena.PRINCESS_RIGHT_X)) {
             val s = quiet()
             knight(s, 0, x, 300f)
             val hit = firstTowerHit(s)
@@ -72,7 +72,7 @@ class MapTest {
     @Test fun `when the lane tower is down the troop goes for another one`() {
         val s = quiet()
         s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }.hp = 0
-        knight(s, 0, 200f, 300f)
+        knight(s, 0, Arena.PRINCESS_LEFT_X, 300f)
         val hit = firstTowerHit(s)
         assertNotNull(hit, "should attack a remaining tower")
         assertTrue(hit.alive || hit.hp == 0)
@@ -84,19 +84,19 @@ class MapTest {
         for (t in s.towers.filter { it.type == com.yourgame.shared.TowerType.PRINCESS }) {
             assertTrue(abs(t.y - Arena.RIVER_MID) <= 550f, "princess at y=${t.y}")
         }
-        assertEquals(500f, s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
-        assertEquals(1300f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        assertEquals(400f, s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        assertEquals(1400f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
     }
 
     @Test fun `a troop on the left takes the left bridge`() {
         val s = quiet()
-        val u = knight(s, 0, 150f, 300f)
+        val u = knight(s, 0, 150f, 200f)
         var xAtRiver = Float.NaN
         repeat(900) {
             GameLogic.tick(s)
             if (Arena.side(u.y) == Arena.ON_RIVER && xAtRiver.isNaN()) xAtRiver = u.x
         }
-        assertTrue(abs(xAtRiver - 200f) <= Arena.BRIDGE_HALF, "entered the river band at x=$xAtRiver")
+        assertTrue(abs(xAtRiver - Arena.BRIDGES[0]) <= Arena.BRIDGE_HALF, "entered the river band at x=$xAtRiver")
     }
 
     @Test fun `player 1 troops cross the river too`() {
@@ -141,18 +141,18 @@ class MapTest {
     @Test fun `troops only notice enemies within sight`() {
         // Enemy just inside sight: the knight walks sideways towards it.
         val near = quiet()
-        val k1 = knight(near, 0, 200f, 300f)
-        knight(near, 1, 200f + GameLogic.SIGHT_RANGE - 5f, 300f)
+        val k1 = knight(near, 0, 100f, 200f)
+        knight(near, 1, 100f + GameLogic.SIGHT_RANGE - 5f, 200f)
         GameLogic.tick(near)
-        assertTrue(k1.x > 200f && k1.y == 300f, "should head for the enemy (x=${k1.x}, y=${k1.y})")
+        assertTrue(k1.x > 100f && k1.y == 200f, "should head for the enemy (x=${k1.x}, y=${k1.y})")
 
         // Enemy just out of sight: the knight ignores it and marches up the lane.
         val far = quiet()
-        val k2 = knight(far, 0, 200f, 300f)
-        knight(far, 1, 200f + GameLogic.SIGHT_RANGE + 50f, 300f)
+        val k2 = knight(far, 0, 100f, 200f)
+        knight(far, 1, 100f + GameLogic.SIGHT_RANGE + 50f, 200f)
         GameLogic.tick(far)
-        assertTrue(k2.y > 300f, "should march towards the enemy towers (y=${k2.y})")
-        assertEquals(200f, k2.x, 0.01f)
+        assertTrue(k2.y > 200f, "should march towards the enemy towers (y=${k2.y})")
+        assertEquals(100f, k2.x, 0.01f)
     }
 
     @Test fun `troops placed next to the river do not start inside it`() {

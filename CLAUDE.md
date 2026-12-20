@@ -34,12 +34,12 @@ Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches (PvP or a
 
 ## Game Design
 
-**Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x −100…1100 (12 tiles), y −100…1900 (20 tiles, one extra tile behind each king). Low y is player 0's side, high y is player 1's. A two-tile river (y 800–1000) splits it; ground units cross only on one of three two-tile-wide bridges at x=200 / 500 / 800 (the middle one leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
+**Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x −100…1100 (12 tiles), y −100…1900 (20 tiles, one extra tile behind each king). Low y is player 0's side, high y is player 1's. A two-tile river (y 800–1000) splits it; ground units cross only on one of three two-tile-wide bridges at x=100 / 500 / 900 (each side bridge ends at its princess tower) (the middle one leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
 
 Tower positions:
-- P1: Princess(200,500), King(500,100), Princess(800,500)
-- P2: Princess(200,1300), King(500,1700), Princess(800,1300)
-(`Arena.princessY/kingY`; the princess towers stand 3 tiles from the river.)
+- P1: Princess(100,400), King(500,100), Princess(900,400)
+- P2: Princess(100,1400), King(500,1700), Princess(900,1400)
+(`Arena.princessY/kingY`; the princess towers stand a tile from the side edge, 4 tiles from the river.)
 
 **Placement:** troops go on your own bank only, on whole tiles (the whole width, from the river to the back edge including behind the king tower; y −100…800 for P0, 1000…1900 for P1). The server snaps the aimed point to the centre of its tile (`Arena.snapTroop`) and rejects tiles under a standing tower (`INVALID_PLACEMENT`). The client shows a bright tile grid on the allowed tiles and red on everything else, plus a draft (`PlacementPreview`, `ArenaRenderer.renderPlacementPreview`): the target tile and a hitbox circle per troop. Press/drag shows the draft, releasing plays the card (desktop: it follows the mouse, a click plays). Spells (Fireball, Zap) can be cast anywhere, including the opponent's half, are not snapped and show their blast circle.
 

@@ -48,8 +48,8 @@ class CollisionTest {
 
     @Test fun `ground troops cannot walk through a tower`() {
         val s = quiet()
-        val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == 200f }
-        val u = unit(s, 0, 200f, tower.y - 300f, CardType.KNIGHT)
+        val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }
+        val u = unit(s, 0, tower.x, tower.y - 300f, CardType.KNIGHT)
         repeat(300) {
             GameLogic.tick(s)
             assertTrue(hypot(u.x - tower.x, u.y - tower.y) >= tower.radius + u.radius - 1f, "tick ${s.tick} inside the tower at (${u.x}, ${u.y})")
@@ -71,7 +71,7 @@ class CollisionTest {
         GameLogic.tick(s)
         assertTrue(d(g, f) < 20f, "a flyer and a ground troop do not push each other (d=${d(g, f)})")
 
-        val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == 200f }
+        val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }
         val flyer = unit(s, 0, tower.x, tower.y, CardType.MINIONS)
         GameLogic.tick(s)
         assertTrue(hypot(flyer.x - tower.x, flyer.y - tower.y) < tower.radius, "flyers hover above the tower")
