@@ -11,7 +11,7 @@ object MessageHandler {
         val next = when (msg) {
             is MatchFound -> {
                 println("[Network] MATCH_FOUND roomId=${msg.roomId} playerIndex=${msg.playerIndex}")
-                cur.copy(phase = Phase.IN_GAME, playerIndex = msg.playerIndex, roomId = msg.roomId)
+                cur.copy(phase = Phase.IN_GAME, playerIndex = msg.playerIndex, roomId = msg.roomId, connected = true)
             }
             is GameStateUpdate -> {
                 if (msg.tick % 20 == 0) {
@@ -19,11 +19,11 @@ object MessageHandler {
                 }
                 BattleEvents.attacks.addAll(msg.attacks)
                 BattleEvents.spells.addAll(msg.spells)
-                cur.copy(lastUpdate = msg)
+                cur.copy(lastUpdate = msg, connected = true)
             }
             is GameEnded -> {
                 println("[Network] GAME_ENDED winner=${msg.winner} reason=${msg.reason}")
-                cur.copy(phase = Phase.GAME_OVER, gameEnded = msg)
+                cur.copy(phase = Phase.GAME_OVER, gameEnded = msg, connected = true)
             }
             is CardPlayRejected -> {
                 println("[Network] CARD_PLAY_REJECTED reason=${msg.reason}")

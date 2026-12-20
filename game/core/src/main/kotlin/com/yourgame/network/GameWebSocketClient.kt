@@ -1,5 +1,7 @@
 package com.yourgame.network
 
+import com.badlogic.gdx.Application
+import com.badlogic.gdx.Gdx
 import com.yourgame.shared.*
 import io.ktor.client.*
 import io.ktor.client.plugins.websocket.*
@@ -16,7 +18,26 @@ object GameWebSocketClient {
     private val _state = AtomicReference(ClientGameState())
     val state: ClientGameState get() = _state.get()
 
-    val playerId: String = UUID.randomUUID().toString()
+    /**
+     * Identifies this player to the server and doubles as the session token for rejoining a running match.
+     * On Android it is stored on the device, so it survives restarts. On desktop it is random per launch
+     * (two windows on one PC must stay different players); override with -Dplayer.id=<id> to test rejoining.
+     */
+    val playerId: String by lazy { loadPlayerId() }
+
+    private fun loadPlayerId(): String {
+        System.getProperty("player.id")?.takeIf { it.isNotBlank() }?.let { return it }
+        val app = Gdx.app ?: return UUID.randomUUID().toString()
+        if (app.type != Application.ApplicationType.Android) return UUID.randomUUID().toString()
+        val prefs = app.getPreferences("clash-royale-mvp")
+        var id = prefs.getString("playerId", "")
+        if (id.isEmpty()) {
+            id = UUID.randomUUID().toString()
+            prefs.putString("playerId", id)
+            prefs.flush()
+        }
+        return id
+    }
 
     private val httpClient = HttpClient {
         install(WebSockets)
@@ -34,8 +55,9 @@ object GameWebSocketClient {
         scope.launch { connectLoop(serverUrl) }
     }
 
-    /** Call when the user taps PLAY. Safe to call before the WebSocket connects. */
+    /** Call when the user taps PLAY (or PLAY AGAIN). Safe to call before the WebSocket connects. */
     fun joinQueue() {
+        if (_state.get().phase == Phase.GAME_OVER) _state.set(ClientGameState(phase = Phase.CONNECTING))
         wantsToQueue.set(true)
         joinSignal.trySend(Unit)
     }
@@ -46,16 +68,29 @@ object GameWebSocketClient {
 
     private suspend fun connectLoop(serverUrl: String) {
         while (true) {
-            _state.set(ClientGameState(phase = Phase.CONNECTING))
+            // Keep the match on screen across a dropped connection; only a fresh start resets the state.
+            val cur = _state.get()
+            when (cur.phase) {
+                Phase.IN_GAME   -> _state.set(cur.copy(connected = false))
+                Phase.GAME_OVER -> {}                       // keep the result until the player starts a new game
+                else            -> _state.set(ClientGameState(phase = Phase.CONNECTING))
+            }
             println("[Network] Connecting to $serverUrl ...")
             try {
                 httpClient.webSocket(serverUrl) {
-                    // Wait until the user has pressed PLAY before joining the queue.
-                    if (!wantsToQueue.get()) joinSignal.receive()
+                    val inMatch = _state.get().phase == Phase.IN_GAME
 
-                    _state.set(ClientGameState(phase = Phase.MATCHMAKING))
-                    println("[Network] Connected. Sending JOIN_QUEUE playerId=$playerId")
-                    send(Frame.Text(GameJson.encodeToString<ClientMessage>(JoinQueue(playerId))))
+                    // Wait until the user has pressed PLAY before joining the queue. Never wait while in a
+                    // match (we must rejoin at once), and never queue on our own after a finished game.
+                    if (!inMatch) {
+                        if (_state.get().phase == Phase.GAME_OVER) wantsToQueue.set(false)
+                        if (!wantsToQueue.get()) joinSignal.receive() else joinSignal.tryReceive()
+                        _state.set(ClientGameState(phase = Phase.MATCHMAKING))
+                    }
+                    while (txQueue.tryReceive().isSuccess) { /* drop plays queued while offline */ }
+
+                    println("[Network] Connected. Sending JOIN_QUEUE playerId=$playerId resume=$inMatch")
+                    send(Frame.Text(GameJson.encodeToString<ClientMessage>(JoinQueue(playerId, resume = inMatch))))
 
                     val senderJob = launch {
                         while (true) send(Frame.Text(txQueue.receive()))
@@ -71,6 +106,7 @@ object GameWebSocketClient {
                             continue
                         }
                         MessageHandler.handle(msg, _state)
+                        if (msg is GameEnded) wantsToQueue.set(false)
                     }
 
                     senderJob.cancel()
@@ -80,8 +116,11 @@ object GameWebSocketClient {
             } catch (e: Exception) {
                 println("[Network] Connection error: ${e.message}")
             }
-            println("[Network] Disconnected. Reconnecting in 3s...")
-            delay(3_000)
+            // Flag the loss right away (not after the retry delay) so the UI can show "reconnecting".
+            _state.get().let { if (it.phase == Phase.IN_GAME) _state.set(it.copy(connected = false)) }
+            val retryMs = if (_state.get().phase == Phase.IN_GAME) 1_000L else 3_000L
+            println("[Network] Disconnected. Reconnecting in ${retryMs / 1000}s...")
+            delay(retryMs)
         }
     }
 }

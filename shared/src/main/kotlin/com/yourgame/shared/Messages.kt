@@ -15,7 +15,11 @@ val GameJson = Json {
 enum class CardType { KNIGHT, ARCHER, GIANT, FIREBALL, MINIONS, BARBARIANS, MUSKETEER, MINI_PEKKA }
 enum class TowerType { KING, PRINCESS }
 enum class RejectionReason { NOT_ENOUGH_ELIXIR, INVALID_PLACEMENT, INVALID_CARD }
-enum class GameEndReason { KING_DESTROYED, TIMER_EXPIRED }
+enum class GameEndReason {
+    KING_DESTROYED, TIMER_EXPIRED,
+    FORFEIT,     // a player left, or stayed disconnected past the grace period
+    ABANDONED,   // the match no longer exists (e.g. server restarted); winner = -1
+}
 
 // ── Game state snapshots ──────────────────────────────────────────────────────
 
@@ -73,7 +77,11 @@ sealed class ClientMessage
 
 @Serializable
 @SerialName("JOIN_QUEUE")
-data class JoinQueue(val playerId: String) : ClientMessage()
+data class JoinQueue(
+    val playerId: String,
+    /** True when the client was mid-match and is reconnecting: never queue a new game, just resume or report the result. */
+    val resume: Boolean = false,
+) : ClientMessage()
 
 @Serializable
 @SerialName("PLAY_CARD")
@@ -104,6 +112,8 @@ data class GameStateUpdate(
     val towers: List<TowerState>,
     val attacks: List<AttackEvent> = emptyList(),
     val spells: List<SpellEvent> = emptyList(),
+    val opponentConnected: Boolean = true,
+    val opponentGraceMs: Long = 0,     // time left before a disconnected opponent forfeits
 ) : ServerMessage()
 
 @Serializable

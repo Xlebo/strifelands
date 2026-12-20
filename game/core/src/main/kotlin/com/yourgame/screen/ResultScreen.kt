@@ -26,6 +26,7 @@ class ResultScreen(private val game: ClashGame) : ScreenAdapter() {
                 val fy = Gdx.graphics.height - screenY.toFloat()
                 if (fx >= btnX && fx <= btnX + BTN_W && fy >= btnY && fy <= btnY + BTN_H) {
                     SoundManager.sfx("click", 0.8f, 0f)
+                    GameWebSocketClient.joinQueue()
                     game.setScreen(MatchmakingScreen(game))
                 }
                 return true
@@ -51,9 +52,22 @@ class ResultScreen(private val game: ClashGame) : ScreenAdapter() {
         game.batch.begin()
         gs.gameEnded?.let { e ->
             val isWin = e.winner == gs.playerIndex
+            val abandoned = e.winner < 0
             game.font.data.setScale(3f)
-            game.font.color = if (isWin) Color.YELLOW else Color(1f, 0.3f, 0.3f, 1f)
-            game.font.draw(game.batch, if (isWin) "YOU WIN!" else "YOU LOSE", w / 2f - 115f, h / 2f + 80f)
+            game.font.color = if (isWin) Color.YELLOW else if (abandoned) Color.LIGHT_GRAY else Color(1f, 0.3f, 0.3f, 1f)
+            game.font.draw(game.batch, if (isWin) "YOU WIN!" else if (abandoned) "MATCH ENDED" else "YOU LOSE",
+                w / 2f - (if (abandoned) 160f else 115f), h / 2f + 80f)
+            val note = when {
+                abandoned -> "The match was lost (server restarted)"
+                e.reason == com.yourgame.shared.GameEndReason.FORFEIT ->
+                    if (isWin) "Opponent left the match" else "You left or lost connection"
+                else -> null
+            }
+            if (note != null) {
+                game.font.data.setScale(1.1f)
+                game.font.color = Color.WHITE
+                game.font.draw(game.batch, note, w / 2f - 130f, h / 2f + 20f)
+            }
         }
         game.font.data.setScale(1.5f)
         game.font.color = Color.WHITE

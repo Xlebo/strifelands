@@ -11,4 +11,6 @@ data class ClientGameState(
     val roomId: String = "",
     val lastUpdate: GameStateUpdate? = null,
     val gameEnded: GameEnded? = null,
+    /** False while the socket is down during a match; the last known state stays on screen. */
+    val connected: Boolean = true,
 )

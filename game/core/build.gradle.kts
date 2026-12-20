@@ -19,4 +19,14 @@ dependencies {
     implementation(libs.ktor.serialization.json)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
+
+    testImplementation(kotlin("test"))
+    testImplementation(project(":server"))
+    testImplementation(libs.ktor.client.cio)
+    testImplementation(libs.ktor.server.netty)
+    testImplementation(libs.ktor.server.websockets)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }

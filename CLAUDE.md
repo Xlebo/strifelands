@@ -67,6 +67,8 @@ Tower positions:
 
 **Tick order:** advance elixir → decrement timer → move/attack units → tower auto-attack → remove dead → check win → broadcast `GAME_STATE_UPDATE`
 
+**Disconnects / reconnect:** a dropped player does NOT stop the match. The room keeps simulating and the player has `GameRoom.DISCONNECT_GRACE_MS` (30 s) to come back, then forfeits (`GAME_ENDED` reason `FORFEIT`; `LEAVE_MATCH` forfeits at once). There is no login: `playerId` (UUID, stored on the device on Android; random per launch on desktop, override with `-Dplayer.id=`) is the session token. `JOIN_QUEUE` from a player with a running match re-attaches them (`MatchFound` again, then state updates); `resume=true` means "I was mid-match": if the room is gone the server replies with the stored result, or `ABANDONED` (e.g. after a server restart) instead of queueing. `GAME_STATE_UPDATE` carries `opponentConnected` / `opponentGraceMs`. A client that stops reading is dropped after 2 s so it cannot stall the loop. The client keeps the last state and shows "reconnecting" (`ClientGameState.connected`), retrying every 1 s. Anyone who knows a `playerId` can take over that seat — fine for the MVP, add real auth before a public release. Tests: `ReconnectTest` (server) and `ReconnectIntegrationTest` (real client + TCP proxy cut) in `game/core`.
+
 **Key classes to build:**
 - `GameRoom` — holds two `WebSocketServerSession`s, owns `GameState`, runs the loop
 - `GameLogic` — pure functions: `tick()`, `applyCardPlay()`, movement, combat

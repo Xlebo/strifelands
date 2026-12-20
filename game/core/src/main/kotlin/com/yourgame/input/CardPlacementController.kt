@@ -24,7 +24,7 @@ class CardPlacementController(
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
         val state = GameWebSocketClient.state
-        if (state.phase != Phase.IN_GAME) return false
+        if (state.phase != Phase.IN_GAME || !state.connected) return false   // no plays while the socket is down
 
         val w = Gdx.graphics.width.toFloat()
         val h = Gdx.graphics.height.toFloat()

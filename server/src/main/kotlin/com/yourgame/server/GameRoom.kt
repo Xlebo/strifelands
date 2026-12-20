@@ -8,32 +8,63 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.encodeToString
 import org.slf4j.LoggerFactory
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReferenceArray
 
+/**
+ * One running match. A player disconnecting does NOT stop the game: their side keeps
+ * simulating (elixir regenerates, towers fight) and they get [DISCONNECT_GRACE_MS] to
+ * come back via [reattach] before they forfeit.
+ */
 class GameRoom(
-    private val player0Id: String,
-    private val player0: DefaultWebSocketServerSession,
-    private val player1Id: String,
-    private val player1: DefaultWebSocketServerSession,
+    player0Id: String,
+    player0: DefaultWebSocketServerSession,
+    player1Id: String,
+    player1: DefaultWebSocketServerSession,
+    private val onFinished: (GameRoom, GameEnded) -> Unit = { _, _ -> },
+    private val graceMs: Long = DISCONNECT_GRACE_MS,
 ) {
     val roomId: String = UUID.randomUUID().toString().take(8)
+    val playerIds = listOf(player0Id, player1Id)
     private val log = LoggerFactory.getLogger(GameRoom::class.java)
     private val state = GameState()
     private val scope = CoroutineScope(Dispatchers.Default)
 
+    // Current socket per player; null while disconnected.
+    private val sessions = AtomicReferenceArray<DefaultWebSocketServerSession?>(2).also {
+        it.set(0, player0); it.set(1, player1)
+    }
+    private val tracker = DisconnectTracker(graceMs)
+    @Volatile private var endedBy: GameEndReason? = null
+
     // Card plays arrive from WebSocket coroutines and are drained at the start of each tick.
     private val cardPlays = Channel<Pair<Int, PlayCard>>(capacity = Channel.UNLIMITED)
 
-    // ── Entry point ───────────────────────────────────────────────────────────
+    // ── Entry points ──────────────────────────────────────────────────────────
 
-    suspend fun run(playerIndex: Int) {
+    /** Called by each player's handler right after matchmaking; returns when that socket closes. */
+    suspend fun run(playerIndex: Int, session: DefaultWebSocketServerSession) {
         if (playerIndex == 1) {
             sendMatchFound()
             startGameLoop()
         }
+        listen(playerIndex, session)
+    }
 
-        val session  = if (playerIndex == 0) player0  else player1
-        val playerId = if (playerIndex == 0) player0Id else player1Id
+    /** A known player connected again (new socket, possibly while the old one is still half-open). */
+    suspend fun reattach(playerId: String, session: DefaultWebSocketServerSession) {
+        val p = playerIds.indexOf(playerId)
+        if (p < 0) return
+        val old = sessions.getAndSet(p, session)
+        tracker.markConnected(p)
+        log.info("[$roomId] Player $playerId (index $p) reconnected")
+        if (old != null && old !== session) {
+            runCatching { old.close(CloseReason(CloseReason.Codes.NORMAL, "Replaced by a new connection")) }
+        }
+        send(p, session, MatchFound(roomId, p))
+        listen(p, session)
+    }
 
+    private suspend fun listen(playerIndex: Int, session: DefaultWebSocketServerSession) {
         try {
             for (frame in session.incoming) {
                 if (frame !is Frame.Text) continue
@@ -47,20 +78,32 @@ class GameRoom(
                 onClientMessage(playerIndex, msg)
             }
         } finally {
-            log.info("[$roomId] Player $playerId (index $playerIndex) disconnected")
-            scope.cancel()
+            onDisconnected(playerIndex, session)
         }
+    }
+
+    // Ignored when the socket was already replaced by a reconnect.
+    private fun onDisconnected(playerIndex: Int, session: DefaultWebSocketServerSession) {
+        if (!sessions.compareAndSet(playerIndex, session, null)) return
+        if (state.isOver()) return
+        tracker.markDisconnected(playerIndex, System.currentTimeMillis())
+        log.info("[$roomId] Player ${playerIds[playerIndex]} (index $playerIndex) disconnected; " +
+            "${graceMs / 1000}s to return")
     }
 
     // ── Game loop ─────────────────────────────────────────────────────────────
 
     private fun startGameLoop() {
         scope.launch {
+            var result: GameEnded? = null
             try {
                 runLoop()
-                sendGameEnded()
+                result = sendGameEnded()
             } finally {
-                withContext(NonCancellable) { closeAll() }
+                withContext(NonCancellable) {
+                    closeAll()
+                    onFinished(this@GameRoom, result ?: GameEnded(-1, GameEndReason.ABANDONED))
+                }
             }
         }
     }
@@ -68,6 +111,7 @@ class GameRoom(
     private suspend fun runLoop() {
         var nextTick = System.currentTimeMillis() + TICK_MS
         while (!state.isOver()) {
+            checkForfeit()
             processCardPlays()
             GameLogic.tick(state)
             broadcastState()
@@ -75,6 +119,17 @@ class GameRoom(
             if (wait > 0) delay(wait)
             nextTick += TICK_MS
         }
+    }
+
+    private fun checkForfeit() {
+        val loser = tracker.expired(System.currentTimeMillis())
+        if (loser >= 0 && state.winner < 0) forfeit(loser)
+    }
+
+    private fun forfeit(loser: Int) {
+        log.info("[$roomId] Player ${playerIds[loser]} forfeits")
+        endedBy = GameEndReason.FORFEIT   // set before winner: the loop reads winner first
+        state.winner = 1 - loser
     }
 
     // ── Card play processing ──────────────────────────────────────────────────
@@ -98,7 +153,7 @@ class GameRoom(
     private fun onClientMessage(playerIndex: Int, msg: ClientMessage) {
         when (msg) {
             is PlayCard   -> cardPlays.trySend(playerIndex to msg)
-            is LeaveMatch -> { state.winner = 1 - playerIndex; scope.cancel() }
+            is LeaveMatch -> if (state.winner < 0) forfeit(playerIndex)
             else          -> {}
         }
     }
@@ -112,53 +167,69 @@ class GameRoom(
         val spells  = state.spellEvents.toList()
         state.attackEvents.clear()
         state.spellEvents.clear()
+        val now = System.currentTimeMillis()
         for (p in 0..1) {
-            val session = if (p == 0) player0 else player1
-            session.send(
-                GameJson.encodeToString<ServerMessage>(
-                    GameStateUpdate(
-                        tick              = state.tick,
-                        timeRemainingMs   = state.timeRemainingMs,
-                        myElixir          = state.elixir[p],
-                        opponentElixir    = state.elixir[1 - p],
-                        elixirRate        = GameLogic.elixirRate(state),
-                        units             = units,
-                        towers            = towers,
-                        attacks           = attacks,
-                        spells            = spells,
-                    )
-                )
-            )
+            val session = sessions.get(p) ?: continue   // disconnected: the game goes on without them
+            send(p, session, GameStateUpdate(
+                tick              = state.tick,
+                timeRemainingMs   = state.timeRemainingMs,
+                myElixir          = state.elixir[p],
+                opponentElixir    = state.elixir[1 - p],
+                elixirRate        = GameLogic.elixirRate(state),
+                units             = units,
+                towers            = towers,
+                attacks           = attacks,
+                spells            = spells,
+                opponentConnected = tracker.isConnected(1 - p),
+                opponentGraceMs   = tracker.graceLeftMs(1 - p, now),
+            ))
+        }
+    }
+
+    // A failed send means the socket is dead even if its close has not been noticed yet.
+    private suspend fun send(p: Int, session: DefaultWebSocketServerSession, msg: ServerMessage) {
+        try {
+            // A stalled client must never block the game loop (and with it the other player).
+            withTimeout(SEND_TIMEOUT_MS) { session.send(GameJson.encodeToString<ServerMessage>(msg)) }
+        } catch (e: TimeoutCancellationException) {
+            log.warn("[$roomId] Player ${playerIds[p]} is not reading; dropping their connection")
+            onDisconnected(p, session)
+            runCatching { session.close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "Too slow")) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onDisconnected(p, session)
         }
     }
 
     private suspend fun sendMatchFound() {
-        player0.send(GameJson.encodeToString<ServerMessage>(MatchFound(roomId, playerIndex = 0)))
-        player1.send(GameJson.encodeToString<ServerMessage>(MatchFound(roomId, playerIndex = 1)))
+        for (p in 0..1) sessions.get(p)?.let { send(p, it, MatchFound(roomId, p)) }
         log.info("[$roomId] MATCH_FOUND sent to both players")
     }
 
-    private suspend fun sendGameEnded() {
+    private suspend fun sendGameEnded(): GameEnded {
         val (winner, reason) = if (state.winner >= 0)
-            state.winner to GameEndReason.KING_DESTROYED
+            state.winner to (endedBy ?: GameEndReason.KING_DESTROYED)
         else
             state.tieWinner() to GameEndReason.TIMER_EXPIRED
         log.info("[$roomId] Game over — winner=$winner reason=$reason")
-        val msg = GameJson.encodeToString<ServerMessage>(GameEnded(winner, reason))
-        runCatching { player0.send(msg) }
-        runCatching { player1.send(msg) }
+        val ended = GameEnded(winner, reason)
+        for (p in 0..1) sessions.get(p)?.let { send(p, it, ended) }
+        return ended
     }
 
     private suspend fun sendRejection(playerIndex: Int, reason: RejectionReason) {
-        val session = if (playerIndex == 0) player0 else player1
-        runCatching {
-            session.send(GameJson.encodeToString<ServerMessage>(CardPlayRejected(reason)))
-        }
+        sessions.get(playerIndex)?.let { send(playerIndex, it, CardPlayRejected(reason)) }
     }
 
     private suspend fun closeAll() {
         val reason = CloseReason(CloseReason.Codes.NORMAL, "Game over")
-        runCatching { player0.close(reason) }
-        runCatching { player1.close(reason) }
+        for (p in 0..1) sessions.get(p)?.let { runCatching { it.close(reason) } }
+    }
+
+    companion object {
+        /** How long a disconnected player may take to come back before forfeiting. */
+        const val DISCONNECT_GRACE_MS = 30_000L
+        private const val SEND_TIMEOUT_MS = 2_000L
     }
 }

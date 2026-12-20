@@ -61,6 +61,17 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
         }
         cardUI.drawGlyphs(game.batch, w, elixir, sel)
         gs.lastUpdate?.let { arena.drawElixirText(game.batch, game.font, it.myElixir, it.elixirRate) }
+        val banner = when {
+            !gs.connected -> "Connection lost - reconnecting..."
+            gs.lastUpdate?.opponentConnected == false ->
+                "Opponent disconnected (${((gs.lastUpdate?.opponentGraceMs ?: 0L) + 999) / 1000}s to return)"
+            else -> null
+        }
+        if (banner != null) {
+            game.font.data.setScale(1.2f)
+            game.font.color = com.badlogic.gdx.graphics.Color.ORANGE
+            game.font.draw(game.batch, banner, w / 2f - banner.length * 5f, h * 0.62f)
+        }
         game.batch.end()
     }
 
