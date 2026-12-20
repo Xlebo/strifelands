@@ -123,6 +123,15 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 - `CardHandUI` — bottom tray, grays out cards you can't afford
 - `CardPlacementController` — handles tap-select-place flow
 
+## Testing
+
+`./gradlew test` runs everything (also in CI, `.github/workflows/ci.yml`: tests, desktop compile, Docker image + `/health`).
+- **Pure logic:** `GameLogicTest`, `CardValidatorTest`, `DisconnectTrackerTest`, `MessagesTest` (protocol must stay backward compatible).
+- **WebSocket scenarios:** `ReconnectTest` (server, in-memory sockets); `ReconnectIntegrationTest` (`game/core`: the real client + a TCP proxy that cuts the connection).
+- **Bots** (`server/src/test/.../bots`): `Bot` decides from a `BotView` (= what a client sees), so the same bots run in-process (`MatchSimulator`, full 3-minute match in milliseconds, checks invariants every tick) and over sockets (`BotSocketMatchTest`, ~6 s real time). `BotTournamentTest` prints a win matrix (`./gradlew :server:test --tests '*BotTournamentTest' -i`). Add a bot or a pairing there when balancing or adding a mechanic.
+- `KnownIssuesTest` holds `@Ignore`d tests for known bugs; remove the `@Ignore` when you fix one.
+- Do not pipe long Gradle output into `head` (it stalls the build) and do not run two test builds at once (`cleanTest` collides).
+
 ## Implementation Milestones
 
 1. Gradle skeleton compiles, desktop window opens

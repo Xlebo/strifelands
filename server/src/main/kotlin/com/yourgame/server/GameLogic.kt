@@ -81,6 +81,16 @@ object GameLogic {
 
     // ── Card play ─────────────────────────────────────────────────────────────
 
+    /** Validates a play and, if allowed, charges the elixir and applies it. The one path used by rooms and simulations. */
+    fun tryPlay(state: GameState, playerIndex: Int, card: CardType, x: Float, y: Float): CardValidator.Result {
+        val result = CardValidator.validate(state, playerIndex, card, x, y)
+        if (result is CardValidator.Result.Ok) {
+            state.elixir[playerIndex] -= CardDefs[card].elixirCost
+            applyCardPlay(state, playerIndex, card, x, y)
+        }
+        return result
+    }
+
     fun applyCardPlay(state: GameState, playerIndex: Int, card: CardType, x: Float, y: Float) {
         val def = CardDefs[card]
 

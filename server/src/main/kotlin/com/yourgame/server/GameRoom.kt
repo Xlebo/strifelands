@@ -139,12 +139,9 @@ class GameRoom(
     private suspend fun processCardPlays() {
         while (true) {
             val (playerIndex, play) = cardPlays.tryReceive().getOrNull() ?: break
-            when (val r = CardValidator.validate(state, playerIndex, play.card, play.x, play.y)) {
-                is CardValidator.Result.Ok -> {
-                    state.elixir[playerIndex] -= CardDefs[play.card].elixirCost
-                    GameLogic.applyCardPlay(state, playerIndex, play.card, play.x, play.y)
+            when (val r = GameLogic.tryPlay(state, playerIndex, play.card, play.x, play.y)) {
+                is CardValidator.Result.Ok ->
                     log.info("[$roomId] Player $playerIndex played ${play.card} at (${play.x}, ${play.y})")
-                }
                 is CardValidator.Result.Rejected -> sendRejection(playerIndex, r.reason)
             }
         }
