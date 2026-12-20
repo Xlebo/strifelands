@@ -26,6 +26,7 @@ object MatchSimulator {
         val plays = IntArray(2)
         val rejected = mutableMapOf<RejectionReason, Int>()
         val violations = mutableListOf<String>()
+        for (p in 0..1) state.decks[p] = bots[p].deck.toSet()
 
         while (!state.isOver() && state.tick < MAX_TICKS) {
             if (state.tick % reactionTicks == 0) {

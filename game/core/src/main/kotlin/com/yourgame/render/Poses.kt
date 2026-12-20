@@ -59,7 +59,7 @@ object Poses {
         idle(rig, a)
 
         when (card) {
-            CardType.KNIGHT, CardType.BARBARIANS, CardType.MINI_PEKKA -> {
+            CardType.KNIGHT, CardType.BARBARIANS, CardType.MINI_PEKKA, CardType.GOBLINS, CardType.SPEAR_GOBLINS -> {
                 val heavy = card == CardType.MINI_PEKKA
                 walkCycle(rig, a, legAmp = 0.85f, armAmp = 0.55f, bob = 2.4f, lean = 0.06f)
                 if (attacking) {
@@ -84,7 +84,7 @@ object Poses {
                 }
             }
 
-            CardType.ARCHER -> {
+            CardType.ARCHER, CardType.SHARPSHOOTER -> {
                 walkCycle(rig, a, legAmp = 0.9f, armAmp = 0.5f, bob = 2f, lean = 0.06f)
                 if (attacking) {
                     // reach to the string, draw back, release
@@ -130,7 +130,7 @@ object Poses {
                 }
             }
 
-            CardType.FIREBALL -> Unit
+            CardType.FIREBALL, CardType.ZAP -> Unit
         }
 
         if (rig.has("flash")) rig.scale("flash", if (flash) 1f else 0.0001f)

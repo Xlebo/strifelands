@@ -118,4 +118,16 @@ class CardValidatorTest {
             }
         }
     }
+
+    @Test fun `a card outside the players deck is rejected as INVALID_CARD`() {
+        val state = GameState().also { it.elixir[0] = 10f; it.decks[0] = setOf(CardType.KNIGHT) }
+        assertEquals(CardValidator.Result.Ok, CardValidator.validate(state, 0, CardType.KNIGHT, 500f, 400f))
+        assertEquals(
+            CardValidator.Result.Rejected(RejectionReason.INVALID_CARD),
+            CardValidator.validate(state, 0, CardType.GIANT, 500f, 400f),
+        )
+        // the other player's deck is independent
+        state.elixir[1] = 10f
+        assertEquals(CardValidator.Result.Ok, CardValidator.validate(state, 1, CardType.GIANT, 500f, 1400f))
+    }
 }

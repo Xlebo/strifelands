@@ -17,6 +17,7 @@ data class CardDef(
     val isSpell: Boolean = false,
     val aoeRadius: Float = 0f,      // for spells
     val flightTicks: Int = 0,       // spells: ticks between the cast and the impact (damage lands then)
+    val stunTicks: Int = 0,         // spells: enemies hit cannot attack for this many ticks
 )
 
 // All distances in world units (arena = 1000 × 1800).
@@ -30,6 +31,10 @@ object CardDefs {
         CardType.MINIONS    to CardDef(elixirCost=3, hp=240,  damage=55,  speed=80f,  range=200f, targets=TargetType.ALL,       attackSpeedTicks=20, spawnCount=3, isFlying=true),
         CardType.BARBARIANS to CardDef(elixirCost=5, hp=900,  damage=100, speed=60f,  range=120f, targets=TargetType.GROUND,    attackSpeedTicks=20, spawnCount=4),
         CardType.MUSKETEER  to CardDef(elixirCost=4, hp=580,  damage=180, speed=60f,  range=600f, targets=TargetType.ALL,       attackSpeedTicks=22),
+        CardType.ZAP          to CardDef(elixirCost=2, damage=160, range=0f, isSpell=true, aoeRadius=250f, flightTicks=2, stunTicks=10),
+        CardType.GOBLINS      to CardDef(elixirCost=2, hp=200, damage=80,  speed=110f, range=120f, targets=TargetType.GROUND, attackSpeedTicks=14, spawnCount=3),
+        CardType.SPEAR_GOBLINS to CardDef(elixirCost=2, hp=110, damage=50, speed=100f, range=500f, targets=TargetType.ALL,    attackSpeedTicks=20, spawnCount=3),
+        CardType.SHARPSHOOTER to CardDef(elixirCost=5, hp=320, damage=260, speed=45f,  range=650f, targets=TargetType.ALL,    attackSpeedTicks=40),
         CardType.MINI_PEKKA to CardDef(elixirCost=4, hp=1200, damage=380, speed=60f,  range=120f, targets=TargetType.GROUND,    attackSpeedTicks=36),
     )
 

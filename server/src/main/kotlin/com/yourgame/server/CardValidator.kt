@@ -12,6 +12,7 @@ object CardValidator {
 
     fun validate(state: GameState, playerIndex: Int, card: CardType, x: Float, y: Float): Result {
         val def = CardDefs[card]
+        if (card !in state.decks[playerIndex])           return Result.Rejected(RejectionReason.INVALID_CARD)
         if (state.elixir[playerIndex] < def.elixirCost) return Result.Rejected(RejectionReason.NOT_ENOUGH_ELIXIR)
         val placementOk = if (def.isSpell) validSpellTarget(x, y) else validPlacement(playerIndex, x, y)
         if (!placementOk)                                return Result.Rejected(RejectionReason.INVALID_PLACEMENT)

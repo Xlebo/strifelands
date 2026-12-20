@@ -43,7 +43,7 @@ fun Application.module() {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Expected JOIN_QUEUE"))
                 return@webSocket
             }
-            MatchmakingService.join(msg.playerId, this, msg.resume)
+            MatchmakingService.join(msg.playerId, this, msg)
         }
     }
 }

@@ -14,7 +14,7 @@ import com.yourgame.ui.CardHandUI
 class GameScreen(private val game: ClashGame) : ScreenAdapter() {
 
     private val arena = ArenaRenderer()
-    private val cardUI = CardHandUI(game.font)
+    private val cardUI = CardHandUI(game.font, GameWebSocketClient.currentDeck)
     private val controller = CardPlacementController(cardUI, arena)
 
     override fun show() {

@@ -1,6 +1,6 @@
 # Clash Royale MVP
 
-Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches, no pay-to-win, one fixed deck of 8 cards for MVP.
+Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches (PvP or against a server-side bot), no pay-to-win, each player builds a deck of 8 from a pool of 12 cards.
 
 ## Tech Stack
 
@@ -46,7 +46,7 @@ Tower positions:
 
 **Win:** Destroy enemy King Tower, or most towers after 3-minute timer. Equal towers at the timer, or both kings falling on the same tick, is a **draw** (`GAME_ENDED` reason `DRAW`, winner -1).
 
-**8 Cards (fixed deck, no selection in MVP):**
+**12 cards; each player picks a deck of 8** (`Decks.DEFAULT` = the first 8 below, used by old clients and for invalid decks; the tray shows all 8, no hand cycling):
 
 | Card | Elixir | HP | DMG | Speed | Range | Targets | Notes |
 |---|---|---|---|---|---|---|---|
@@ -58,6 +58,10 @@ Tower positions:
 | Barbarians | 5 | 900 | 100 | 60 | 1.2 | Ground | Spawns 4 |
 | Musketeer | 4 | 580 | 180 | 60 | 6.0 | All | Long range |
 | Mini PEKKA | 4 | 1200 | 380 | 60 | 1.2 | Ground | Slow, high DMG |
+| Zap | 2 | — | 160 | — | AoE r=2.5 | Enemy only | Spell, lands after 2 ticks, stuns (no attacks for 0.5 s) |
+| Goblins | 2 | 200 | 80 | 110 | 1.2 | Ground | Fast, spawns 3 |
+| Spear Goblins | 2 | 110 | 50 | 100 | 5.0 | All | Ranged, spawns 3 |
+| Sharpshooter | 5 | 320 | 260 | 45 | 6.5 | All | Archer with the longest troop range, slow shots; range stays under a princess tower's 7.0 so towers can't be sniped for free |
 
 ## Server Architecture
 
@@ -103,6 +107,8 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 
 **Coordinate mapping:** `scale = screenHeight / 1800f`. All server world coords × scale before drawing.
 
+**Menu / decks / modes:** `MenuScreen` has two tabs. BATTLE: mode (PvP or BOT) and, for BOT, the bot personality (RUSHER, DEFENDER, CHAOS), then PLAY. DECK: tap a deck slot, then a collection card (or the other way round); a card already in the deck swaps places. Choices persist in LibGDX Preferences (`MenuStore`, pure logic in `DeckModel`/`MenuChoices`). `JoinQueue(playerId, deck?, mode, bot?, resume)`: the server validates the deck (8 distinct cards, else `Decks.DEFAULT`), `CardValidator` rejects cards outside it with `INVALID_CARD`. Bot matches run on the server (`GameRoom` with a bot `Seat`, bots in `server/.../bots/Bots.kt` decide every 10 ticks through the normal play queue, each with its own deck); human is always seat 0, the match starts at once, `playerId` of the bot seat starts with `bot:`. PLAY AGAIN reuses the last choice (`GameWebSocketClient.joinQueue()`).
+
 **Screen flow:** MenuScreen → MatchmakingScreen → GameScreen → ResultScreen
 
 **Card placement UX:** tap card → SELECTING mode → tap arena (own half) → send PLAY_CARD
@@ -130,7 +136,7 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 `./gradlew test` runs everything (also in CI, `.github/workflows/ci.yml`: tests, desktop compile, Docker image + `/health`).
 - **Pure logic:** `GameLogicTest`, `CardValidatorTest`, `DisconnectTrackerTest`, `MessagesTest` (protocol must stay backward compatible).
 - **WebSocket scenarios:** `ReconnectTest` (server, in-memory sockets); `ReconnectIntegrationTest` (`game/core`: the real client + a TCP proxy that cuts the connection).
-- **Bots** (`server/src/test/.../bots`): `Bot` decides from a `BotView` (= what a client sees), so the same bots run in-process (`MatchSimulator`, full 3-minute match in milliseconds, checks invariants every tick) and over sockets (`BotSocketMatchTest`, ~6 s real time). `BotTournamentTest` prints a win matrix (`./gradlew :server:test --tests '*BotTournamentTest' -i`). Add a bot or a pairing there when balancing or adding a mechanic.
+- **Bots** (`server/.../bots/Bots.kt` in main, they are also the in-game opponents; `IdleBot` is test-only): `Bot` decides from a `BotView` (= what a client sees), so the same bots run in-process (`MatchSimulator`, full 3-minute match in milliseconds, checks invariants every tick) and over sockets (`BotSocketMatchTest`, ~6 s real time). `BotTournamentTest` prints a win matrix (`./gradlew :server:test --tests '*BotTournamentTest' -i`). Add a bot or a pairing there when balancing or adding a mechanic.
 - `KnownIssuesTest` holds `@Ignore`d tests for known bugs; remove the `@Ignore` when you fix one.
 - Do not pipe long Gradle output into `head` (it stalls the build) and do not run two test builds at once (`cleanTest` collides).
 

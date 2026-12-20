@@ -85,7 +85,7 @@ object GameLogic {
         while (landing.hasNext()) {
             val sp = landing.next()
             if (--sp.ticksLeft <= 0) {
-                applyAoe(state, 1 - sp.owner, sp.x, sp.y, sp.radius, sp.damage)
+                applyAoe(state, 1 - sp.owner, sp.x, sp.y, sp.radius, sp.damage, sp.stunTicks)
                 landing.remove()
             }
         }
@@ -114,7 +114,7 @@ object GameLogic {
 
         if (def.isSpell) {
             // The spell flies for a while; its damage is applied in tick() when it lands.
-            state.pendingSpells += PendingSpell(playerIndex, x, y, def.aoeRadius, def.damage, def.flightTicks.coerceAtLeast(1))
+            state.pendingSpells += PendingSpell(playerIndex, x, y, def.aoeRadius, def.damage, def.flightTicks.coerceAtLeast(1), def.stunTicks)
             state.spellEvents += SpellEvent(card, playerIndex, x, y, def.aoeRadius, flightMs = (def.flightTicks * TICK_MS).toInt())
             return
         }
@@ -180,10 +180,14 @@ object GameLogic {
     }
 
     /** Spell damage to everything owned by [victim] inside the circle; the caster's own side is never hit. */
-    private fun applyAoe(state: GameState, victim: Int, cx: Float, cy: Float, radius: Float, damage: Int) {
+    private fun applyAoe(state: GameState, victim: Int, cx: Float, cy: Float, radius: Float, damage: Int, stunTicks: Int = 0) {
         val r2 = radius * radius
-        state.units.filter  { it.owner == victim && distSq(cx, cy, it.x, it.y) <= r2 }.forEach { it.hp = max(0, it.hp - damage) }
-        state.towers.filter { it.owner == victim && distSq(cx, cy, it.x, it.y) <= r2 }.forEach { it.hp = max(0, it.hp - damage) }
+        state.units.filter  { it.owner == victim && distSq(cx, cy, it.x, it.y) <= r2 }.forEach {
+            it.hp = max(0, it.hp - damage); if (stunTicks > 0) it.attackCooldown = max(it.attackCooldown, stunTicks)
+        }
+        state.towers.filter { it.owner == victim && distSq(cx, cy, it.x, it.y) <= r2 }.forEach {
+            it.hp = max(0, it.hp - damage); if (stunTicks > 0) it.attackCooldown = max(it.attackCooldown, stunTicks)
+        }
     }
 
     private fun checkWin(state: GameState) {

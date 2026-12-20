@@ -1,5 +1,7 @@
 package com.yourgame.server
 
+import com.yourgame.server.bots.Bot
+import com.yourgame.server.bots.BotView
 import com.yourgame.shared.*
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
@@ -15,23 +17,26 @@ import java.util.concurrent.atomic.AtomicReferenceArray
  * simulating (elixir regenerates, towers fight) and they get [DISCONNECT_GRACE_MS] to
  * come back via [reattach] before they forfeit.
  */
+/** One side of a match: a connected human, or a server-side [bot] (then [session] is null and never changes). */
+class Seat(val id: String, val session: DefaultWebSocketServerSession?, val deck: List<CardType>, val bot: Bot? = null)
+
 class GameRoom(
-    player0Id: String,
-    player0: DefaultWebSocketServerSession,
-    player1Id: String,
-    player1: DefaultWebSocketServerSession,
+    seats: List<Seat>,
     private val onFinished: (GameRoom, GameEnded) -> Unit = { _, _ -> },
     private val graceMs: Long = DISCONNECT_GRACE_MS,
 ) {
+    init { require(seats.size == 2) }
     val roomId: String = UUID.randomUUID().toString().take(8)
-    val playerIds = listOf(player0Id, player1Id)
+    val playerIds = seats.map { it.id }
+    private val bots = seats.map { it.bot }
+    private val vsBot = bots.any { it != null }
     private val log = LoggerFactory.getLogger(GameRoom::class.java)
-    private val state = GameState()
+    private val state = GameState().also { s -> seats.forEachIndexed { i, seat -> s.decks[i] = seat.deck.toSet() } }
     private val scope = CoroutineScope(Dispatchers.Default)
 
     // Current socket per player; null while disconnected.
     private val sessions = AtomicReferenceArray<DefaultWebSocketServerSession?>(2).also {
-        it.set(0, player0); it.set(1, player1)
+        it.set(0, seats[0].session); it.set(1, seats[1].session)
     }
     private val tracker = DisconnectTracker(graceMs)
     @Volatile private var endedBy: GameEndReason? = null
@@ -43,7 +48,8 @@ class GameRoom(
 
     /** Called by each player's handler right after matchmaking; returns when that socket closes. */
     suspend fun run(playerIndex: Int, session: DefaultWebSocketServerSession) {
-        if (playerIndex == 1) {
+        // A PvP match starts when the second player arrives; a bot match as soon as its human is here.
+        if (playerIndex == 1 || vsBot) {
             sendMatchFound()
             startGameLoop()
         }
@@ -112,12 +118,22 @@ class GameRoom(
         var nextTick = System.currentTimeMillis() + TICK_MS
         while (!state.isOver()) {
             checkForfeit()
+            runBots()
             processCardPlays()
             GameLogic.tick(state)
             broadcastState()
             val wait = nextTick - System.currentTimeMillis()
             if (wait > 0) delay(wait)
             nextTick += TICK_MS
+        }
+    }
+
+    // Bots play through the same queue and validation as humans, and react every BOT_REACTION_TICKS.
+    private fun runBots() {
+        if (!vsBot || state.tick % BOT_REACTION_TICKS != 0) return
+        for (p in 0..1) {
+            val play = bots[p]?.decide(BotView.of(state, p)) ?: continue
+            cardPlays.trySend(p to PlayCard(play.card, play.x, play.y))
         }
     }
 
@@ -230,5 +246,6 @@ class GameRoom(
         /** How long a disconnected player may take to come back before forfeiting. */
         const val DISCONNECT_GRACE_MS = 30_000L
         private const val SEND_TIMEOUT_MS = 2_000L
+        private const val BOT_REACTION_TICKS = 10
     }
 }

@@ -46,6 +46,10 @@ class CardArtScreen(private val game: ClashGame, private val outDir: String) : S
         CardType.MUSKETEER  to Spec(100f, 34f, 0.14f, listOf(Item(0f, 0f, 0f))),
         CardType.MINI_PEKKA to Spec(104f, 36f, 0.26f, listOf(Item(0f, 0f, 0f))),
         CardType.FIREBALL   to Spec(96f, 0f, -1f, emptyList()),
+        CardType.ZAP           to Spec(96f, 0f, -1f, emptyList()),
+        CardType.GOBLINS       to Spec(84f, 20f, 0.26f, listOf(Item(-20f, 0f, -8f), Item(2f, 0f, 10f), Item(22f, 0f, -6f))),
+        CardType.SPEAR_GOBLINS to Spec(96f, 24f, 0.2f, listOf(Item(-20f, 0f, -8f), Item(2f, 0f, 10f), Item(22f, 0f, -6f))),
+        CardType.SHARPSHOOTER  to Spec(100f, 32f, 0.36f, listOf(Item(0f, 0f, 0f))),
     )
 
     private var done = false
@@ -76,7 +80,7 @@ class CardArtScreen(private val game: ClashGame, private val outDir: String) : S
             Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
             Gdx.gl.glEnable(GL20.GL_DEPTH_TEST)
             batch.begin(cam)
-            if (card == CardType.FIREBALL) renderFireball(lib, batch, env) else {
+            if (card == CardType.FIREBALL) renderFireball(lib, batch, env) else if (card == CardType.ZAP) renderBolt(lib, batch, env) else {
                 for (item in spec.items) {
                     val rig = lib.rig(ModelLibrary.modelFor(card))
                     rig.setTeamColor(BattleScene.TEAM_BLUE)
@@ -101,6 +105,16 @@ class CardArtScreen(private val game: ClashGame, private val outDir: String) : S
         glow.setGlowColor(Color(1f, 0.5f, 0.1f, 1f)); glow.setOpacity(0.35f)
         glow.instance.transform.idt().translate(-4f, -4f, -2f).scale(24f, 24f, 24f)
         batch.render(ball.instance, env)
+        batch.render(glow.instance, env)
+    }
+
+    private fun renderBolt(lib: ModelLibrary, batch: ModelBatch, env: Environment) {
+        val bolt = lib.rig("bolt")
+        bolt.instance.transform.idt().translate(0f, -34f, 0f).rotateRad(Vector3.Y, 0.6f).scale(1.05f, 1.05f, 1.05f)
+        val glow = lib.rig("blast")
+        glow.setGlowColor(Color(0.5f, 0.8f, 1f, 1f)); glow.setOpacity(0.3f)
+        glow.instance.transform.idt().translate(0f, 0f, -2f).scale(26f, 26f, 26f)
+        batch.render(bolt.instance, env)
         batch.render(glow.instance, env)
     }
 

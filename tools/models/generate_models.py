@@ -386,6 +386,81 @@ def make_archer():
     write_model('archer', n['root'])
 
 
+GOBLIN_SKIN = hexc('72c04c')
+GOBLIN_DARK = hexc('4f9a36')
+CLOAK = hexc('2f4f5a')
+CLOAK_DARK = hexc('1f343d')
+
+
+def goblin_base(headband=False):
+    """Small, green, big-eared, fast. Shared by the dagger and the spear goblin."""
+    n = humanoid(GOBLIN_SKIN, (11, 10, 7.5), LEATHER, 10, 3.6, BROWN_DARK, BROWN, 6.2, 9, 3, GOBLIN_SKIN, 2.2, -15, -55)
+    body, head = n['body'], n['head']
+    body.box((11.8, 2.4, 8.3), (0, 1.5, 0), TEAM)                                   # belt
+    body.box((6, 7, 0.8), (0, -3, 4.2), TEAM)                                       # loincloth
+    for sx in (-1, 1):
+        head.box((7.5, 1.3, 3.2), (sx * 8.6, 5.6, -0.4), GOBLIN_SKIN, rot=(0, 0, sx * 18))      # ears
+        head.box((1.6, 1.6, 0.8), (sx * 2.3, 5.8, 5.2), hexc('ffe14a'))                          # eyes
+        head.box((3.2, 0.8, 0.8), (sx * 2.5, 7.0, 5.4), GOBLIN_DARK, rot=(0, 0, sx * -14))        # brows
+    head.box((1.8, 2.8, 2.2), (0, 4.0, 6.0), GOBLIN_DARK)                                         # nose
+    head.box((4.6, 0.9, 0.8), (0, 2.2, 5.2), BROWN_DARK)                                          # grin
+    if headband:
+        head.cyl(6.5, 6.5, 2.0, (0, 5.4, 0), TEAM, sides=10)
+    return n
+
+
+def make_goblin():
+    n = goblin_base()
+    hr = n['hand_r'].group((-40, 0, 0))                                             # dagger
+    hr.box((1.8, 1.8, 4), (0, 0, 0), BROWN_DARK)
+    hr.box((5, 1.2, 1.2), (0, 0, 2.2), GOLD)
+    hr.box((1.6, 1.0, 11), (0, 0, 8), IRON_LIGHT)
+    hr.cyl(1.0, 0, 3, (0, 0, 13.5), IRON_LIGHT, sides=4, rot=(90, 0, 0))
+    write_model('goblin', n['root'])
+
+
+def make_spear_goblin():
+    n = goblin_base(headband=True)
+    hr = n['hand_r'].group((-40, 0, 0))                                             # spear
+    hr.box((1.3, 1.3, 30), (0, 0, 8), BROWN)
+    hr.cyl(2.2, 0, 7, (0, 0, 23), IRON_LIGHT, sides=4, rot=(90, 0, 0))
+    hr.box((3.4, 0.6, 2.4), (0, 0, 22), TEAM)                                       # pennant
+    hr.child(Node('muzzle', (0, 0, 30)))
+    write_model('spear_goblin', n['root'])
+
+
+def make_sharpshooter():
+    n = humanoid(SKIN, (14, 15, 9), CLOAK, 17, 4.2, CLOAK_DARK, BLACK, 6.0, 13, 3.4, CLOAK, 2.4, -75, -45)
+    body, head = n['body'], n['head']
+    body.box((14.8, 17, 1.4), (0, 5.5, -5.2), CLOAK_DARK)                           # long cloak at the back
+    body.box((14.6, 2.2, 9.6), (0, 1.8, 0), BROWN_DARK)                             # belt
+    body.box((9.6, 3.2, 9.8), (0, 14, 0), TEAM)                                     # scarf
+    body.box((3.0, 8, 1.2), (-3.5, 8.5, 5.0), TEAM)                                 # scarf tail
+    head.ball(6.8, (0, 5.4, -1.2), CLOAK)                                           # hood
+    head.ball(4.7, (0, 5.0, 2.6), SKIN)                                             # face
+    head.box((5.4, 1.4, 1.4), (0, 6.3, 5.6), CLOAK_DARK)                            # shadow over the eyes
+    head.cyl(2.2, 2.2, 3.0, (2.6, 4.6, 5.2), GLOW, sides=8, rot=(90, 0, 0))         # aiming lens
+    hl = n['hand_l']                                                                # long bow
+    hl.box((1.9, 8, 1.9), (0, 0, 0), BROWN_DARK)
+    hl.box((1.4, 15, 1.4), (0, 11.0, -2.0), BROWN, rot=(-22, 0, 0))
+    hl.box((1.4, 15, 1.4), (0, -11.0, -2.0), BROWN, rot=(22, 0, 0))
+    hl.box((0.5, 42, 0.5), (0, 0, -5.6), WHITE)                                     # string
+    hl.child(Node('muzzle', (0, 0, 8)))
+    write_model('sharpshooter', n['root'], glow=(0.5, 0.9, 1.0))
+
+
+def make_bolt():
+    """Zap's lightning bolt (card art and spell effect)."""
+    root = Node('root')
+    pts = [(0, 70), (-9, 52), (8, 36), (-7, 20), (3, 6)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        ln = math.hypot(x1 - x0, y1 - y0)
+        ang = math.degrees(math.atan2(x1 - x0, y1 - y0))
+        root.box((3.4, ln + 2, 3.4), ((x0 + x1) / 2, (y0 + y1) / 2, 0), GLOW, rot=(0, 0, -ang))
+    root.ball(6, (3, 5, 0), GLOW, detail=1)
+    write_model('bolt', root, glow=(0.55, 0.85, 1.0))
+
+
 def make_giant():
     n = humanoid(hexc('d9a070'), (34, 26, 20), hexc('8c5a32'), 24, 11, hexc('463a34'), hexc('26201c'), 8.6,
                  22, 10, hexc('d9a070'), 6, -12, -12)
@@ -601,6 +676,7 @@ def make_blast():
 
 if __name__ == '__main__':
     for fn in (make_knight, make_barbarian, make_archer, make_giant, make_musketeer, make_mini_pekka, make_minion,
+               make_goblin, make_spear_goblin, make_sharpshooter, make_bolt,
                make_princess_tower, make_king_tower, make_ruins,
                make_arrow, make_bullet, make_cannonball, make_orb, make_fireball, make_blast):
         fn()

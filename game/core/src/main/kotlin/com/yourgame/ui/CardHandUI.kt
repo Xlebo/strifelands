@@ -9,11 +9,12 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Matrix4
 import com.yourgame.shared.CardType
+import com.yourgame.shared.Decks
 
-class CardHandUI(private val font: BitmapFont) {
+class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFAULT) {
 
     private val sr = ShapeRenderer()
-    private val cards = CardType.entries.toList()
+    private val cards = deck.toList()
     private val layout = GlyphLayout()
 
     // Card art rendered from the 3D models (see CardArtScreen); mip-mapped because it is drawn far smaller than its source.
@@ -138,9 +139,13 @@ class CardHandUI(private val font: BitmapFont) {
             CardType.BARBARIANS to 5,
             CardType.MUSKETEER  to 4,
             CardType.MINI_PEKKA to 4,
+            CardType.ZAP           to 2,
+            CardType.GOBLINS       to 2,
+            CardType.SPEAR_GOBLINS to 2,
+            CardType.SHARPSHOOTER  to 5,
         )
 
-        private val LABELS = mapOf(
+        val LABELS = mapOf(
             CardType.KNIGHT     to "Knight",
             CardType.ARCHER     to "Archer",
             CardType.GIANT      to "Giant",
@@ -149,6 +154,10 @@ class CardHandUI(private val font: BitmapFont) {
             CardType.BARBARIANS to "Barbs",
             CardType.MUSKETEER  to "Musk",
             CardType.MINI_PEKKA to "M.Pkka",
+            CardType.ZAP           to "Zap",
+            CardType.GOBLINS       to "Gobs",
+            CardType.SPEAR_GOBLINS to "Spears",
+            CardType.SHARPSHOOTER  to "Sharp",
         )
     }
 }

@@ -23,7 +23,7 @@ class BotSocketMatchTest {
 
     /** Joins the queue, then feeds every N-th state update to the bot and sends its plays. */
     private suspend fun runBot(session: DefaultClientWebSocketSession, id: String, bot: Bot, report: Report, durationMs: Long) {
-        session.send(Frame.Text(GameJson.encodeToString<ClientMessage>(JoinQueue(id))))
+        session.send(Frame.Text(GameJson.encodeToString<ClientMessage>(JoinQueue(id, deck = bot.deck))))
         val deadline = System.currentTimeMillis() + durationMs
         while (System.currentTimeMillis() < deadline && report.ended == null) {
             val frame = withTimeoutOrNull(2_000) { session.incoming.receive() } ?: continue

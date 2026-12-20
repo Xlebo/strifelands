@@ -49,7 +49,7 @@ data class TowerData(
 }
 
 /** A spell in flight: its damage lands when [ticksLeft] reaches 0. */
-class PendingSpell(val owner: Int, val x: Float, val y: Float, val radius: Float, val damage: Int, var ticksLeft: Int)
+class PendingSpell(val owner: Int, val x: Float, val y: Float, val radius: Float, val damage: Int, var ticksLeft: Int, val stunTicks: Int = 0)
 
 class GameState {
     @Volatile var tick = 0
@@ -60,6 +60,9 @@ class GameState {
     val units  = mutableListOf<UnitData>()
     val towers = mutableListOf<TowerData>()
     val pendingSpells = mutableListOf<PendingSpell>()
+
+    /** Cards each player may play. Defaults to every card so simulations and old tests need no setup. */
+    val decks: Array<Set<CardType>> = arrayOf(CardType.entries.toSet(), CardType.entries.toSet())
 
     // Cosmetic events produced since the last broadcast; GameRoom drains them after each send.
     val attackEvents = mutableListOf<AttackEvent>()

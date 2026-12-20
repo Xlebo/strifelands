@@ -413,4 +413,49 @@ class GameLogicTest {
         GameLogic.tick(state)
         assertEquals(DRAW, state.winner)
     }
+
+    // ── Card pool (12 cards) ──────────────────────────────────────────────────
+
+    @Test fun `every card has a definition`() {
+        for (c in CardType.entries) CardDefs[c]   // getValue throws for a missing card
+    }
+
+    @Test fun `new troop cards spawn their group`() {
+        val state = stateWithoutTowers()
+        GameLogic.applyCardPlay(state, 0, CardType.GOBLINS, 500f, 500f)
+        GameLogic.applyCardPlay(state, 0, CardType.SPEAR_GOBLINS, 300f, 500f)
+        GameLogic.applyCardPlay(state, 0, CardType.SHARPSHOOTER, 700f, 500f)
+        assertEquals(3, state.units.count { it.card == CardType.GOBLINS })
+        assertEquals(3, state.units.count { it.card == CardType.SPEAR_GOBLINS })
+        assertEquals(1, state.units.count { it.card == CardType.SHARPSHOOTER })
+    }
+
+    @Test fun `sharpshooter outranges every other troop but not a princess tower`() {
+        val sharp = CardDefs[CardType.SHARPSHOOTER].range
+        for (c in CardType.entries) if (c != CardType.SHARPSHOOTER && !CardDefs[c].isSpell) assertTrue(sharp > CardDefs[c].range, "$c")
+        assertTrue(sharp <= PRINCESS_RANGE, "it must not be able to snipe towers for free")
+    }
+
+    @Test fun `goblins are fast and cheap, spear goblins shoot from range`() {
+        assertEquals(2, CardDefs[CardType.GOBLINS].elixirCost)
+        assertTrue(CardDefs[CardType.GOBLINS].speed > CardDefs[CardType.KNIGHT].speed)
+        assertTrue(CardDefs[CardType.SPEAR_GOBLINS].range > 300f)
+    }
+
+    @Test fun `zap hits enemies in its circle, delays their attacks, and spares the casters side`() {
+        val state = GameState().also { it.towers.forEach { t -> t.attackCooldown = 100_000 } }
+        GameLogic.applyCardPlay(state, 1, CardType.KNIGHT, 500f, 900f)
+        GameLogic.applyCardPlay(state, 0, CardType.KNIGHT, 500f + 600f, 900f)   // own unit far away, also outside
+        GameLogic.applyCardPlay(state, 0, CardType.KNIGHT, 500f, 900f + 200f)   // own unit inside the 250 circle, out of melee reach
+        val enemy = state.units.first { it.owner == 1 }
+        val own = state.units.first { it.owner == 0 && it.x == 500f }
+        state.units.filter { it.owner == 0 }.forEach { it.attackCooldown = 100_000 }   // own knights stay passive
+        enemy.attackCooldown = 0
+        state.elixir[0] = 10f
+        GameLogic.tryPlay(state, 0, CardType.ZAP, 500f, 900f)
+        repeat(CardDefs[CardType.ZAP].flightTicks) { GameLogic.tick(state) }
+        assertEquals(CardDefs[CardType.KNIGHT].hp - CardDefs[CardType.ZAP].damage, enemy.hp)
+        assertTrue(enemy.attackCooldown > 0, "stunned: cannot attack right away")
+        assertEquals(CardDefs[CardType.KNIGHT].hp, own.hp, "own units are never hit")
+    }
 }

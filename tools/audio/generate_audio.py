@@ -435,6 +435,21 @@ def make_ui_sfx():
         mix.add(k * 0.11, harp(mtof(m), 0.9), 0.8)
         mix.add(k * 0.11, lead(mtof(m + 12), 0.5, 0.5, 0.6), 0.3)
     sfx('double', mix.buf[:int(1.3 * SR)], 0.8)
+    # Zap: a bright electric crack, then a fizzing buzz
+    zr = random.Random(21)
+    n = int(0.55 * SR)
+    out = []
+    prev = 0.0
+    for i in range(n):
+        t = i / SR
+        white = zr.uniform(-1, 1)
+        crackle = (white - prev) * 0.9                       # crude high-pass: all the brightness
+        prev = white
+        crack = crackle * math.exp(-t * 22) * 1.6
+        fizz = crackle * (0.5 + 0.5 * math.sin(TAU * 38 * t)) * math.exp(-t * 7) * 0.7
+        buzz = math.sin(TAU * (210 + 90 * math.exp(-t * 14)) * t) * math.exp(-t * 9) * 0.5
+        out.append(crack + fizz + buzz)
+    sfx('zap', out, 0.85)
 
 
 if __name__ == '__main__':

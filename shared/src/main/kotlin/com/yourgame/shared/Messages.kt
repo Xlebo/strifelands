@@ -12,7 +12,27 @@ val GameJson = Json {
 
 // ── Enums ────────────────────────────────────────────────────────────────────
 
-enum class CardType { KNIGHT, ARCHER, GIANT, FIREBALL, MINIONS, BARBARIANS, MUSKETEER, MINI_PEKKA }
+enum class CardType {
+    KNIGHT, ARCHER, GIANT, FIREBALL, MINIONS, BARBARIANS, MUSKETEER, MINI_PEKKA,
+    ZAP, GOBLINS, SPEAR_GOBLINS, SHARPSHOOTER,   // added with deck building: the pool is now 12 cards
+}
+
+/** How a match is made: against another player, or against a server-side bot. */
+enum class GameMode { PVP, BOT }
+
+/** Play style of the server-side bot opponent. */
+enum class BotPersonality { RUSHER, DEFENDER, CHAOS }
+
+/** Deck rules, shared so the menu and the server agree. */
+object Decks {
+    const val SIZE = 8
+    /** The deck every player had before deck building existed (the original 8 cards). */
+    val DEFAULT: List<CardType> = listOf(
+        CardType.KNIGHT, CardType.ARCHER, CardType.GIANT, CardType.FIREBALL,
+        CardType.MINIONS, CardType.BARBARIANS, CardType.MUSKETEER, CardType.MINI_PEKKA,
+    )
+    fun isValid(deck: List<CardType>?): Boolean = deck != null && deck.size == SIZE && deck.toSet().size == SIZE
+}
 enum class TowerType { KING, PRINCESS }
 enum class RejectionReason { NOT_ENOUGH_ELIXIR, INVALID_PLACEMENT, INVALID_CARD }
 enum class GameEndReason {
@@ -81,6 +101,11 @@ sealed class ClientMessage
 @SerialName("JOIN_QUEUE")
 data class JoinQueue(
     val playerId: String,
+    /** The 8 cards this player may play. Null (older clients) = [Decks.DEFAULT]; an invalid deck is replaced by it too. */
+    val deck: List<CardType>? = null,
+    val mode: GameMode = GameMode.PVP,
+    /** Only for [GameMode.BOT]; null = the server picks one. */
+    val bot: BotPersonality? = null,
     /** True when the client was mid-match and is reconnecting: never queue a new game, just resume or report the result. */
     val resume: Boolean = false,
 ) : ClientMessage()

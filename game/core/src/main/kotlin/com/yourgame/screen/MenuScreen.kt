@@ -5,65 +5,273 @@ import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.yourgame.ClashGame
 import com.yourgame.audio.SoundManager
+import com.yourgame.menu.MenuChoices
+import com.yourgame.menu.MenuStore
 import com.yourgame.network.GameWebSocketClient
+import com.yourgame.shared.BotPersonality
+import com.yourgame.shared.CardType
+import com.yourgame.shared.GameMode
+import com.yourgame.ui.CardHandUI
 
+/**
+ * Home screen with a bottom tab bar:
+ *  - BATTLE: pick PvP or a bot (and its personality), then PLAY
+ *  - DECK: pick which 8 of the 12 cards you take into battle (tap a deck slot, then a card from the collection)
+ * Choices are saved on every change.
+ */
 class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
 
-    private val sr = ShapeRenderer()
+    private enum class Tab { BATTLE, DECK }
 
-    private val btnX get() = Gdx.graphics.width  / 2f - BTN_W / 2f
-    private val btnY get() = Gdx.graphics.height / 2f - BTN_H / 2f
+    private class Hit(val x: Float, val y: Float, val w: Float, val h: Float, val onTap: () -> Unit) {
+        fun contains(px: Float, py: Float) = px >= x && px <= x + w && py >= y && py <= y + h
+    }
+
+    private val sr = ShapeRenderer()
+    private val layout = GlyphLayout()
+    private var choices = MenuChoices()
+    private var tab = Tab.BATTLE
+    private var selectedSlot: Int? = null          // deck slot waiting for a replacement
+    private var selectedCard: CardType? = null     // collection card waiting for a slot
+    private val hits = mutableListOf<Hit>()
+    private val art = mutableMapOf<CardType, Texture?>()
+
+    private val bg = Color(0.06f, 0.07f, 0.10f, 1f)
+    private val panel = Color(0.13f, 0.15f, 0.21f, 1f)
+    private val accent = Color(0.18f, 0.42f, 0.80f, 1f)
+    private val gold = Color(0.95f, 0.78f, 0.25f, 1f)
+    private val elixir = Color(0.65f, 0.10f, 0.85f, 1f)
+
+    private fun artOf(card: CardType): Texture? = art.getOrPut(card) {
+        try {
+            Texture(Gdx.files.internal("cards/${card.name.lowercase()}.png"), true).apply {
+                setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+            }
+        } catch (e: Exception) { null }   // missing art must not crash the menu
+    }
 
     override fun show() {
+        choices = MenuStore.load()
         SoundManager.playMusic("menu")
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 val fx = screenX.toFloat()
                 val fy = Gdx.graphics.height - screenY.toFloat()   // flip: Y=0 at bottom
-                if (fx >= btnX && fx <= btnX + BTN_W && fy >= btnY && fy <= btnY + BTN_H) {
+                hits.lastOrNull { it.contains(fx, fy) }?.let {
                     SoundManager.sfx("click", 0.8f, 0f)
-                    GameWebSocketClient.joinQueue()
-                    game.setScreen(MatchmakingScreen(game))
+                    it.onTap()
                 }
                 return true
             }
         }
     }
 
-    override fun render(delta: Float) {
-        Gdx.gl.glClearColor(0.05f, 0.05f, 0.05f, 1f)
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+    private fun save() = MenuStore.save(choices)
 
+    private fun play() {
+        val bot = if (choices.mode == GameMode.BOT) choices.bot else null
+        GameWebSocketClient.joinQueue(choices.deck.deck, choices.mode, bot)
+        game.setScreen(MatchmakingScreen(game))
+    }
+
+    // ── Rendering ─────────────────────────────────────────────────────────────
+
+    override fun render(delta: Float) {
+        Gdx.gl.glClearColor(bg.r, bg.g, bg.b, 1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        hits.clear()
         val w = Gdx.graphics.width.toFloat()
         val h = Gdx.graphics.height.toFloat()
+        val u = minOf(w, h * 0.62f)            // layout unit: the narrower of the screen and a portrait column
+        val tabH = maxOf(64f, h * 0.085f)
 
         sr.projectionMatrix = game.camera.combined
-        sr.begin(ShapeRenderer.ShapeType.Filled)
-        sr.color = Color(0.18f, 0.38f, 0.72f, 1f)
-        sr.rect(btnX, btnY, BTN_W, BTN_H)
-        sr.end()
-
         game.batch.projectionMatrix = game.camera.combined
+        // Shapes and text/textures are drawn in separate begin/end blocks (LibGDX cannot mix them).
+        val texts = mutableListOf<() -> Unit>()
+        sr.begin(ShapeRenderer.ShapeType.Filled)
+        drawTabBar(w, tabH, texts)
+        when (tab) {
+            Tab.BATTLE -> drawBattle(w, h, u, tabH, texts)
+            Tab.DECK   -> drawDeck(w, h, u, tabH, texts)
+        }
+        sr.end()
         game.batch.begin()
-        game.font.color = Color.WHITE
-        game.font.data.setScale(2.5f)
-        game.font.draw(game.batch, "CLASH MVP", w / 2f - 95f, h / 2f + 180f)
-        game.font.data.setScale(1.8f)
-        game.font.draw(game.batch, "PLAY", btnX + BTN_W / 2f - 28f, btnY + BTN_H - 14f)
+        texts.forEach { it() }
         game.batch.end()
+    }
+
+    private fun text(s: String, cx: Float, cy: Float, scale: Float, color: Color = Color.WHITE) {
+        val f = game.font
+        f.data.setScale(scale)
+        f.color = color
+        layout.setText(f, s)
+        f.draw(game.batch, s, cx - layout.width / 2f, cy + layout.height / 2f)
+    }
+
+    private fun button(x: Float, y: Float, bw: Float, bh: Float, color: Color, onTap: () -> Unit) {
+        sr.color = color
+        sr.rect(x, y, bw, bh)
+        hits += Hit(x, y, bw, bh, onTap)
+    }
+
+    private fun drawTabBar(w: Float, tabH: Float, texts: MutableList<() -> Unit>) {
+        sr.color = Color(0.03f, 0.04f, 0.06f, 1f)
+        sr.rect(0f, 0f, w, tabH)
+        for ((i, t) in Tab.entries.withIndex()) {
+            val x = i * w / 2f
+            val on = t == tab
+            button(x, 0f, w / 2f, tabH, if (on) panel else Color(0.03f, 0.04f, 0.06f, 1f)) {
+                tab = t; selectedSlot = null; selectedCard = null
+            }
+            if (on) { sr.color = gold; sr.rect(x, tabH - 4f, w / 2f, 4f) }
+            texts += { text(if (t == Tab.BATTLE) "BATTLE" else "DECK", x + w / 4f, tabH / 2f, tabH / 52f, if (on) gold else Color.LIGHT_GRAY) }
+        }
+    }
+
+    // ── BATTLE tab ────────────────────────────────────────────────────────────
+
+    private fun drawBattle(w: Float, h: Float, u: Float, tabH: Float, texts: MutableList<() -> Unit>) {
+        val top = h - u * 0.12f
+        texts += { text("CLASH MVP", w / 2f, top, u / 230f) }
+        texts += { text("choose how you want to fight", w / 2f, top - u * 0.09f, u / 520f, Color.LIGHT_GRAY) }
+
+        // Mode selector: two big buttons side by side.
+        val mw = u * 0.42f; val mh = u * 0.30f; val gapX = u * 0.04f
+        val my = top - u * 0.16f - mh
+        for ((i, m) in GameMode.entries.withIndex()) {
+            val x = w / 2f - mw - gapX / 2f + i * (mw + gapX)
+            val on = choices.mode == m
+            button(x, my, mw, mh, if (on) accent else panel) { choices = choices.copy(mode = m); save() }
+            if (on) { sr.color = gold; sr.rect(x, my, mw, 4f) }
+            texts += { text(if (m == GameMode.PVP) "PLAYER" else "BOT", x + mw / 2f, my + mh * 0.62f, u / 300f) }
+            texts += { text(if (m == GameMode.PVP) "vs a real opponent" else "instant match", x + mw / 2f, my + mh * 0.28f, u / 560f, Color.LIGHT_GRAY) }
+        }
+
+        var y = my - u * 0.05f
+        if (choices.mode == GameMode.BOT) {
+            val headY = y - u * 0.02f
+            texts += { text("OPPONENT STYLE", w / 2f, headY, u / 480f, gold) }
+            y -= u * 0.06f
+            val ch = u * 0.14f
+            for (p in BotPersonality.entries) {
+                val on = choices.bot == p
+                val bx = w / 2f - u * 0.45f
+                val by = y - ch
+                button(bx, by, u * 0.9f, ch, if (on) accent else panel) { choices = choices.copy(bot = p); save() }
+                if (on) { sr.color = gold; sr.rect(bx, by, 6f, ch) }
+                val (name, blurb) = botInfo(p)
+                texts += { text(name, w / 2f, by + ch * 0.66f, u / 400f) }
+                texts += { text(blurb, w / 2f, by + ch * 0.28f, u / 640f, Color.LIGHT_GRAY) }
+                y = by - u * 0.025f
+            }
+        } else {
+            val infoY = y - u * 0.05f
+            texts += { text("Matched with another player online.", w / 2f, infoY, u / 520f, Color.LIGHT_GRAY) }
+            y -= u * 0.12f
+        }
+
+        // PLAY button, above the tab bar.
+        val pw = u * 0.62f; val ph = u * 0.17f
+        val py = tabH + u * 0.07f
+        button(w / 2f - pw / 2f, py, pw, ph, Color(0.20f, 0.62f, 0.30f, 1f), ::play)
+        texts += { text("PLAY", w / 2f, py + ph / 2f, u / 220f) }
+        texts += { text("deck avg ${"%.1f".format(choices.deck.averageElixir(CardHandUI.COSTS::getValue))} elixir", w / 2f, py + ph + u * 0.035f, u / 600f, Color.LIGHT_GRAY) }
+    }
+
+    private fun botInfo(p: BotPersonality) = when (p) {
+        BotPersonality.RUSHER   -> "RUSHER" to "pushes lanes non-stop"
+        BotPersonality.DEFENDER -> "DEFENDER" to "waits, counters, then strikes"
+        BotPersonality.CHAOS    -> "CHAOS" to "random deck, random plays"
+    }
+
+    // ── DECK tab ──────────────────────────────────────────────────────────────
+
+    private fun drawDeck(w: Float, h: Float, u: Float, tabH: Float, texts: MutableList<() -> Unit>) {
+        val deck = choices.deck
+        val avg = deck.averageElixir(CardHandUI.COSTS::getValue)
+        val top = h - u * 0.07f
+        texts += { text("YOUR DECK", w / 2f - u * 0.2f, top, u / 330f) }
+        texts += { text("avg ${"%.1f".format(avg)}", w / 2f + u * 0.3f, top, u / 400f, elixir.cpy()) }
+
+        val cols = 4
+        val gap = u * 0.025f
+        val cw = (minOf(w, u) - gap * (cols + 1)) / cols
+        // 5 card rows (2 deck + 3 collection) plus the headings must fit between the tab bar and the top.
+        val headings = u * 0.22f
+        val ch = minOf(cw * 1.3f, (h - tabH - headings - u * 0.07f - 4 * gap) / 5f)
+        val left = (w - (cols * cw + (cols - 1) * gap)) / 2f
+
+        fun cell(i: Int) = left + (i % cols) * (cw + gap)
+        // Deck slots: 2 rows of 4.
+        val deckTop = top - u * 0.06f
+        for ((i, card) in deck.deck.withIndex()) {
+            val x = cell(i); val y = deckTop - (i / cols + 1) * ch - (i / cols) * gap
+            val sel = selectedSlot == i
+            button(x, y, cw, ch, if (sel) accent else panel) { onSlotTap(i) }
+            if (sel) { sr.color = gold; sr.rect(x, y, cw, 4f) }
+            texts += { drawCardFace(card, x, y, cw, ch, 1f) }
+
+        }
+
+        val colTop = deckTop - 2 * ch - gap - u * 0.06f
+        texts += { text("COLLECTION", w / 2f, colTop + u * 0.03f, u / 420f, Color.LIGHT_GRAY) }
+        val hint = when {
+            selectedSlot != null -> "now tap the card to put there"
+            selectedCard != null -> "now tap the deck slot to replace"
+            else -> "tap a deck slot, then a card"
+        }
+        texts += { text(hint, w / 2f, tabH + u * 0.03f, u / 600f, gold) }
+        for ((i, card) in CardType.entries.withIndex()) {
+            val x = cell(i); val y = colTop - (i / cols + 1) * ch - (i / cols) * gap
+            val inDeck = card in deck
+            val sel = selectedCard == card
+            button(x, y, cw, ch, if (sel) accent else panel) { onCollectionTap(card) }
+            if (sel) { sr.color = gold; sr.rect(x, y, cw, 4f) }
+            texts += { drawCardFace(card, x, y, cw, ch, if (inDeck) 0.35f else 1f) }
+        }
+    }
+
+    private fun Color.cpy() = Color(this)
+
+    private fun drawCardFace(card: CardType, x: Float, y: Float, cw: Float, ch: Float, alpha: Float) {
+        val b = game.batch
+        b.setColor(1f, 1f, 1f, alpha)
+        val side = minOf(cw * 0.88f, ch * 0.72f)
+        artOf(card)?.let { b.draw(it, x + (cw - side) / 2f, y + ch * 0.2f, side, side) }
+        b.setColor(1f, 1f, 1f, 1f)
+        text(CardHandUI.LABELS[card] ?: card.name, x + cw / 2f, y + ch * 0.12f, cw / 150f, Color(1f, 1f, 1f, alpha))
+        text("${CardHandUI.COSTS[card]}", x + cw * 0.17f, y + ch - cw * 0.17f, cw / 120f, Color(elixir.r + 0.2f, elixir.g + 0.3f, elixir.b, alpha))
+    }
+
+    private fun onSlotTap(slot: Int) {
+        val card = selectedCard
+        if (card != null) { applyPlace(slot, card); return }
+        selectedSlot = if (selectedSlot == slot) null else slot
+    }
+
+    private fun onCollectionTap(card: CardType) {
+        val slot = selectedSlot
+        if (slot != null) { applyPlace(slot, card); return }
+        selectedCard = if (selectedCard == card) null else card
+    }
+
+    private fun applyPlace(slot: Int, card: CardType) {
+        if (choices.deck.place(slot, card)) save()
+        selectedSlot = null; selectedCard = null
     }
 
     override fun hide() {
         Gdx.input.inputProcessor = null
     }
 
-    override fun dispose() = sr.dispose()
-
-    companion object {
-        private const val BTN_W = 160f
-        private const val BTN_H = 60f
+    override fun dispose() {
+        sr.dispose()
+        art.values.forEach { it?.dispose() }
     }
 }

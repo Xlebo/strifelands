@@ -18,8 +18,8 @@ class BotMatchTest {
 
     @Test fun `matches are deterministic for a given seed`() {
         repeat(5) { seed ->
-            val a = MatchSimulator.run(RandomBot(seed), RandomBot(seed + 1))
-            val b = MatchSimulator.run(RandomBot(seed), RandomBot(seed + 1))
+            val a = MatchSimulator.run(ChaosBot(seed), ChaosBot(seed + 1))
+            val b = MatchSimulator.run(ChaosBot(seed), ChaosBot(seed + 1))
             assertEquals(a.winner, b.winner); assertEquals(a.ticks, b.ticks)
             assertContentEquals(a.plays, b.plays); assertContentEquals(a.towersAlive, b.towersAlive)
         }
@@ -27,8 +27,8 @@ class BotMatchTest {
 
     @Test fun `bots never make illegal plays`() {
         // They check affordability and place legally, so the server must not reject anything they send.
-        for (seed in seeds) for (bot in listOf(RusherBot(), DefenderBot(), RandomBot(seed))) {
-            val r = MatchSimulator.run(bot, RandomBot(seed))
+        for (seed in seeds) for (bot in listOf(RusherBot(), DefenderBot(), ChaosBot(seed))) {
+            val r = MatchSimulator.run(bot, ChaosBot(seed))
             assertEquals(0, r.rejected[RejectionReason.INVALID_PLACEMENT] ?: 0, "${bot.name} seed $seed placed illegally")
             assertEquals(0, r.rejected[RejectionReason.INVALID_CARD] ?: 0)
         }

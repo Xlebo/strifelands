@@ -56,6 +56,18 @@ object GameWebSocketClient {
     }
 
     /** Call when the user taps PLAY (or PLAY AGAIN). Safe to call before the WebSocket connects. */
+    /** What the last PLAY chose; "PLAY AGAIN" reuses it. */
+    @Volatile private var join = JoinChoice()
+    private data class JoinChoice(val deck: List<CardType>? = null, val mode: GameMode = GameMode.PVP, val bot: BotPersonality? = null)
+
+    /** The deck of the current/last match, for the card tray. */
+    val currentDeck: List<CardType> get() = join.deck?.takeIf { Decks.isValid(it) } ?: Decks.DEFAULT
+
+    fun joinQueue(deck: List<CardType>, mode: GameMode, bot: BotPersonality?) {
+        join = JoinChoice(deck, mode, bot)
+        joinQueue()
+    }
+
     fun joinQueue() {
         if (_state.get().phase == Phase.GAME_OVER) _state.set(ClientGameState(phase = Phase.CONNECTING))
         wantsToQueue.set(true)
@@ -90,7 +102,7 @@ object GameWebSocketClient {
                     while (txQueue.tryReceive().isSuccess) { /* drop plays queued while offline */ }
 
                     println("[Network] Connected. Sending JOIN_QUEUE playerId=$playerId resume=$inMatch")
-                    send(Frame.Text(GameJson.encodeToString<ClientMessage>(JoinQueue(playerId, resume = inMatch))))
+                    send(Frame.Text(GameJson.encodeToString<ClientMessage>(JoinQueue(playerId, deck = join.deck, mode = join.mode, bot = join.bot, resume = inMatch))))
 
                     val senderJob = launch {
                         while (true) send(Frame.Text(txQueue.receive()))

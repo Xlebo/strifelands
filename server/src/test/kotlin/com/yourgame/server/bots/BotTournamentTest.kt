@@ -40,7 +40,7 @@ class BotTournamentTest {
     /** Same strategy on both seats, a little randomness: neither seat may have an edge. */
     @Test fun `mirror matches are fair to both seats`() {
         val makers = mapOf<String, (Int) -> Bot>(
-            "random" to { RandomBot(it) },
+            "chaos" to { ChaosBot(it) },
             "rusher (jittered)" to { RusherBot(it) },
         )
         for ((name, make) in makers) {

@@ -1,9 +1,7 @@
 package com.yourgame.server
 
-import com.yourgame.shared.GameEndReason
-import com.yourgame.shared.GameEnded
-import com.yourgame.shared.GameJson
-import com.yourgame.shared.ServerMessage
+import com.yourgame.server.bots.BotFactory
+import com.yourgame.shared.*
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
@@ -18,6 +16,7 @@ object MatchmakingService {
 
     private data class WaitingPlayer(
         val playerId: String,
+        val deck: List<CardType>,
         val session: DefaultWebSocketServerSession,
         val matched: CompletableDeferred<Pair<Int, GameRoom>>,
     )
@@ -41,7 +40,8 @@ object MatchmakingService {
      * Handles JOIN_QUEUE. A player that already has a running match is put back into it
      * (the playerId acts as the session token); otherwise they join the matchmaking queue.
      */
-    suspend fun join(playerId: String, session: DefaultWebSocketServerSession, resume: Boolean = false) {
+    suspend fun join(playerId: String, session: DefaultWebSocketServerSession, request: JoinQueue) {
+        val resume = request.resume
         activeRooms[playerId]?.let { room ->
             room.reattach(playerId, session)
             return
@@ -57,13 +57,29 @@ object MatchmakingService {
             return
         }
         finished.remove(playerId)
-        enqueue(playerId, session)
+        // An invalid or missing deck (older clients) falls back to the original 8 cards instead of failing the join.
+        val deck = request.deck?.takeIf { Decks.isValid(it) } ?: Decks.DEFAULT
+        when (request.mode) {
+            GameMode.PVP -> enqueue(playerId, deck, session)
+            GameMode.BOT -> startBotMatch(playerId, deck, session, request.bot ?: BotPersonality.entries.random())
+        }
     }
 
-    private suspend fun enqueue(playerId: String, session: DefaultWebSocketServerSession) {
+    private suspend fun startBotMatch(playerId: String, deck: List<CardType>, session: DefaultWebSocketServerSession, personality: BotPersonality) {
+        val bot = BotFactory.create(personality)
+        val room = GameRoom(
+            listOf(Seat(playerId, session, deck), Seat("bot:${personality.name.lowercase()}", null, bot.deck, bot)),
+            ::roomFinished, graceMs,
+        )
+        activeRooms[playerId] = room
+        log.info("Bot match: $playerId vs ${bot.name} → room ${room.roomId}")
+        room.run(0, session)
+    }
+
+    private suspend fun enqueue(playerId: String, deck: List<CardType>, session: DefaultWebSocketServerSession) {
         log.info("Player $playerId joined queue")
         val myDeferred = CompletableDeferred<Pair<Int, GameRoom>>()
-        val me = WaitingPlayer(playerId, session, myDeferred)
+        val me = WaitingPlayer(playerId, deck, session, myDeferred)
 
         mutex.withLock {
             val w = waiting
@@ -79,7 +95,9 @@ object MatchmakingService {
                 }
                 else -> {
                     waiting = null
-                    val room = GameRoom(w.playerId, w.session, playerId, session, ::roomFinished, graceMs)
+                    val room = GameRoom(
+                        listOf(Seat(w.playerId, w.session, w.deck), Seat(playerId, session, deck)), ::roomFinished, graceMs,
+                    )
                     activeRooms[w.playerId] = room
                     activeRooms[playerId] = room
                     log.info("Match found: ${w.playerId} vs $playerId → room ${room.roomId}")
@@ -110,6 +128,7 @@ object MatchmakingService {
         val now = System.currentTimeMillis()
         finished.values.removeIf { now - it.at > RESULT_KEEP_MS }
         for (id in room.playerIds) {
+            if (id.startsWith("bot:")) continue
             activeRooms.remove(id, room)
             finished[id] = Finished(result, now)
         }

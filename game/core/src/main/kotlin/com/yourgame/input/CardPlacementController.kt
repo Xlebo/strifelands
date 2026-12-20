@@ -54,7 +54,7 @@ class CardPlacementController(
 
         val pi = state.playerIndex
         val inOwnHalf = if (pi == 0) wy in 100f..850f else wy in 950f..1700f
-        if (card != CardType.FIREBALL && !inOwnHalf) return true   // spells may target either half  // wrong half, stay selected so the player can try again
+        if (card != CardType.FIREBALL && card != CardType.ZAP && !inOwnHalf) return true   // spells may target either half  // wrong half, stay selected so the player can try again
 
         GameWebSocketClient.enqueue(PlayCard(card, wx, wy))
         SoundManager.sfx("place")

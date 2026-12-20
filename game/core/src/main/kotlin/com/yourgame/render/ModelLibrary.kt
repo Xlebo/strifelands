@@ -36,6 +36,10 @@ class ModelLibrary {
             CardType.MUSKETEER  -> "musketeer"
             CardType.MINI_PEKKA -> "mini_pekka"
             CardType.FIREBALL   -> "fireball"
+            CardType.ZAP           -> "bolt"
+            CardType.GOBLINS       -> "goblin"
+            CardType.SPEAR_GOBLINS -> "spear_goblin"
+            CardType.SHARPSHOOTER  -> "sharpshooter"
         }
     }
 }
