@@ -21,12 +21,29 @@ data class BotView(
     val enemyTowers get() = towers.filter { it.owner == enemy && it.alive }
 
     /** Units on my half of the arena are "in my territory". */
-    fun inMyHalf(y: Float) = if (me == 0) y < 900f else y >= 900f
+    fun inMyHalf(y: Float) = if (me == 0) y < Arena.RIVER_MID else y >= Arena.RIVER_MID
 
     fun canAfford(card: CardType) = elixir >= CardDefs[card].elixirCost
 
     /** Y for a troop placed `depth` world units from my back edge, always inside my own half. */
     fun myY(depth: Float) = if (me == 0) 100f + depth else 1700f - depth
+
+    private fun blocked(x: Float, y: Float) = towers.any {
+        it.alive && hypot(x - it.x, y - it.y) < (if (it.type == TowerType.KING) Arena.KING_RADIUS else Arena.PRINCESS_RADIUS)
+    }
+
+    /** A troop play on the tile nearest to ([x], [y]) that is legal: whole tile, on my bank, not under a tower. */
+    fun troop(card: CardType, x: Float, y: Float): Play {
+        val (cx, cy) = Arena.snapTroop(me, x, y)
+        val f = if (me == 0) 1f else -1f   // towards the river
+        val tries = listOf(0f to 0f, 0f to 100f, 0f to -100f, 100f to 0f, -100f to 0f, 100f to 100f, -100f to 100f, 100f to -100f, -100f to -100f, 0f to 200f, 0f to -200f)
+        for ((dx, rawDy) in tries) {
+            val dy = rawDy * f
+            val (px, py) = Arena.snapTroop(me, cx + dx, cy + dy)
+            if (!blocked(px, py)) return Play(card, px, py)
+        }
+        return Play(card, cx, cy)
+    }
 
     companion object {
         fun of(state: GameState, me: Int) = BotView(me, state.elixir[me], state.timeRemainingMs, state.unitStates(), state.towerStates())
@@ -67,7 +84,7 @@ class ChaosBot(seed: Int) : Bot {
         val card = deck.filter { view.canAfford(it) }.randomOrNull(rnd) ?: return null
         val x = rnd.nextFloat() * 900f + 50f
         return if (CardDefs[card].isSpell) Play(card, x, rnd.nextFloat() * 1800f)
-        else Play(card, x, view.myY(rnd.nextFloat() * 650f))
+        else view.troop(card, rnd.nextFloat() * 1200f - 100f, view.myY(rnd.nextFloat() * 650f))
     }
 }
 
@@ -82,7 +99,8 @@ class RusherBot(jitterSeed: Int? = null) : Bot {
     private val rnd = jitterSeed?.let { Random(it) }
     private var step = 0
     private val order = listOf(CardType.GIANT, CardType.MUSKETEER, CardType.KNIGHT, CardType.BARBARIANS, CardType.GOBLINS, CardType.MINI_PEKKA, CardType.MINIONS)
-    private val LANES = floatArrayOf(200f, 500f, 800f, 500f)
+    // tile centres, mirror-symmetric about the middle of the field (so both seats play the same lanes)
+    private val LANES = floatArrayOf(250f, 450f, 750f, 550f)
     private val tanks = setOf(CardType.GIANT, CardType.KNIGHT, CardType.BARBARIANS, CardType.MINI_PEKKA)
 
     override fun decide(view: BotView): Play? {
@@ -97,7 +115,7 @@ class RusherBot(jitterSeed: Int? = null) : Bot {
         if (!view.canAfford(card)) return null
         val lane = LANES[(step / order.size) % LANES.size]
         step++
-        return Play(card, lane, view.myY(if (card in tanks) 600f else 400f))
+        return view.troop(card, lane, view.myY(if (card in tanks) 650f else 450f))
     }
 }
 
@@ -126,14 +144,13 @@ class DefenderBot : Bot {
         if (threat != null) {
             val card = firstAffordable(view, CardType.MINI_PEKKA, CardType.KNIGHT, CardType.SHARPSHOOTER,
                 CardType.MUSKETEER, CardType.BARBARIANS, CardType.SPEAR_GOBLINS, CardType.ARCHER, CardType.GOBLINS) ?: return null
-            val x = threat.x.coerceIn(50f, 950f)
-            val y = threat.y.coerceIn(if (view.me == 0) 100f else 950f, if (view.me == 0) 850f else 1700f)
-            return Play(card, x, y)
+            val ys = Arena.placementYRange(view.me)
+            return view.troop(card, threat.x, threat.y.coerceIn(ys.start, ys.endInclusive))
         }
         // Nothing to defend: counter push once the elixir bar is full.
         if (view.elixir >= 9f) {
             val tank = firstAffordable(view, CardType.GIANT, CardType.MINI_PEKKA, CardType.KNIGHT) ?: return null
-            return Play(tank, 500f, view.myY(500f))
+            return view.troop(tank, 450f, view.myY(450f))
         }
         return null
     }

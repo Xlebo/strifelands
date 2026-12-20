@@ -2,6 +2,7 @@ package com.yourgame.server
 
 import com.yourgame.shared.CardType
 import com.yourgame.shared.RejectionReason
+import com.yourgame.shared.TowerType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -81,13 +82,13 @@ class CardValidatorTest {
     }
 
     @Test fun `x too small rejected`() {
-        val result = CardValidator.validate(state(), 0, CardType.KNIGHT, -60f, 400f)
+        val result = CardValidator.validate(state(), 0, CardType.KNIGHT, -110f, 400f)
         val rejected = assertIs<CardValidator.Result.Rejected>(result)
         assertEquals(RejectionReason.INVALID_PLACEMENT, rejected.reason)
     }
 
     @Test fun `x too large rejected`() {
-        val result = CardValidator.validate(state(), 0, CardType.KNIGHT, 1060f, 400f)
+        val result = CardValidator.validate(state(), 0, CardType.KNIGHT, 1110f, 400f)
         val rejected = assertIs<CardValidator.Result.Rejected>(result)
         assertEquals(RejectionReason.INVALID_PLACEMENT, rejected.reason)
     }
@@ -99,15 +100,38 @@ class CardValidatorTest {
     }
 
     @Test fun `troops can be placed behind the own king tower but not past the back edge`() {
-        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, 0f))
-        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1800f))
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, -60f))
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1860f))
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, -50f))
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1850f))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, -110f))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1910f))
     }
 
-    @Test fun `the wider field allows the outer tiles but not the margin`() {
-        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, -40f, 400f))
-        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, 1040f, 400f))
+    @Test fun `the outer tiles are whole tiles`() {
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, -95f, 400f))
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, 1095f, 400f))
+    }
+
+    @Test fun `troops land on the centre of the tile`() {
+        val s = GameState().also { it.elixir[0] = MAX_ELIXIR }
+        GameLogic.tryPlay(s, 0, CardType.KNIGHT, 531f, 317f)
+        assertEquals(550f to 350f, s.units[0].x to s.units[0].y)
+        // the river bank: the last row is 700-800
+        GameLogic.tryPlay(s, 0, CardType.KNIGHT, 650f, 800f)
+        assertEquals(750f, s.units[1].y)
+    }
+
+    @Test fun `tiles under a standing tower are rejected`() {
+        val s = GameState().also { it.elixir[0] = MAX_ELIXIR }
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 210f, 510f))   // own princess tower
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 520f, 120f))   // own king tower
+        s.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == 200f }.hp = 0
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(s, 0, CardType.KNIGHT, 210f, 510f))        // rubble does not block
+    }
+
+    @Test fun `spells are not snapped`() {
+        val s = GameState().also { it.elixir[0] = MAX_ELIXIR }
+        GameLogic.tryPlay(s, 0, CardType.FIREBALL, 531f, 1317f)
+        assertEquals(531f to 1317f, s.pendingSpells[0].x to s.pendingSpells[0].y)
     }
 
     @Test fun `all 8 card types pass placement check in own half`() {

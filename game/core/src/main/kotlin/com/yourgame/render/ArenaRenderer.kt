@@ -12,7 +12,10 @@ import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.utils.TimeUtils
 import com.yourgame.audio.SoundManager
+import com.yourgame.input.PlacementPreview
 import com.yourgame.shared.Arena
+import com.yourgame.shared.Footprints
+import com.yourgame.shared.TowerState
 import com.yourgame.ui.UiFeedback
 import kotlin.math.max
 import kotlin.math.sin
@@ -75,7 +78,7 @@ class ArenaRenderer {
      * Shows where a card may go. Troops: bright tiles on the player's own bank (including behind the king tower),
      * red everywhere else (enemy bank, river, edge margin). Spells may go anywhere, so the whole field is tinted.
      */
-    fun renderSelectionOverlay(playerIndex: Int, proj: Matrix4, spell: Boolean = false) {
+    fun renderSelectionOverlay(playerIndex: Int, proj: Matrix4, spell: Boolean = false, towers: List<TowerState> = emptyList()) {
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         sr.projectionMatrix = proj
@@ -97,10 +100,74 @@ class ArenaRenderer {
             while (gx < Arena.MAX_X) { if (gx in x0..x1) groundLine(gx, ys.start, gx, ys.endInclusive, 1.2f, line); gx += Arena.TILE }
             var gy = Arena.MIN_Y + Arena.TILE
             while (gy < Arena.MAX_Y) { if (gy in ys.start..ys.endInclusive) groundLine(x0, gy, x1, gy, 1.2f, line); gy += Arena.TILE }
+            // tiles under a standing tower are not allowed either
+            for (t in towers) if (t.alive) {
+                var tx = Arena.MIN_X + Arena.TILE / 2
+                while (tx < Arena.MAX_X) {
+                    var ty = ys.start + Arena.TILE / 2
+                    while (ty < ys.endInclusive) {
+                        if (Arena.underTower(tx, ty, listOf(t))) fillGround(tx - 50f, ty - 50f, tx + 50f, ty + 50f, Color(0.95f, 0.08f, 0.08f, 0.42f))
+                        ty += Arena.TILE
+                    }
+                    tx += Arena.TILE
+                }
+            }
             // border of the allowed area
             val border = Color(1f, 1f, 0.45f, 0.95f)
             groundLine(x0, ys.start, x1, ys.start, 2.5f, border); groundLine(x0, ys.endInclusive, x1, ys.endInclusive, 2.5f, border)
             groundLine(x0, ys.start, x0, ys.endInclusive, 2.5f, border); groundLine(x1, ys.start, x1, ys.endInclusive, 2.5f, border)
+        }
+        sr.end()
+        Gdx.gl.glDisable(GL20.GL_BLEND)
+    }
+
+    private fun groundCircle(cx: Float, cy: Float, r: Float, fill: Color?, line: Color?, lineW: Float = 2f) {
+        val n = 40
+        val pts = FloatArray(n * 2)
+        for (i in 0 until n) {
+            val a = i * (2 * Math.PI / n).toFloat()
+            val p = scene.project(cx + kotlin.math.cos(a) * r, cy + kotlin.math.sin(a) * r, 1.8f, tmpA)
+            pts[i * 2] = p.x; pts[i * 2 + 1] = p.y
+        }
+        if (fill != null) {
+            val c = scene.project(cx, cy, 1.8f, tmpB)
+            sr.color = fill
+            for (i in 0 until n) { val j = (i + 1) % n; sr.triangle(c.x, c.y, pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1]) }
+        }
+        if (line != null) {
+            sr.color = line
+            for (i in 0 until n) { val j = (i + 1) % n; sr.rectLine(pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1], lineW) }
+        }
+    }
+
+    /**
+     * The draft of a play: for a troop card the tile it would land on (green, or red when not allowed) and a footprint
+     * circle for each troop of the card at its spawn spot; for a spell the blast circle around the aimed point.
+     */
+    fun renderPlacementPreview(p: PlacementPreview, proj: Matrix4, player: Int) {
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        sr.projectionMatrix = proj
+        sr.begin(ShapeRenderer.ShapeType.Filled)
+        val pulse = 0.75f + 0.25f * sin(TimeUtils.millis() / 160f)
+        if (p.spell) {
+            val r = Footprints.spellRadius(p.card)
+            groundCircle(p.x, p.y, r, Color(1f, 0.45f, 0.15f, 0.26f * pulse), Color(1f, 0.85f, 0.3f, 0.95f), 3f)
+            groundCircle(p.x, p.y, r * 0.5f, null, Color(1f, 0.85f, 0.3f, 0.45f), 1.5f)
+            groundLine(p.x - 30f, p.y, p.x + 30f, p.y, 2.5f, Color(1f, 1f, 1f, 0.95f)); groundLine(p.x, p.y - 30f, p.x, p.y + 30f, 2.5f, Color(1f, 1f, 1f, 0.95f))
+        } else {
+            val h = Arena.TILE / 2
+            val ok = p.valid
+            fillGround(p.x - h, p.y - h, p.x + h, p.y + h, if (ok) Color(0.35f, 1f, 0.35f, 0.45f * pulse) else Color(1f, 0.15f, 0.15f, 0.55f))
+            val edge = if (ok) Color(0.85f, 1f, 0.6f, 1f) else Color(1f, 0.4f, 0.4f, 1f)
+            groundLine(p.x - h, p.y - h, p.x + h, p.y - h, 3f, edge); groundLine(p.x - h, p.y + h, p.x + h, p.y + h, 3f, edge)
+            groundLine(p.x - h, p.y - h, p.x - h, p.y + h, 3f, edge); groundLine(p.x - h, p.y + h, p.x + h, p.y + h, 3f, edge)
+            groundLine(p.x - h, p.y - h, p.x - h, p.y + h, 3f, edge); groundLine(p.x + h, p.y - h, p.x + h, p.y + h, 3f, edge)
+            val r = Footprints.unitRadius(p.card)
+            val flip = if (player == 0) 1f else -1f
+            for ((dx, dy) in Footprints.spawnOffsets(Footprints.spawnCount(p.card))) {
+                groundCircle(p.x + dx, p.y + dy * flip, r, if (ok) Color(1f, 1f, 1f, 0.50f) else Color(1f, 0.3f, 0.3f, 0.5f), if (ok) Color(0.2f, 0.6f, 0.2f, 1f) else Color(0.7f, 0.05f, 0.05f, 1f), 2f)
+            }
         }
         sr.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)

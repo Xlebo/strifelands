@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GameLogicTest {
-    private companion object { const val ISOLATED_X = -100f; const val ISOLATED_Y = 718f }
+    private companion object { const val ISOLATED_X = -100f; const val ISOLATED_Y = 670f }
 
 
     // All towers are disabled so tower auto-attack doesn't interfere with unit-only tests.
@@ -193,7 +193,7 @@ class GameLogicTest {
     @Test fun `fireball does not damage unit outside aoe`() {
         val state = GameState()
         val radius = CardDefs[CardType.FIREBALL].aoeRadius
-        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f + radius + 1f, 900f, 1200, 1200, owner = 1)
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f + radius + CardDefs[CardType.KNIGHT].radius + 1f, 900f, 1200, 1200, owner = 1)
         GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, 500f, 900f)
         landSpells(state)
         assertEquals(1200, state.units[0].hp)
@@ -277,7 +277,7 @@ class GameLogicTest {
     @Test fun `tower attacks nearest enemy unit in range`() {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
-        // (-100, 718) is just inside the left P1 princess' range (700 wu) but outside the P1 king's (900 wu) and the
+        // (-100, 670) is just inside the left P1 princess' range (700 wu) but outside the P1 king's (900 wu) and the
         // other P1 tower's: only this tower fires. It is inside the arena.
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
         val unit = state.units[0]

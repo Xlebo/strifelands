@@ -84,8 +84,8 @@ class MapTest {
         for (t in s.towers.filter { it.type == com.yourgame.shared.TowerType.PRINCESS }) {
             assertTrue(abs(t.y - Arena.RIVER_MID) <= 550f, "princess at y=${t.y}")
         }
-        assertEquals(450f, s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
-        assertEquals(1350f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        assertEquals(500f, s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        assertEquals(1300f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
     }
 
     @Test fun `a troop on the left takes the left bridge`() {
@@ -125,14 +125,14 @@ class MapTest {
 
     @Test fun `melee cannot hit across the river but ranged can`() {
         val s = quiet()
-        val a = knight(s, 0, 350f, 845f)                 // off-bridge, 110 from the enemy on the other bank
-        val b = knight(s, 1, 350f, 955f)
+        val a = knight(s, 0, 350f, 760f)                 // off-bridge, facing an enemy on the other bank
+        val b = knight(s, 1, 350f, 1040f)
         GameLogic.tick(s)
         assertEquals(CardDefs[CardType.KNIGHT].hp, a.hp)
         assertEquals(CardDefs[CardType.KNIGHT].hp, b.hp)
 
         val s2 = quiet()
-        val archer = knight(s2, 0, 350f, 800f, CardType.ARCHER)
+        val archer = knight(s2, 0, 350f, 760f, CardType.ARCHER)
         val target = knight(s2, 1, 350f, 1100f)
         GameLogic.tick(s2)
         assertTrue(target.hp < CardDefs[CardType.KNIGHT].hp, "archers shoot over the river")

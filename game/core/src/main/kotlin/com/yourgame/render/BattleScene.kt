@@ -608,20 +608,20 @@ class BattleScene {
             for (bx in Arena.BRIDGES) {
                 val towerY = if (bx == Arena.CENTER_BRIDGE_X) Arena.kingY(p) else Arena.princessY(p)
                 val ya = minOf(bankY, towerY); val yb = maxOf(bankY, towerY)
-                val half = if (bx == Arena.CENTER_BRIDGE_X) 46f else 42f
+                val half = Arena.BRIDGE_HALF - 8f
                 quad(bx - half - 6f, ya, bx + half + 6f, yb, 0.3f, roadEdge)
                 quad(bx - half, ya, bx + half, yb, 0.4f, road)
                 // paved court around the tower
                 val towerX = bx
-                quad(towerX - 85f, towerY - 85f, towerX + 85f, towerY + 85f, 0.45f, roadEdge)
-                quad(towerX - 78f, towerY - 78f, towerX + 78f, towerY + 78f, 0.5f, road)
+                quad(towerX - 106f, towerY - 106f, towerX + 106f, towerY + 106f, 0.45f, roadEdge)
+                quad(towerX - 100f, towerY - 100f, towerX + 100f, towerY + 100f, 0.5f, road)
             }
         }
         // Bridges: three lanes, the middle one runs straight at the king towers
         for (bx in Arena.BRIDGES) {
-            box(bx, Arena.RIVER_MID, 0f, Arena.BRIDGE_HALF * 2 - 4f, 110f, 7f, Color(0.60f, 0.42f, 0.26f, 1f))
-            for (k in -2..2) box(bx, Arena.RIVER_MID + k * 22f, 7f, Arena.BRIDGE_HALF * 2 - 8f, 2f, 1f, Color(0.45f, 0.31f, 0.19f, 1f))
-            for (sx in intArrayOf(-1, 1)) box(bx + sx * (Arena.BRIDGE_HALF - 5f), Arena.RIVER_MID, 7f, 7f, 112f, 12f, Color(0.5f, 0.5f, 0.55f, 1f))
+            box(bx, Arena.RIVER_MID, 0f, Arena.BRIDGE_HALF * 2 - 4f, 210f, 7f, Color(0.60f, 0.42f, 0.26f, 1f))
+            for (k in -4..4) box(bx, Arena.RIVER_MID + k * 22f, 7f, Arena.BRIDGE_HALF * 2 - 8f, 2f, 1f, Color(0.45f, 0.31f, 0.19f, 1f))
+            for (sx in intArrayOf(-1, 1)) box(bx + sx * (Arena.BRIDGE_HALF - 5f), Arena.RIVER_MID, 7f, 7f, 212f, 12f, Color(0.5f, 0.5f, 0.55f, 1f))
         }
         // Arena rim
         val rim = Color(0.46f, 0.47f, 0.52f, 1f)

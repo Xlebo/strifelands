@@ -15,7 +15,7 @@ object CardValidator {
         val def = CardDefs[card]
         if (card !in state.decks[playerIndex])           return Result.Rejected(RejectionReason.INVALID_CARD)
         if (state.elixir[playerIndex] < def.elixirCost) return Result.Rejected(RejectionReason.NOT_ENOUGH_ELIXIR)
-        val placementOk = if (def.isSpell) validSpellTarget(x, y) else validPlacement(playerIndex, x, y)
+        val placementOk = if (def.isSpell) validSpellTarget(x, y) else validPlacement(state, playerIndex, x, y)
         if (!placementOk)                                return Result.Rejected(RejectionReason.INVALID_PLACEMENT)
         return Result.Ok
     }
@@ -23,6 +23,15 @@ object CardValidator {
     // Spells may be cast anywhere in the arena, including the opponent's half.
     fun validSpellTarget(x: Float, y: Float): Boolean = Arena.isSpellTarget(x, y)
 
-    // Troop cards go on the player's own bank, anywhere between the river and the back edge (also behind the king tower).
-    fun validPlacement(playerIndex: Int, x: Float, y: Float): Boolean = Arena.isTroopPlacement(playerIndex, x, y)
+    // Troop cards go on the player's own bank, anywhere between the river and the back edge (also behind the king tower),
+    // always on the centre of a tile, and not on a tile that a standing tower occupies.
+    fun validPlacement(state: GameState, playerIndex: Int, x: Float, y: Float): Boolean {
+        if (!Arena.isTroopPlacement(playerIndex, x, y)) return false
+        val (cx, cy) = Arena.snapTroop(playerIndex, x, y)
+        return !Arena.underTower(cx, cy, state.towerStates())
+    }
+
+    /** Where a card actually lands: troops on the centre of the tile that was aimed at, spells exactly where aimed. */
+    fun landingPoint(card: CardType, playerIndex: Int, x: Float, y: Float): Pair<Float, Float> =
+        if (CardDefs[card].isSpell) x to y else Arena.snapTroop(playerIndex, x, y)
 }

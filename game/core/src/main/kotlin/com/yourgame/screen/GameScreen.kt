@@ -53,7 +53,11 @@ class GameScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         val h = Gdx.graphics.height.toFloat()
 
         arena.render(gs, game.camera.combined, delta)
-        if (sel != null) arena.renderSelectionOverlay(gs.playerIndex, game.camera.combined, controller.selectedCard.let { it == com.yourgame.shared.CardType.FIREBALL || it == com.yourgame.shared.CardType.ZAP })
+        if (sel != null) {
+            val spell = controller.selectedCard?.let { com.yourgame.shared.Footprints.isSpell(it) } ?: false
+            arena.renderSelectionOverlay(gs.playerIndex, game.camera.combined, spell, gs.lastUpdate?.towers ?: emptyList())
+            controller.preview?.let { arena.renderPlacementPreview(it, game.camera.combined, gs.playerIndex) }
+        }
         cardUI.renderShapes(game.camera.combined, w, elixir, sel)
 
         gs.lastUpdate?.let { timer.drawShapes(game.camera.combined, timerSr, it) }

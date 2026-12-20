@@ -57,7 +57,7 @@ object GameLogic {
             val dist = dist(unit.x, unit.y, tx, ty)
             val def  = CardDefs[unit.card]
             // Melee cannot hit across the river even when the other bank is within reach; ranged attacks can.
-            val inReach = dist <= def.range && (unit.isFlying || def.range > RANGED_THRESHOLD || Pathing.canMeleeReach(unit.y, ty))
+            val inReach = dist - unit.radius - radiusOf(target) <= def.range && (unit.isFlying || def.range > RANGED_THRESHOLD || Pathing.canMeleeReach(unit.y, ty))
 
             if (inReach) {
                 if (unit.attackCooldown == 0) {
@@ -82,12 +82,13 @@ object GameLogic {
             val p = if (m.unit.isFlying) Pathing.clampFlying(m.x, m.y) else Pathing.clampGround(m.x, m.y)
             m.unit.x = p.x; m.unit.y = p.y
         }
+        Collisions.resolve(state)
 
         // Tower auto-attack — targets nearest enemy unit in range
         for ((towerIndex, tower) in state.towers.withIndex()) {
             if (!tower.alive || tower.attackCooldown > 0) continue
             val target = findNearestEnemyUnit(tower, state) ?: continue
-            if (dist(tower.x, tower.y, target.x, target.y) <= tower.range) {
+            if (dist(tower.x, tower.y, target.x, target.y) - target.radius <= tower.range) {
                 hits += Hit(target, tower.damage)
                 tower.attackCooldown = TOWER_ATTACK_TICKS
                 state.attackEvents += AttackEvent(
@@ -123,7 +124,8 @@ object GameLogic {
         val result = CardValidator.validate(state, playerIndex, card, x, y)
         if (result is CardValidator.Result.Ok) {
             state.elixir[playerIndex] -= CardDefs[card].elixirCost
-            applyCardPlay(state, playerIndex, card, x, y)
+            val (px, py) = CardValidator.landingPoint(card, playerIndex, x, y)
+            applyCardPlay(state, playerIndex, card, px, py)
         }
         return result
     }
@@ -138,7 +140,9 @@ object GameLogic {
             return
         }
 
-        for ((dx, dy) in spawnOffsets(def.spawnCount)) {
+        // The formation is mirrored for player 1 (its "forward" is towards low y), so both seats get the same one.
+        for ((dx, rawDy) in spawnOffsets(def.spawnCount)) {
+            val dy = if (playerIndex == 0) rawDy else -rawDy
             // Ground troops spawned next to the river must not start inside it.
             val p = if (def.isFlying) Pathing.clampFlying(x + dx, y + dy) else Pathing.clampGround(x + dx, y + dy)
             state.units += UnitData(
@@ -198,6 +202,8 @@ object GameLogic {
         }
     }
 
+    private fun radiusOf(target: Any): Float = when (target) { is UnitData -> target.radius; is TowerData -> target.radius; else -> 0f }
+
     private fun tx(target: Any): Float = when (target) { is UnitData -> target.x; is TowerData -> target.x; else -> 0f }
     private fun ty(target: Any): Float = when (target) { is UnitData -> target.y; is TowerData -> target.y; else -> 0f }
 
@@ -213,11 +219,11 @@ object GameLogic {
 
     /** Spell damage to everything owned by [victim] inside the circle; the caster's own side is never hit. */
     private fun applyAoe(state: GameState, victim: Int, cx: Float, cy: Float, radius: Float, damage: Int, stunTicks: Int = 0) {
-        val r2 = radius * radius
-        state.units.filter  { it.owner == victim && distSq(cx, cy, it.x, it.y) <= r2 }.forEach {
+        // A troop or tower is hit when its hitbox touches the blast circle.
+        state.units.filter  { it.owner == victim && within(cx, cy, it.x, it.y, radius + it.radius) }.forEach {
             it.hp = max(0, it.hp - damage); if (stunTicks > 0) it.attackCooldown = max(it.attackCooldown, stunTicks)
         }
-        state.towers.filter { it.owner == victim && distSq(cx, cy, it.x, it.y) <= r2 }.forEach {
+        state.towers.filter { it.owner == victim && within(cx, cy, it.x, it.y, radius + it.radius) }.forEach {
             it.hp = max(0, it.hp - damage); if (stunTicks > 0) it.attackCooldown = max(it.attackCooldown, stunTicks)
         }
     }
@@ -236,6 +242,8 @@ object GameLogic {
         val dx = x1 - x2; val dy = y1 - y2
         return sqrt(dx * dx + dy * dy)
     }
+
+    private fun within(x1: Float, y1: Float, x2: Float, y2: Float, r: Float) = distSq(x1, y1, x2, y2) <= r * r
 
     private fun distSq(x1: Float, y1: Float, x2: Float, y2: Float): Float {
         val dx = x1 - x2; val dy = y1 - y2

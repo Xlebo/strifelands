@@ -1,5 +1,6 @@
 package com.yourgame.screen
 
+import com.yourgame.input.PlacementPreview
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.GL20
@@ -74,7 +75,17 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         val shot = shots.getOrNull(shotIdx)
         if (shot != null && elapsed >= shot.at - 0.05f) arena.scene.focus(shot.fx, shot.fy, shot.hw)
         arena.render(state, game.camera.combined, dt)
-        if (System.getProperty("preview.overlay") != null) arena.renderSelectionOverlay(state.playerIndex, game.camera.combined)
+        if (System.getProperty("preview.overlay") != null) {
+            // -Ppreview.overlay=<CARD>@<x>,<y> shows the selection overlay and the draft of that card at that world point
+            val spec = System.getProperty("preview.overlay")
+            val parts = spec.split("@")
+            val card = runCatching { com.yourgame.shared.CardType.valueOf(parts[0]) }.getOrNull() ?: com.yourgame.shared.CardType.KNIGHT
+            val spell = com.yourgame.shared.Footprints.isSpell(card)
+            arena.renderSelectionOverlay(state.playerIndex, game.camera.combined, spell, state.lastUpdate?.towers ?: emptyList())
+            val xy = parts.getOrNull(1)?.split(",")?.map { it.toFloat() }
+            if (xy != null) PlacementPreview.of(card, state.playerIndex, xy[0], xy[1], state.lastUpdate?.towers ?: emptyList())
+                ?.let { arena.renderPlacementPreview(it, game.camera.combined, state.playerIndex) }
+        }
         cardUI.renderShapes(game.camera.combined, Gdx.graphics.width.toFloat(), state.lastUpdate?.myElixir ?: 0f, 2)
         state.lastUpdate?.let { timer.drawShapes(game.camera.combined, timerSr, it) }
         game.batch.projectionMatrix = game.camera.combined
@@ -126,12 +137,12 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         var tick = 0
         val units = ArrayList<PU>()
         val towers = listOf(
-            TowerState(TowerType.PRINCESS, 200f, 450f, 1400, 1400, 0, true),
+            TowerState(TowerType.PRINCESS, 200f, 500f, 1400, 1400, 0, true),
             TowerState(TowerType.KING, 500f, 100f, 2400, 1900, 0, true),
-            TowerState(TowerType.PRINCESS, 800f, 450f, 1400, 900, 0, true),
-            TowerState(TowerType.PRINCESS, 200f, 1350f, 1400, 1400, 1, true),
+            TowerState(TowerType.PRINCESS, 800f, 500f, 1400, 900, 0, true),
+            TowerState(TowerType.PRINCESS, 200f, 1300f, 1400, 1400, 1, true),
             TowerState(TowerType.KING, 500f, 1700f, 2400, 2400, 1, true),
-            TowerState(TowerType.PRINCESS, 800f, 1350f, 1400, 0, 1, false),
+            TowerState(TowerType.PRINCESS, 800f, 1300f, 1400, 0, 1, false),
         )
         var nextId = 1
 
@@ -176,9 +187,9 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
                 }
             }
             // Towers shoot at fixed spots
-            if (tick % 20 == 0) attacks += AttackEvent(towerIndex = 3, owner = 1, fromX = 200f, fromY = 1350f, toX = 160f, toY = 820f, ranged = true)
+            if (tick % 20 == 0) attacks += AttackEvent(towerIndex = 3, owner = 1, fromX = 200f, fromY = 1300f, toX = 160f, toY = 820f, ranged = true)
             if (tick % 24 == 0) attacks += AttackEvent(towerIndex = 4, owner = 1, fromX = 500f, fromY = 1700f, toX = 600f, toY = 800f, ranged = true)
-            if (tick % 20 == 10) attacks += AttackEvent(towerIndex = 0, owner = 0, fromX = 200f, fromY = 450f, toX = 160f, toY = 900f, ranged = true)
+            if (tick % 20 == 10) attacks += AttackEvent(towerIndex = 0, owner = 0, fromX = 200f, fromY = 500f, toX = 160f, toY = 900f, ranged = true)
             if (tick % 24 == 12) attacks += AttackEvent(towerIndex = 1, owner = 0, fromX = 500f, fromY = 100f, toX = 360f, toY = 860f, ranged = true)
 
             // A death and a respawn, then a fireball

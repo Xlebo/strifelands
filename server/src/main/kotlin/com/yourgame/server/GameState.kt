@@ -31,6 +31,7 @@ data class UnitData(
     var attackCooldown: Int = 0,
 ) {
     val alive: Boolean get() = hp > 0
+    val radius: Float get() = CardDefs[card].radius
     fun toState() = UnitState(id, card, x, y, hp, maxHp, owner, isFlying)
 }
 
@@ -46,6 +47,8 @@ data class TowerData(
     val alive: Boolean get() = hp > 0
     val range:  Float get() = if (type == TowerType.KING) KING_RANGE  else PRINCESS_RANGE
     val damage: Int   get() = if (type == TowerType.KING) KING_DAMAGE else PRINCESS_DAMAGE
+    /** Hitbox: ground troops cannot walk through a standing tower. */
+    val radius: Float get() = if (type == TowerType.KING) Arena.KING_RADIUS else Arena.PRINCESS_RADIUS
     fun toState() = TowerState(type, x, y, hp, maxHp, owner, alive)
 }
 

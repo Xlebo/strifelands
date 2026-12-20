@@ -34,14 +34,14 @@ Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches (PvP or a
 
 ## Game Design
 
-**Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x −100…1100 (12 tiles), y −100…1900 (20 tiles, one extra tile behind each king). Low y is player 0's side, high y is player 1's. A river (y 850–950) splits it; ground units cross only on one of three bridges at x=200 / 500 / 800 (the middle one leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
+**Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x −100…1100 (12 tiles), y −100…1900 (20 tiles, one extra tile behind each king). Low y is player 0's side, high y is player 1's. A two-tile river (y 800–1000) splits it; ground units cross only on one of three two-tile-wide bridges at x=200 / 500 / 800 (the middle one leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
 
 Tower positions:
-- P1: Princess(200,450), King(500,100), Princess(800,450)
-- P2: Princess(200,1350), King(500,1700), Princess(800,1350)
-(`Arena.princessY/kingY`; the princess towers stand close to the river, 4.5 tiles from it.)
+- P1: Princess(200,500), King(500,100), Princess(800,500)
+- P2: Princess(200,1300), King(500,1700), Princess(800,1300)
+(`Arena.princessY/kingY`; the princess towers stand 3 tiles from the river.)
 
-**Placement:** troops go on your own bank only, anywhere from the river to the back edge including behind the king tower (x −50…1050; y −50…850 for P0, 950…1850 for P1); the client highlights the allowed tiles (bright grid) and tints everything else red. Spells (Fireball, Zap) can be cast anywhere, including the opponent's half.
+**Placement:** troops go on your own bank only, on whole tiles (the whole width, from the river to the back edge including behind the king tower; y −100…800 for P0, 1000…1900 for P1). The server snaps the aimed point to the centre of its tile (`Arena.snapTroop`) and rejects tiles under a standing tower (`INVALID_PLACEMENT`). The client shows a bright tile grid on the allowed tiles and red on everything else, plus a draft (`PlacementPreview`, `ArenaRenderer.renderPlacementPreview`): the target tile and a hitbox circle per troop. Press/drag shows the draft, releasing plays the card (desktop: it follows the mouse, a click plays). Spells (Fireball, Zap) can be cast anywhere, including the opponent's half, are not snapped and show their blast circle.
 
 **Elixir:** starts 5, max 10, **0.7/sec (`ELIXIR_REGEN`) for the first 2 minutes, double that (1.4/sec) in the 3rd minute and in overtime**; `elixirRate` sent to clients is the multiplier on 0.7 (1 or 2) (`GameLogic.elixirRate`, sent to clients as `elixirRate`). Each card costs elixir; the server rejects plays you can't afford (`NOT_ENOUGH_ELIXIR`) and the client shows a red flash + buzz. The bar sits above the card tray with a number badge.
 
@@ -51,16 +51,16 @@ Tower positions:
 
 | Card | Elixir | HP | DMG | Speed | Range | Targets | Notes |
 |---|---|---|---|---|---|---|---|
-| Knight | 3 | 1200 | 120 | 60 | 1.2 | Ground | Tanky melee |
+| Knight | 3 | 1200 | 120 | 60 | melee | Ground | Tanky melee |
 | Archer | 3 | 340 | 60 | 60 | 5.0 | All | Ranged, spawns 2 |
-| Giant | 5 | 3000 | 140 | 40 | 1.2 | Buildings | Ignores troops |
+| Giant | 5 | 3000 | 140 | 40 | melee | Buildings | Ignores troops |
 | Fireball | 4 | — | 600 | — | AoE r=3.5 | Enemy only | Spell, flies 1.2 s (`flightTicks`) then damages whatever is in the circle |
 | Minions | 3 | 240 | 55 | 80 | 2.0 | All | Flying, spawns 3 |
-| Barbarians | 5 | 900 | 100 | 60 | 1.2 | Ground | Spawns 4 |
+| Barbarians | 5 | 900 | 100 | 60 | melee | Ground | Spawns 4 |
 | Musketeer | 4 | 580 | 180 | 60 | 6.0 | All | Long range |
-| Mini PEKKA | 4 | 1200 | 380 | 60 | 1.2 | Ground | Slow, high DMG |
+| Mini PEKKA | 4 | 1200 | 380 | 60 | melee | Ground | Slow, high DMG |
 | Zap | 2 | — | 160 | — | AoE r=2.5 | Enemy only | Spell, lands after 2 ticks, stuns (no attacks for 0.5 s) |
-| Goblins | 2 | 200 | 80 | 110 | 1.2 | Ground | Fast, spawns 3 |
+| Goblins | 2 | 200 | 80 | 110 | melee | Ground | Fast, spawns 3 |
 | Spear Goblins | 2 | 110 | 50 | 100 | 5.0 | All | Ranged, spawns 3 |
 | Sharpshooter | 5 | 320 | 260 | 45 | 6.5 | All | Archer with the longest troop range, slow shots; range stays under a princess tower's 7.0 so towers can't be sniped for free |
 
@@ -73,6 +73,8 @@ Tower positions:
 **Fairness rule:** unit and tower attacks of one tick are decided from the state at the start of the tick and applied together afterwards, so list order (= player seat) never gives a free hit. Spells never hurt the caster's own side. The bot tournament (`BotTournamentTest`) guards seat fairness.
 
 **Movement & targeting:** ground units path around the river (`Pathing`: walk to the bridge with the shortest trip, cross, continue; `Pathing.clampGround` keeps them out of the river); melee units cannot hit across the river, ranged ones can. Units only notice enemy troops within `GameLogic.SIGHT_RANGE` (600 = 6 tiles); otherwise they follow their lane: ground troops on the middle bridge go for the king tower, those on a side bridge for that side's princess tower (any other tower if that one is down); flyers take the nearest tower. Giants ignore troops. The client draws dirt roads from each bridge to its tower (`BattleScene.buildArena`).
+
+**Collisions:** every troop is a circle (`Footprints.unitRadius`, shared with the client). Ground troops push each other apart and cannot enter a standing tower (`Collisions.resolve`, towers have `Arena.PRINCESS_RADIUS`/`KING_RADIUS`); flyers collide only with other flyers. Bigger circles give way less. Attack ranges are measured from hitbox edge to hitbox edge (melee range 40). Spells hit what their circle touches.
 
 **Tick order:** advance elixir → decrement timer → move/attack units → tower auto-attack → remove dead → check win → broadcast `GAME_STATE_UPDATE`
 
