@@ -11,7 +11,8 @@ class MatchTimerTest {
 
     @Test fun `clock text rounds up so it never shows 0-00 with time left`() {
         assertEquals("3:00", clockText(180_000))
-        assertEquals("2:59", clockText(179_001))
+        assertEquals("2:59", clockText(179_000))
+        assertEquals("3:00", clockText(179_001))
         assertEquals("0:01", clockText(1))
         assertEquals("0:00", clockText(0))
         assertEquals("0:00", clockText(-50))
