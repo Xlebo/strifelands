@@ -1,6 +1,7 @@
 package com.yourgame.screen
 
 import com.badlogic.gdx.Gdx
+import com.yourgame.ui.setUiScale
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
@@ -57,6 +58,8 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
 
     override fun show() {
         choices = MenuStore.load()
+        System.getProperty("menutab")?.let { t -> Tab.entries.firstOrNull { it.name == t }?.let { tab = it } }
+        System.getProperty("menumode")?.let { choices = choices.copy(mode = MenuChoices.parseMode(it)) }
         SoundManager.playMusic("menu")
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
@@ -69,6 +72,18 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
                 return true
             }
         }
+    }
+
+    private var frames = 0
+
+    /** Dev only (see game/desktop/build.gradle.kts): writes the current frame to a PNG. */
+    private fun screenshot(path: String) {
+        val w = Gdx.graphics.backBufferWidth; val h = Gdx.graphics.backBufferHeight
+        val pm = com.badlogic.gdx.graphics.Pixmap(w, h, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888)
+        val px = com.badlogic.gdx.utils.ScreenUtils.getFrameBufferPixels(0, 0, w, h, true)
+        com.badlogic.gdx.utils.BufferUtils.copy(px, 0, pm.pixels, px.size)
+        com.badlogic.gdx.graphics.PixmapIO.writePNG(Gdx.files.absolute(path), pm)
+        pm.dispose()
     }
 
     private fun save() = MenuStore.save(choices)
@@ -104,11 +119,12 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
         game.batch.begin()
         texts.forEach { it() }
         game.batch.end()
+        System.getProperty("menushot")?.let { if (++frames == 10) { screenshot(it); Gdx.app.exit() } }
     }
 
     private fun text(s: String, cx: Float, cy: Float, scale: Float, color: Color = Color.WHITE) {
         val f = game.font
-        f.data.setScale(scale)
+        f.setUiScale(scale)
         f.color = color
         layout.setText(f, s)
         f.draw(game.batch, s, cx - layout.width / 2f, cy + layout.height / 2f)
@@ -150,7 +166,7 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
             button(x, my, mw, mh, if (on) accent else panel) { choices = choices.copy(mode = m); save() }
             if (on) { sr.color = gold; sr.rect(x, my, mw, 4f) }
             texts += { text(if (m == GameMode.PVP) "PLAYER" else "BOT", x + mw / 2f, my + mh * 0.62f, u / 300f) }
-            texts += { text(if (m == GameMode.PVP) "vs a real opponent" else "instant match", x + mw / 2f, my + mh * 0.28f, u / 560f, Color.LIGHT_GRAY) }
+            texts += { text(if (m == GameMode.PVP) "vs a real opponent" else "instant match", x + mw / 2f, my + mh * 0.28f, u / 450f, Color.LIGHT_GRAY) }
         }
 
         var y = my - u * 0.05f
@@ -167,7 +183,7 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
                 if (on) { sr.color = gold; sr.rect(bx, by, 6f, ch) }
                 val (name, blurb) = botInfo(p)
                 texts += { text(name, w / 2f, by + ch * 0.66f, u / 400f) }
-                texts += { text(blurb, w / 2f, by + ch * 0.28f, u / 640f, Color.LIGHT_GRAY) }
+                texts += { text(blurb, w / 2f, by + ch * 0.28f, u / 500f, Color.LIGHT_GRAY) }
                 y = by - u * 0.025f
             }
         } else {
@@ -181,7 +197,7 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
         val py = tabH + u * 0.07f
         button(w / 2f - pw / 2f, py, pw, ph, Color(0.20f, 0.62f, 0.30f, 1f), ::play)
         texts += { text("PLAY", w / 2f, py + ph / 2f, u / 220f) }
-        texts += { text("deck avg ${"%.1f".format(choices.deck.averageElixir(CardHandUI.COSTS::getValue))} elixir", w / 2f, py + ph + u * 0.035f, u / 600f, Color.LIGHT_GRAY) }
+        texts += { text("deck avg ${"%.1f".format(choices.deck.averageElixir(CardHandUI.COSTS::getValue))} elixir", w / 2f, py + ph + u * 0.035f, u / 480f, Color.LIGHT_GRAY) }
     }
 
     private fun botInfo(p: BotPersonality) = when (p) {
@@ -197,7 +213,7 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
         val avg = deck.averageElixir(CardHandUI.COSTS::getValue)
         val top = h - u * 0.07f
         texts += { text("YOUR DECK", w / 2f - u * 0.2f, top, u / 330f) }
-        texts += { text("avg ${"%.1f".format(avg)}", w / 2f + u * 0.3f, top, u / 400f, elixir.cpy()) }
+        texts += { text("avg ${"%.1f".format(avg)}", w / 2f + u * 0.3f, top, u / 400f, Color(0.85f, 0.45f, 1f, 1f)) }
 
         val cols = 4
         val gap = u * 0.025f
@@ -226,7 +242,7 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
             selectedCard != null -> "now tap the deck slot to replace"
             else -> "tap a deck slot, then a card"
         }
-        texts += { text(hint, w / 2f, tabH + u * 0.03f, u / 600f, gold) }
+        texts += { text(hint, w / 2f, tabH + u * 0.03f, u / 480f, gold) }
         for ((i, card) in CardType.entries.withIndex()) {
             val x = cell(i); val y = colTop - (i / cols + 1) * ch - (i / cols) * gap
             val inDeck = card in deck
@@ -245,7 +261,7 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
         val side = minOf(cw * 0.88f, ch * 0.72f)
         artOf(card)?.let { b.draw(it, x + (cw - side) / 2f, y + ch * 0.2f, side, side) }
         b.setColor(1f, 1f, 1f, 1f)
-        text(CardHandUI.LABELS[card] ?: card.name, x + cw / 2f, y + ch * 0.12f, cw / 150f, Color(1f, 1f, 1f, alpha))
+        text(CardHandUI.LABELS[card] ?: card.name, x + cw / 2f, y + ch * 0.12f, cw / 112f, Color(1f, 1f, 1f, alpha))
         text("${CardHandUI.COSTS[card]}", x + cw * 0.17f, y + ch - cw * 0.17f, cw / 120f, Color(elixir.r + 0.2f, elixir.g + 0.3f, elixir.b, alpha))
     }
 

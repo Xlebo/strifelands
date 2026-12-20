@@ -1,6 +1,7 @@
 package com.yourgame.screen
 
 import com.badlogic.gdx.Gdx
+import com.yourgame.ui.setUiScale
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
@@ -54,7 +55,7 @@ class ResultScreen(private val game: ClashGame) : ScreenAdapter() {
             val isWin = e.winner == gs.playerIndex
             val draw = e.reason == com.yourgame.shared.GameEndReason.DRAW
             val abandoned = e.winner < 0 && !draw
-            game.font.data.setScale(3f)
+            game.font.setUiScale(3f)
             game.font.color = if (isWin) Color.YELLOW else if (abandoned || draw) Color.LIGHT_GRAY else Color(1f, 0.3f, 0.3f, 1f)
             game.font.draw(game.batch, if (isWin) "YOU WIN!" else if (draw) "DRAW" else if (abandoned) "MATCH ENDED" else "YOU LOSE",
                 w / 2f - (if (abandoned) 160f else if (draw) 70f else 115f), h / 2f + 80f)
@@ -65,12 +66,12 @@ class ResultScreen(private val game: ClashGame) : ScreenAdapter() {
                 else -> null
             }
             if (note != null) {
-                game.font.data.setScale(1.1f)
+                game.font.setUiScale(1.1f)
                 game.font.color = Color.WHITE
                 game.font.draw(game.batch, note, w / 2f - 130f, h / 2f + 20f)
             }
         }
-        game.font.data.setScale(1.5f)
+        game.font.setUiScale(1.5f)
         game.font.color = Color.WHITE
         game.font.draw(game.batch, "PLAY AGAIN", btnX + 18f, btnY + BTN_H - 14f)
         game.batch.end()

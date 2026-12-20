@@ -24,7 +24,7 @@ class ClashGame(
 
     override fun create() {
         batch = SpriteBatch()
-        font = BitmapFont()
+        font = com.yourgame.ui.UiFont.load()
         camera = OrthographicCamera()
         resize(Gdx.graphics.width, Gdx.graphics.height)
         val cardArtDir = System.getProperty("cardart")

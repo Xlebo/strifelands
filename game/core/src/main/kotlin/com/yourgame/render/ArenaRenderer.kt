@@ -1,6 +1,7 @@
 package com.yourgame.render
 
 import com.badlogic.gdx.Gdx
+import com.yourgame.ui.setUiScale
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
@@ -132,18 +133,18 @@ class ArenaRenderer {
         val prevY = font.data.scaleY
         val cy = bar.y + bar.height / 2f
         font.color = Color.WHITE
-        font.data.setScale(badgeR / 9.5f)
+        font.setUiScale(badgeR / 9.5f)
         layout.setText(font, elixir.toInt().coerceIn(0, 10).toString())
         font.draw(batch, layout, bar.x - layout.width / 2f, cy + layout.height / 2f)
         if (rate > 1f) {
-            font.data.setScale(badgeR / 12f)
+            font.setUiScale(badgeR / 12f)
             font.color = Color(1f, 0.85f, 1f, 1f)
             layout.setText(font, "x${rate.toInt()}")
             font.draw(batch, layout, bar.x + bar.width + 8f, cy + layout.height / 2f)
         }
         if (TimeUtils.millis() < bannerUntilMs) {
             val k = ((bannerUntilMs - TimeUtils.millis()) / 3200f).coerceIn(0f, 1f)
-            font.data.setScale(badgeR / 6.5f)
+            font.setUiScale(badgeR / 6.5f)
             font.color = Color(1f, 0.85f, 0.3f, (k * 3f).coerceAtMost(1f))
             layout.setText(font, "DOUBLE ELIXIR!")
             font.draw(batch, layout, (bar.x * 2f + bar.width) / 2f - layout.width / 2f, bar.y + bar.height + badgeR * 5f)

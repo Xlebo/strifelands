@@ -1,6 +1,7 @@
 package com.yourgame.screen
 
 import com.badlogic.gdx.Gdx
+import com.yourgame.ui.setUiScale
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.GL20
 import com.yourgame.ClashGame
@@ -54,7 +55,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
         game.batch.projectionMatrix = game.camera.combined
         game.batch.begin()
         game.font.color = com.badlogic.gdx.graphics.Color.WHITE
-        game.font.data.setScale(1.5f)
+        game.font.setUiScale(1.5f)
         gs.lastUpdate?.let { u ->
             val secs = (u.timeRemainingMs / 1000).toInt()
             game.font.draw(game.batch, "${secs / 60}:${"%02d".format(secs % 60)}", w / 2f - 18f, h - 6f)
@@ -68,7 +69,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
             else -> null
         }
         if (banner != null) {
-            game.font.data.setScale(1.2f)
+            game.font.setUiScale(1.2f)
             game.font.color = com.badlogic.gdx.graphics.Color.ORANGE
             game.font.draw(game.batch, banner, w / 2f - banner.length * 5f, h * 0.62f)
         }

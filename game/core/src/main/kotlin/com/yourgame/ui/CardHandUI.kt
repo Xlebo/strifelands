@@ -1,6 +1,7 @@
 package com.yourgame.ui
 
 import com.badlogic.gdx.Gdx
+import com.yourgame.ui.setUiScale
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
@@ -88,7 +89,7 @@ class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFA
     fun drawGlyphs(batch: SpriteBatch, screenW: Float, elixir: Float, selectedIndex: Int?) {
         val prevX = font.data.scaleX
         val prevY = font.data.scaleY
-        font.data.setScale(fontScale)
+        font.setUiScale(fontScale)
 
         val lineH = font.lineHeight
         val artBottom = badgeCy() + badgeR() + gap * 0.4f
@@ -113,10 +114,10 @@ class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFA
 
             // Cost, centred in the badge
             font.color = Color.WHITE
-            font.data.setScale(fontScale * 0.9f)
+            font.setUiScale(fontScale * 0.9f)
             layout.setText(font, cost.toString())
             font.draw(batch, layout, x + cardW / 2f - layout.width / 2f, badgeCy() + layout.height / 2f)
-            font.data.setScale(fontScale)
+            font.setUiScale(fontScale)
         }
 
         font.data.setScale(prevX, prevY)
