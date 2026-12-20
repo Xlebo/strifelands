@@ -36,8 +36,12 @@ class ArenaRenderer {
     }
 
     /** Highlights the half of the arena where the local player may drop troops. */
-    fun renderSelectionOverlay(playerIndex: Int, proj: Matrix4) {
-        val (yMin, yMax) = if (playerIndex == 0) 100f to 850f else 950f to 1700f
+    fun renderSelectionOverlay(playerIndex: Int, proj: Matrix4, spell: Boolean = false) {
+        val (yMin, yMax) = when {
+            spell            -> 0f to 1800f           // spells can target the whole arena
+            playerIndex == 0 -> 100f to 850f
+            else             -> 950f to 1700f
+        }
         val a = scene.project(50f, yMin, 1.5f, Vector3())
         val b = scene.project(950f, yMin, 1.5f, Vector3())
         val c = scene.project(950f, yMax, 1.5f, Vector3())
@@ -46,7 +50,7 @@ class ArenaRenderer {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         sr.projectionMatrix = proj
         sr.begin(ShapeRenderer.ShapeType.Filled)
-        sr.color = Color(1f, 1f, 0.3f, 0.16f)
+        sr.color = if (spell) Color(1f, 0.45f, 0.2f, 0.14f) else Color(1f, 1f, 0.3f, 0.16f)
         sr.triangle(a.x, a.y, b.x, b.y, c.x, c.y)
         sr.triangle(a.x, a.y, c.x, c.y, d.x, d.y)
         sr.end()
@@ -56,6 +60,7 @@ class ArenaRenderer {
     fun render(state: ClientGameState, proj: Matrix4, delta: Float) {
         val u = state.lastUpdate ?: return
 
+        scene.setViewer(state.playerIndex)
         scene.update(delta, u)
         scene.render()
 

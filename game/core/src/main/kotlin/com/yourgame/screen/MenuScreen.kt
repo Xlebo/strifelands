@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.yourgame.ClashGame
+import com.yourgame.audio.SoundManager
 import com.yourgame.network.GameWebSocketClient
 
 class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
@@ -17,11 +18,13 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
     private val btnY get() = Gdx.graphics.height / 2f - BTN_H / 2f
 
     override fun show() {
+        SoundManager.playMusic("menu")
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 val fx = screenX.toFloat()
                 val fy = Gdx.graphics.height - screenY.toFloat()   // flip: Y=0 at bottom
                 if (fx >= btnX && fx <= btnX + BTN_W && fy >= btnY && fy <= btnY + BTN_H) {
+                    SoundManager.sfx("click", 0.8f, 0f)
                     GameWebSocketClient.joinQueue()
                     game.setScreen(MatchmakingScreen(game))
                 }

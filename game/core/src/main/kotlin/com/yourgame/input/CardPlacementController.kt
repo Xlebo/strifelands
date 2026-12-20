@@ -2,9 +2,11 @@ package com.yourgame.input
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.InputAdapter
+import com.yourgame.audio.SoundManager
 import com.yourgame.network.GameWebSocketClient
 import com.yourgame.network.Phase
 import com.yourgame.render.ArenaRenderer
+import com.yourgame.shared.CardType
 import com.yourgame.shared.PlayCard
 import com.yourgame.ui.CardHandUI
 
@@ -15,6 +17,9 @@ class CardPlacementController(
 
     var selectedCardIndex: Int? = null
         private set
+
+    /** The card currently selected for placement (null if none). */
+    val selectedCard: CardType? get() = selectedCardIndex?.let { ui.cardAt(it) }
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
         val state = GameWebSocketClient.state
@@ -28,6 +33,7 @@ class CardPlacementController(
         val tapped = ui.hitTest(screenX.toFloat(), flippedY, w)
         if (tapped != null) {
             selectedCardIndex = if (selectedCardIndex == tapped) null else tapped
+            SoundManager.sfx("click", 0.7f, 0f)
             return true
         }
 
@@ -47,9 +53,10 @@ class CardPlacementController(
 
         val pi = state.playerIndex
         val inOwnHalf = if (pi == 0) wy in 100f..850f else wy in 950f..1700f
-        if (!inOwnHalf) return true  // wrong half, stay selected so the player can try again
+        if (card != CardType.FIREBALL && !inOwnHalf) return true   // spells may target either half  // wrong half, stay selected so the player can try again
 
         GameWebSocketClient.enqueue(PlayCard(card, wx, wy))
+        SoundManager.sfx("place")
         selectedCardIndex = null
         return true
     }

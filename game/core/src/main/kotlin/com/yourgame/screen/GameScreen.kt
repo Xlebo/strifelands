@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.GL20
 import com.yourgame.ClashGame
+import com.yourgame.audio.SoundManager
 import com.yourgame.input.CardPlacementController
 import com.yourgame.network.GameWebSocketClient
 import com.yourgame.network.Phase
@@ -17,6 +18,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
     private val controller = CardPlacementController(cardUI, arena)
 
     override fun show() {
+        SoundManager.playMusic("battle")
         doResize(Gdx.graphics.width, Gdx.graphics.height)
         Gdx.input.inputProcessor = controller
     }
@@ -46,7 +48,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
         val h = Gdx.graphics.height.toFloat()
 
         arena.render(gs, game.camera.combined, delta)
-        if (sel != null) arena.renderSelectionOverlay(gs.playerIndex, game.camera.combined)
+        if (sel != null) arena.renderSelectionOverlay(gs.playerIndex, game.camera.combined, controller.selectedCard == com.yourgame.shared.CardType.FIREBALL)
         cardUI.renderShapes(game.camera.combined, w, elixir, sel)
 
         game.batch.projectionMatrix = game.camera.combined

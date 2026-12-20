@@ -13,11 +13,15 @@ object CardValidator {
     fun validate(state: GameState, playerIndex: Int, card: CardType, x: Float, y: Float): Result {
         val def = CardDefs[card]
         if (state.elixir[playerIndex] < def.elixirCost) return Result.Rejected(RejectionReason.NOT_ENOUGH_ELIXIR)
-        if (!validPlacement(playerIndex, x, y))          return Result.Rejected(RejectionReason.INVALID_PLACEMENT)
+        val placementOk = if (def.isSpell) validSpellTarget(x, y) else validPlacement(playerIndex, x, y)
+        if (!placementOk)                                return Result.Rejected(RejectionReason.INVALID_PLACEMENT)
         return Result.Ok
     }
 
-    // Cards must be placed inside the arena and in the player's own half.
+    // Spells may be cast anywhere in the arena, including the opponent's half.
+    fun validSpellTarget(x: Float, y: Float): Boolean = x in 0f..1000f && y in 0f..1800f
+
+    // Troop cards must be placed inside the arena and in the player's own half.
     // A 50 wu buffer at the X edges and a gap around the centre line prevent
     // accidental placement on top of base towers or across the river.
     fun validPlacement(playerIndex: Int, x: Float, y: Float): Boolean {

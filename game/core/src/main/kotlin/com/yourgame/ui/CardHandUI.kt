@@ -1,6 +1,9 @@
 package com.yourgame.ui
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
@@ -11,6 +14,14 @@ class CardHandUI(private val font: BitmapFont) {
 
     private val sr = ShapeRenderer()
     private val cards = CardType.entries.toList()
+    private val layout = GlyphLayout()
+
+    // Card art rendered from the 3D models (see CardArtScreen); mip-mapped because it is drawn far smaller than its source.
+    private val art: Map<CardType, Texture> = cards.associateWith {
+        Texture(Gdx.files.internal("cards/${it.name.lowercase()}.png"), true).apply {
+            setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+        }
+    }
 
     // All dimensions in screen pixels; updated in resize().
     var trayH   = 100f; private set
@@ -62,37 +73,58 @@ class CardHandUI(private val font: BitmapFont) {
                 else               -> Color(0.18f, 0.38f, 0.72f, 1f)
             }
             sr.rect(slotX(screenW, i), slotY, cardW, cardH)
+            // Elixir cost badge, bottom centre
+            sr.color = if (elixir < cost) Color(0.30f, 0.12f, 0.36f, 1f) else ELIXIR_COLOR
+            sr.circle(slotX(screenW, i) + cardW / 2f, badgeCy(), badgeR(), 18)
         }
 
         sr.end()
     }
+
+    private fun badgeR() = cardW * 0.17f
+    private fun badgeCy() = slotY + badgeR() + gap * 0.6f
 
     fun drawGlyphs(batch: SpriteBatch, screenW: Float, elixir: Float, selectedIndex: Int?) {
         val prevX = font.data.scaleX
         val prevY = font.data.scaleY
         font.data.setScale(fontScale)
 
-        val lineH  = font.lineHeight
-        val costH  = lineH * 0.85f
+        val lineH = font.lineHeight
+        val artBottom = badgeCy() + badgeR() + gap * 0.4f
+        val artTop = slotY + cardH - lineH - gap * 0.6f
+        val artSize = minOf(cardW - gap, artTop - artBottom)
 
         for (i in cards.indices) {
             val card = cards[i]
             val cost = COSTS.getValue(card)
-            val x    = slotX(screenW, i)
-            font.color = if (elixir >= cost) Color.WHITE else Color(0.45f, 0.45f, 0.45f, 1f)
-            // Name centred horizontally in the card, near the top
-            font.draw(batch, LABELS.getValue(card), x + gap / 2f, slotY + cardH - gap)
-            // Elixir cost bottom-right
-            font.color = ELIXIR_COLOR
-            font.data.setScale(fontScale * 0.85f)
-            font.draw(batch, cost.toString(), x + cardW - lineH * 0.5f, slotY + costH + gap)
+            val x = slotX(screenW, i)
+            val affordable = elixir >= cost
+
+            // Art, tinted down when the card can't be afforded
+            val tint = if (affordable) 1f else 0.4f
+            batch.setColor(tint, tint, tint, 1f)
+            batch.draw(art.getValue(card), x + (cardW - artSize) / 2f, artBottom + (artTop - artBottom - artSize) / 2f, artSize, artSize)
+            batch.setColor(Color.WHITE)
+
+            // Name, near the top
+            font.color = if (affordable) Color.WHITE else Color(0.55f, 0.55f, 0.55f, 1f)
+            font.draw(batch, LABELS.getValue(card), x + gap / 2f, slotY + cardH - gap * 0.6f)
+
+            // Cost, centred in the badge
+            font.color = Color.WHITE
+            font.data.setScale(fontScale * 0.9f)
+            layout.setText(font, cost.toString())
+            font.draw(batch, layout, x + cardW / 2f - layout.width / 2f, badgeCy() + layout.height / 2f)
             font.data.setScale(fontScale)
         }
 
         font.data.setScale(prevX, prevY)
     }
 
-    fun dispose() = sr.dispose()
+    fun dispose() {
+        sr.dispose()
+        art.values.forEach { it.dispose() }
+    }
 
     companion object {
         private val ELIXIR_COLOR = Color(0.65f, 0.10f, 0.85f, 1f)

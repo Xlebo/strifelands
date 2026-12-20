@@ -40,7 +40,7 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
     private val sim = Sim()
     private var elapsed = 0f
     private var acc = 0f
-    private var state = ClientGameState(phase = Phase.IN_GAME, playerIndex = 0)
+    private var state = ClientGameState(phase = Phase.IN_GAME, playerIndex = System.getProperty("preview.viewer")?.toIntOrNull() ?: 0)
     private val shots: List<Shot> = (System.getProperty("preview.script") ?: "").split(';').filter { it.isNotBlank() }.map {
         val (head, path) = it.split('=', limit = 2)
         val (at, rest) = head.split('@')
@@ -49,7 +49,10 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
     }
     private var shotIdx = 0
 
-    override fun show() = doResize(Gdx.graphics.width, Gdx.graphics.height)
+    override fun show() {
+        if (System.getProperty("preview.mute") == null) com.yourgame.audio.SoundManager.playMusic("battle")
+        doResize(Gdx.graphics.width, Gdx.graphics.height)
+    }
     override fun resize(width: Int, height: Int) = doResize(width, height)
 
     private fun doResize(w: Int, h: Int) {
@@ -68,7 +71,11 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
         val shot = shots.getOrNull(shotIdx)
         if (shot != null && elapsed >= shot.at - 0.05f) arena.scene.focus(shot.fx, shot.fy, shot.hw)
         arena.render(state, game.camera.combined, dt)
-        cardUI.renderShapes(game.camera.combined, Gdx.graphics.width.toFloat(), 7f, null)
+        cardUI.renderShapes(game.camera.combined, Gdx.graphics.width.toFloat(), 7f, 2)
+        game.batch.projectionMatrix = game.camera.combined
+        game.batch.begin()
+        cardUI.drawGlyphs(game.batch, Gdx.graphics.width.toFloat(), 3.5f, 2)
+        game.batch.end()
 
         if (shot != null && elapsed >= shot.at) {
             save(shot.path)

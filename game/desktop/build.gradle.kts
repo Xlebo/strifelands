@@ -15,10 +15,15 @@ application {
 }
 
 tasks.named<JavaExec>("run") {
+    // Gdx.files.internal() resolves against the working dir on desktop; Android reads the same folder from the APK.
+    workingDir = rootProject.file("game/android/src/main/assets")
     val url = project.findProperty("serverUrl")?.toString() ?: "ws://localhost:8080/ws"
     jvmArgs("-DserverUrl=$url")
     // Dev preview (scripted battle, no server):  ./gradlew :game:desktop:run -Ppreview
     if (project.hasProperty("preview")) jvmArgs("-Dpreview=true")
+    // Card art export:  ./gradlew :game:desktop:run -Pcardart=<output dir>
+    project.findProperty("cardart")?.let { jvmArgs("-Dcardart=$it") }
+    project.findProperty("preview.viewer")?.let { jvmArgs("-Dpreview.viewer=$it") }
     project.findProperty("preview.script")?.let { jvmArgs("-Dpreview.script=$it") }
 }
 

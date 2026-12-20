@@ -40,6 +40,8 @@ Tower positions:
 - P1: Princess(200,200), King(500,100), Princess(800,200)
 - P2: Princess(200,1600), King(500,1700), Princess(800,1600)
 
+**Placement:** troops go in your own half only (x 50–950; y 100–850 for P0, 950–1700 for P1). Spells (Fireball) can be cast anywhere in the arena, including the opponent's half.
+
 **Elixir:** starts 5, max 10, regenerates at 2.8/sec.
 
 **Win:** Destroy enemy King Tower, or most towers after 3-minute timer.
@@ -106,6 +108,10 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 - Animation is procedural (`render/Poses.kt`) on named nodes (`arm_r`, `leg_l`, `wing_l`, `turret`, ...). Sign conventions are documented in `Rig.kt`.
 - Server sends `attacks` / `spells` events in `GAME_STATE_UPDATE`; the client uses them to trigger attack animations and projectiles. Damage is already applied server-side, projectile flight is cosmetic. Events travel via `BattleEvents` queues so none are lost between frames.
 - Dev preview with no server (scripted battle, optional screenshots): `./gradlew :game:desktop:run -Ppreview` and `-Ppreview.script="3@500,900,520=C:/tmp/a.png"` (see `ModelPreviewScreen`).
+- The board is always shown from the local player's side (`BattleScene.setViewer`): player 1's camera is rotated 180° so their own towers are at the bottom of the screen. All picking/projection goes through the camera, so game logic keeps using server coordinates.
+- Card art (`game/android/src/main/assets/cards/*.png`) is rendered from the 3D models: `./gradlew :game:desktop:run "-Pcardart=<abs path to that folder>"` (see `CardArtScreen`). Re-run after changing the models.
+- Audio: music, stingers and SFX are synthesised by `python tools/audio/generate_audio.py` into `game/android/src/main/assets/audio/` (original compositions; edit the note tables in the script). `audio/SoundManager.kt` plays them (volumes at the top of the file; failures never crash the game).
+- Assets in `game/android/src/main/assets` are read with `Gdx.files.internal`; the desktop `run` task uses that folder as its working dir. Models stay on the classpath.
 - Known gap: the arena has bridges at x=200/800 but server pathing is a straight line, so troops can cross the river anywhere.
 
 **Key classes to build:**
@@ -131,6 +137,9 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 12. Android build — runs on physical device, connects to local server over Wi-Fi
 13. Cloud deploy — server on Railway, two phones on different networks play a match
 14. Polish — sprites, sounds, stat tuning
+
+### Polish TODO (before any public release)
+- **Restyle the characters to be original.** The current models are fine for a working version, but several designs sit close to the source game's look (Mini PEKKA's horned helmet + glowing visor, the pink-haired archer, the orange-bearded giant, the winged blue minions, the tricorn musketeer). Give each troop its own silhouette, palette and names (also consider renaming the cards, the app and the Fly.io app). Models live in `tools/models/generate_models.py`; card art is re-exported from them, so re-run the card-art export afterwards.
 
 ## Deployment (Railway)
 

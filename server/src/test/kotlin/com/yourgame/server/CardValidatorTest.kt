@@ -57,6 +57,29 @@ class CardValidatorTest {
         assertEquals(RejectionReason.INVALID_PLACEMENT, rejected.reason)
     }
 
+    // ── Spells can target either half ─────────────────────────────────────────
+
+    @Test fun `fireball accepted in opponent half for both players`() {
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(elixir0 = 5f), 0, CardType.FIREBALL, 500f, 1500f))
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(elixir1 = 5f), 1, CardType.FIREBALL, 500f, 300f))
+    }
+
+    @Test fun `fireball accepted on centre line and over enemy tower`() {
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.FIREBALL, 500f, 900f))
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.FIREBALL, 500f, 1700f))
+    }
+
+    @Test fun `fireball outside the arena rejected`() {
+        val rejected = assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, -5f, 900f))
+        assertEquals(RejectionReason.INVALID_PLACEMENT, rejected.reason)
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, 500f, 1801f))
+    }
+
+    @Test fun `fireball still needs elixir`() {
+        val rejected = assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(elixir0 = 3f), 0, CardType.FIREBALL, 500f, 1500f))
+        assertEquals(RejectionReason.NOT_ENOUGH_ELIXIR, rejected.reason)
+    }
+
     @Test fun `x too small rejected`() {
         val result = CardValidator.validate(state(), 0, CardType.KNIGHT, 10f, 400f)
         val rejected = assertIs<CardValidator.Result.Rejected>(result)

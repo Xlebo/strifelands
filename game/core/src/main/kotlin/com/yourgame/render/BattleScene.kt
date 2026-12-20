@@ -20,6 +20,7 @@ import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.math.Quaternion
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
+import com.yourgame.audio.SoundManager
 import com.yourgame.shared.AttackEvent
 import com.yourgame.shared.CardType
 import com.yourgame.shared.GameStateUpdate
@@ -102,11 +103,26 @@ class BattleScene {
         fitCamera()
     }
 
+    /**
+     * The board is always shown from the local player's side: player 0 looks up the arena (+y is up the screen),
+     * player 1 looks down it, so their own towers are at the bottom of the screen either way.
+     */
+    fun setViewer(playerIndex: Int) {
+        val flip = playerIndex == 1
+        if (flip != flipped) {
+            flipped = flip
+            fitCamera()
+        }
+    }
+
+    private var flipped = false
+
     private fun fitCamera() {
         val pitch = Math.toRadians(PITCH_DEG.toDouble()).toFloat()
-        val dir = Vector3(0f, -sin(pitch), -kotlin.math.cos(pitch)).nor()
+        val face = if (flipped) 1f else -1f   // which way along z the camera looks
+        val dir = Vector3(0f, -sin(pitch), face * kotlin.math.cos(pitch)).nor()
         cam.direction.set(dir)
-        cam.up.set(0f, kotlin.math.cos(pitch), -sin(pitch))
+        cam.up.set(0f, kotlin.math.cos(pitch), face * sin(pitch))   // perpendicular to dir
         val right = Vector3(dir).crs(cam.up).nor()
         val up = Vector3(right).crs(dir).nor()
         cam.up.set(up)
@@ -200,6 +216,7 @@ class BattleScene {
         u.towers.forEachIndexed { i, t ->
             val tv = towers.getOrNull(i) ?: return@forEachIndexed
             if (tv.alive && !t.alive) blasts += Blast(lib.rig("blast"), t.x, t.y, 20f, if (t.type == TowerType.KING) 170f else 120f, 0.7f, Color(0.9f, 0.75f, 0.5f, 1f), 70f)
+            if (tv.alive && !t.alive) SoundManager.sfx("tower_destroyed")
             tv.alive = t.alive; tv.hp = t.hp; tv.maxHp = t.maxHp
         }
     }
@@ -214,6 +231,7 @@ class BattleScene {
                 rig = lib.rig(if (king) "cannonball" else "arrow"), sourceRig = tv.rig, muzzle = "muzzle", owner = e.owner,
                 delay = 0.04f, speed = if (king) 950f else 1400f, arc = if (king) 0.16f else 0.07f,
                 toX = e.toX, toY = e.toY, toH = tgtH, scale = if (king) 1f else 1.5f,
+                sfx = if (king) "cannon" else "bow", sfxVolume = if (king) 0.9f else 0.55f,
                 onHit = { spark(e.toX, e.toY, tgtH, 16f, Color(1f, 0.9f, 0.6f, 1f)) },
             )
             return
@@ -222,7 +240,7 @@ class BattleScene {
         val v = units[e.attackerId] ?: return
         v.startAttack(e.toX, e.toY)
         if (!e.ranged) {
-            blasts += Blast(lib.rig("blast"), e.toX, e.toY, tgtH, 15f, 0.16f, Color(1f, 0.95f, 0.8f, 1f), delay = Poses.ATTACK_DURATION * 0.42f)
+            blasts += Blast(lib.rig("blast"), e.toX, e.toY, tgtH, 15f, 0.16f, Color(1f, 0.95f, 0.8f, 1f), delay = Poses.ATTACK_DURATION * 0.42f, sound = "hit")
             return
         }
         val (model, speed, delay) = when (card) {
@@ -234,17 +252,20 @@ class BattleScene {
             rig = lib.rig(model), sourceRig = v.rig, muzzle = "muzzle", owner = e.owner, delay = delay,
             speed = speed, arc = if (card == CardType.ARCHER) 0.08f else 0f,
             toX = e.toX, toY = e.toY, toH = tgtH, scale = 1f,
+            sfx = when (card) { CardType.ARCHER -> "bow"; CardType.MUSKETEER -> "gun"; else -> "spit" }, sfxVolume = 0.6f,
             onHit = { spark(e.toX, e.toY, tgtH, 13f, if (card == CardType.MINIONS) Color(0.8f, 0.5f, 1f, 1f) else Color(1f, 0.95f, 0.7f, 1f)) },
         )
     }
 
     private fun onSpell(e: SpellEvent) {
         val r = e.radius
+        SoundManager.sfx("fireball", 0.9f)
         projectiles += Projectile(
             rig = lib.rig("fireball"), sourceRig = null, muzzle = "", owner = e.owner, delay = 0f,
             speed = 2300f, arc = 0f, toX = e.x, toY = e.y, toH = 8f, scale = 1.4f,
             fromOverride = Vector3(e.x - 260f, 620f, -(e.y - 260f)),
             onHit = {
+                SoundManager.sfx("explosion")
                 blasts += Blast(lib.rig("blast"), e.x, e.y, 6f, r, 0.55f, Color(1f, 0.55f, 0.15f, 1f), squash = 0.55f)
                 blasts += Blast(lib.rig("blast"), e.x, e.y, 6f, r * 0.6f, 0.35f, Color(1f, 0.9f, 0.4f, 1f), squash = 0.8f)
             },
@@ -426,7 +447,7 @@ class BattleScene {
     private inner class Projectile(
         val rig: Rig, val sourceRig: Rig?, val muzzle: String, val owner: Int, var delay: Float,
         val speed: Float, val arc: Float, val toX: Float, val toY: Float, val toH: Float, val scale: Float,
-        val fromOverride: Vector3? = null, val onHit: () -> Unit,
+        val fromOverride: Vector3? = null, val sfx: String? = null, val sfxVolume: Float = 1f, val onHit: () -> Unit,
     ) {
         var done = false
         private var launched = false
@@ -443,6 +464,7 @@ class BattleScene {
                 from.set(fromOverride ?: muzzlePos())
                 total = max(1f, from.dst(to))
                 launched = true
+                sfx?.let { SoundManager.sfx(it, sfxVolume) }
             }
             travelled += speed * dt
             if (travelled >= total) { done = true; onHit(); return }
@@ -479,15 +501,17 @@ class BattleScene {
     /** A growing, fading glow sphere: explosions, hit sparks, tower collapse puffs. */
     private inner class Blast(
         val rig: Rig, val x: Float, val y: Float, val h: Float, val radius: Float, val duration: Float, color: Color,
-        val rise: Float = 0f, val squash: Float = 1f, var delay: Float = 0f,
+        val rise: Float = 0f, val squash: Float = 1f, var delay: Float = 0f, val sound: String? = null,
     ) {
         var done = false
         private var t = 0f
+        private var soundPlayed = false
 
         init { rig.setGlowColor(color) }
 
         fun update(dt: Float) {
             if (delay > 0f) { delay -= dt; return }
+            if (!soundPlayed) { soundPlayed = true; sound?.let { SoundManager.sfx(it, 0.55f) } }
             t += dt
             if (t >= duration) done = true
         }

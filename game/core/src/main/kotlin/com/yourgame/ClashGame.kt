@@ -27,7 +27,10 @@ class ClashGame(
         font = BitmapFont()
         camera = OrthographicCamera()
         resize(Gdx.graphics.width, Gdx.graphics.height)
-        if (preview) {
+        val cardArtDir = System.getProperty("cardart")
+        if (cardArtDir != null) {
+            setScreen(com.yourgame.screen.CardArtScreen(this, cardArtDir))
+        } else if (preview) {
             setScreen(com.yourgame.screen.ModelPreviewScreen(this))
         } else {
             GameWebSocketClient.start(serverUrl, scope)
@@ -52,6 +55,7 @@ class ClashGame(
         screen?.dispose()
         batch.dispose()
         font.dispose()
+        com.yourgame.audio.SoundManager.dispose()
         scope.cancel()
     }
 }
