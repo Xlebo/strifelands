@@ -13,6 +13,8 @@ object Pathing {
     private const val MARGIN = 15f
     /** A unit counts as lined up with a bridge when its x is this close to the bridge centre. */
     private const val ALIGN = 25f
+    /** A unit pushed this far (or less) beside a bridge, inside the river band, slides back onto the bridge instead of being put on the bank. */
+    private const val EDGE_SLIDE = 80f
 
     class Waypoint(val x: Float, val y: Float)
 
@@ -61,7 +63,13 @@ object Pathing {
         var cx = x.coerceIn(Arena.MIN_X, Arena.MAX_X)
         var cy = y.coerceIn(Arena.MIN_Y, Arena.MAX_Y)
         if (Arena.side(cy) == Arena.ON_RIVER && !Arena.onBridge(cx)) {
-            cy = if (cy < Arena.RIVER_MID) Arena.RIVER_Y0 - 1f else Arena.RIVER_Y1 + 1f
+            val bx = Arena.nearestBridgeX(cx)
+            if (abs(cx - bx) <= Arena.BRIDGE_HALF + EDGE_SLIDE) {
+                // Shoved off the side of a bridge by a crowd: slide back onto it, keep the progress made.
+                cx = bx + (if (cx < bx) -Arena.BRIDGE_HALF else Arena.BRIDGE_HALF)
+            } else {
+                cy = if (cy < Arena.RIVER_MID) Arena.RIVER_Y0 - 1f else Arena.RIVER_Y1 + 1f
+            }
         }
         return Waypoint(cx, cy)
     }

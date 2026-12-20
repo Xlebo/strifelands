@@ -17,8 +17,8 @@ class PlacementPreviewTest {
     }
 
     @Test fun `the enemy bank and the river are invalid`() {
-        assertFalse(assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 550f, 1200f, towers)).valid)
-        assertFalse(assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 550f, 900f, towers)).valid)
+        assertFalse(assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 550f, 1300f, towers)).valid)
+        assertFalse(assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 550f, 1000f, towers)).valid)
     }
 
     @Test fun `a tile under a tower is invalid`() {

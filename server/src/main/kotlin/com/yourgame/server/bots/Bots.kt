@@ -26,7 +26,7 @@ data class BotView(
     fun canAfford(card: CardType) = elixir >= CardDefs[card].elixirCost
 
     /** Y for a troop placed `depth` world units from my back edge, always inside my own half. */
-    fun myY(depth: Float) = if (me == 0) 100f + depth else 1700f - depth
+    fun myY(depth: Float) = if (me == 0) 100f + depth else Arena.kingY(1) - depth
 
     private fun blocked(x: Float, y: Float) = towers.any {
         it.alive && hypot(x - it.x, y - it.y) < (if (it.type == TowerType.KING) Arena.KING_RADIUS else Arena.PRINCESS_RADIUS)
@@ -83,7 +83,7 @@ class ChaosBot(seed: Int) : Bot {
         if (rnd.nextFloat() > 0.35f) return null
         val card = deck.filter { view.canAfford(it) }.randomOrNull(rnd) ?: return null
         val x = rnd.nextFloat() * 900f + 50f
-        return if (CardDefs[card].isSpell) Play(card, x, rnd.nextFloat() * 1800f)
+        return if (CardDefs[card].isSpell) Play(card, x, rnd.nextFloat() * (Arena.MAX_Y - Arena.MIN_Y) + Arena.MIN_Y)
         else view.troop(card, rnd.nextFloat() * 1200f - 100f, view.myY(rnd.nextFloat() * 650f))
     }
 }

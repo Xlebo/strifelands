@@ -13,8 +13,10 @@ const val OVERTIME_MS = 60_000L                   // sudden death when the tower
 /** Value of [GameState.winner] / timerWinner() for a draw (both kings fell together, or equal towers at the timer). */
 const val DRAW = 2
 
-const val PRINCESS_RANGE  = 700f
-const val KING_RANGE      = 900f
+/** A princess tower reaches half a tile less than the walk to the nearest end of the bridge in front of it (so not onto the bridge itself). */
+val PRINCESS_RANGE: Float = Arena.RIVER_Y0 - Arena.princessY(0) - Arena.TILE / 2
+/** The king tower reaches one tile less than a princess tower. */
+val KING_RANGE: Float = PRINCESS_RANGE - Arena.TILE
 const val PRINCESS_DAMAGE = 75
 const val KING_DAMAGE     = 60
 const val TOWER_ATTACK_TICKS = 20       // 1 attack / sec

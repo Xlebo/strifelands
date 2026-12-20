@@ -82,7 +82,7 @@ class MapTest {
     @Test fun `the princess towers stand beside the side bridges`() {
         val s = GameState()
         assertEquals(300f, s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
-        assertEquals(1500f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        assertEquals(1700f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
         for (t in s.towers.filter { it.type == com.yourgame.shared.TowerType.PRINCESS }) assertTrue(t.x in Arena.BRIDGES.toList(), "tower x=${t.x} is on a bridge axis")
     }
 
@@ -173,9 +173,17 @@ class MapTest {
         assertTrue(hitTower || g.y > 1300f)
     }
 
+    @Test fun `a troop shoved off the side of a bridge slides back onto it`() {
+        val edge = Arena.BRIDGES[0] + Arena.BRIDGE_HALF
+        val p = Pathing.clampGround(edge + 30f, Arena.RIVER_MID - 40f)       // just beside the bridge, inside the river band
+        assertEquals(edge, p.x); assertEquals(Arena.RIVER_MID - 40f, p.y)      // progress kept
+        val far = Pathing.clampGround(Arena.BRIDGES[0] + 200f, Arena.RIVER_MID - 40f)   // far from any bridge: back to the bank
+        assertTrue(far.y < Arena.RIVER_Y0)
+    }
+
     @Test fun `field geometry`() {
         assertEquals(1200f, Arena.MAX_X - Arena.MIN_X)
-        assertEquals(2000f, Arena.MAX_Y - Arena.MIN_Y)
+        assertEquals(2200f, Arena.MAX_Y - Arena.MIN_Y)
         assertEquals(3, Arena.BRIDGES.size)
         assertTrue(500f in Arena.BRIDGES.toList(), "a bridge in the middle")
         // the king towers stand 1 tile+ from the back edge, so there is room behind them

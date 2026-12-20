@@ -1,5 +1,6 @@
 package com.yourgame.server
 
+import com.yourgame.shared.Arena
 import com.yourgame.shared.CardType
 import com.yourgame.shared.RejectionReason
 import com.yourgame.shared.TowerType
@@ -20,7 +21,7 @@ class CardValidatorTest {
     }
 
     @Test fun `valid giant play accepted for player 1`() {
-        val result = CardValidator.validate(state(elixir1 = 8f), 1, CardType.GIANT, 500f, 1000f)
+        val result = CardValidator.validate(state(elixir1 = 8f), 1, CardType.GIANT, 500f, Arena.RIVER_Y1)
         assertIs<CardValidator.Result.Ok>(result)
     }
 
@@ -73,7 +74,7 @@ class CardValidatorTest {
     @Test fun `fireball outside the arena rejected`() {
         val rejected = assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, -105f, 900f))
         assertEquals(RejectionReason.INVALID_PLACEMENT, rejected.reason)
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, 500f, 1901f))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, 500f, Arena.MAX_Y + 1f))
     }
 
     @Test fun `fireball still needs elixir`() {
@@ -95,15 +96,15 @@ class CardValidatorTest {
 
     @Test fun `centre line y=900 rejected for both players`() {
         // Neither player may place exactly on the centre line
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, 900f))
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 900f))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, Arena.RIVER_MID))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, Arena.RIVER_MID))
     }
 
     @Test fun `troops can be placed behind the own king tower but not past the back edge`() {
         assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, -50f))
-        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1850f))
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, Arena.MAX_Y - 50f))
         assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, -110f))
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1910f))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, Arena.MAX_Y + 10f))
     }
 
     @Test fun `the outer tiles are whole tiles`() {
@@ -115,9 +116,9 @@ class CardValidatorTest {
         val s = GameState().also { it.elixir[0] = MAX_ELIXIR }
         GameLogic.tryPlay(s, 0, CardType.KNIGHT, 531f, 317f)
         assertEquals(550f to 350f, s.units[0].x to s.units[0].y)
-        // the river bank: the last row is 700-800
-        GameLogic.tryPlay(s, 0, CardType.KNIGHT, 650f, 800f)
-        assertEquals(750f, s.units[1].y)
+        // the river bank: the last row ends at the river
+        GameLogic.tryPlay(s, 0, CardType.KNIGHT, 650f, Arena.RIVER_Y0)
+        assertEquals(Arena.RIVER_Y0 - 50f, s.units[1].y)
     }
 
     @Test fun `tiles under a standing tower are rejected`() {

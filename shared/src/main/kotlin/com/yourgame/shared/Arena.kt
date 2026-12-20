@@ -16,12 +16,12 @@ object Arena {
     const val MIN_X = -100f
     const val MAX_X = 1100f
     const val MIN_Y = -100f
-    const val MAX_Y = 1900f
+    const val MAX_Y = 2100f
 
     // River, two tiles wide and on the tile grid (impassable for ground units except on a bridge)
-    const val RIVER_Y0 = 800f
-    const val RIVER_Y1 = 1000f
-    const val RIVER_MID = 900f
+    const val RIVER_Y0 = 900f
+    const val RIVER_Y1 = 1100f
+    const val RIVER_MID = 1000f
 
     /** Bridge centres; each bridge is two tiles wide (x 0-200, 400-600, 800-1000). */
     val BRIDGES = floatArrayOf(100f, 500f, 900f)
@@ -33,8 +33,8 @@ object Arena {
     const val KING_X = 500f
     const val PRINCESS_LEFT_X = 100f
     const val PRINCESS_RIGHT_X = 900f
-    fun kingY(player: Int) = if (player == 0) 100f else 1700f
-    fun princessY(player: Int) = if (player == 0) 300f else 1500f
+    fun kingY(player: Int) = if (player == 0) 100f else 1900f
+    fun princessY(player: Int) = if (player == 0) 300f else 1700f
 
     // Troop placement: whole tiles, the entire own bank (including behind the king tower).
     const val PLACE_MIN_X = MIN_X
