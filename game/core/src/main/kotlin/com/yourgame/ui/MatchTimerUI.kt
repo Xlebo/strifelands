@@ -16,12 +16,12 @@ fun clockText(timeRemainingMs: Long): String {
 }
 
 /** What the clock tells the player besides the time. */
-enum class ClockPhase { SLOW, DOUBLE, OVERTIME }
+enum class ClockPhase { NORMAL, DOUBLE, OVERTIME }
 
 fun clockPhase(u: GameStateUpdate): ClockPhase = when {
     u.overtime -> ClockPhase.OVERTIME
     u.elixirRate > 1f -> ClockPhase.DOUBLE
-    else -> ClockPhase.SLOW
+    else -> ClockPhase.NORMAL
 }
 
 /** Match clock pill in the top right corner, with the current elixir phase under it. */
@@ -50,7 +50,7 @@ class MatchTimerUI(private val font: BitmapFont) {
         sr.color = when (phase) {
             ClockPhase.OVERTIME -> Color(0.55f + 0.2f * pulse(), 0.08f, 0.10f, 0.95f)
             ClockPhase.DOUBLE   -> Color(0.38f, 0.10f, 0.50f, 0.95f)
-            ClockPhase.SLOW     -> Color(0.13f, 0.16f, 0.24f, 0.95f)
+            ClockPhase.NORMAL   -> Color(0.13f, 0.16f, 0.24f, 0.95f)
         }
         sr.rect(pillX, pillY, pillW, pillH)
         sr.end()
@@ -64,7 +64,7 @@ class MatchTimerUI(private val font: BitmapFont) {
         val (label, color) = when (clockPhase(u)) {
             ClockPhase.OVERTIME -> "SUDDEN DEATH" to Color(1f, 0.85f, 0.45f, 1f)
             ClockPhase.DOUBLE   -> "DOUBLE ELIXIR" to Color(1f, 0.75f, 1f, 1f)
-            ClockPhase.SLOW     -> "SLOW ELIXIR" to Color(0.75f, 0.80f, 0.95f, 0.85f)
+            ClockPhase.NORMAL   -> "ELIXIR x1" to Color(0.75f, 0.80f, 0.95f, 0.85f)
         }
         font.setUiScale(unit / 36f)
         font.color = color

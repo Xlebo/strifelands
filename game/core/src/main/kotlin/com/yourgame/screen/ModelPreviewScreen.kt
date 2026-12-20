@@ -191,7 +191,7 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
             BattleEvents.spells.addAll(spells)
             return GameStateUpdate(
                 tick = tick, timeRemainingMs = if (OVERTIME) 41_000L else if (remaining > 60_000L) 150_000L else remaining, overtime = OVERTIME, myElixir = (tick / 20f * 1.4f) % 10.4f, opponentElixir = 5f,
-                elixirRate = if (OVERTIME || remaining <= 60_000L) 2f else 0.25f,
+                elixirRate = if (OVERTIME || remaining <= 60_000L) 2f else 1f,
                 units = units.filter { it.alive }.map {
                     val hp = (it.maxHp * (0.35f + 0.65f * (0.5f + 0.5f * kotlin.math.sin(tick / 30f + it.id)))).toInt()
                     UnitState(it.id, it.card, it.x, it.y, hp, it.maxHp, it.owner, it.flying)

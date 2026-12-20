@@ -20,7 +20,7 @@ class MatchTimerTest {
     }
 
     @Test fun `phase follows the elixir rate and overtime`() {
-        assertEquals(ClockPhase.SLOW, clockPhase(update(0.25f)))
+        assertEquals(ClockPhase.NORMAL, clockPhase(update(1f)))
         assertEquals(ClockPhase.DOUBLE, clockPhase(update(2f)))
         assertEquals(ClockPhase.OVERTIME, clockPhase(update(2f, overtime = true)))
     }

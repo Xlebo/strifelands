@@ -15,12 +15,14 @@ class GameLogicTest {
 
     // ── Elixir & timer ────────────────────────────────────────────────────────
 
-    @Test fun `elixir regenerates each tick at a quarter rate in the first two minutes`() {
+    @Test fun `elixir regenerates each tick at the base rate in the first two minutes`() {
         val state = GameState().also { it.elixir[0] = 5f; it.elixir[1] = 3f }
-        assertEquals(ELIXIR_SLOW_RATE, GameLogic.elixirRate(state))
+        assertEquals(1f, GameLogic.elixirRate(state))
         GameLogic.tick(state)
-        assertEquals(5f + ELIXIR_REGEN * ELIXIR_SLOW_RATE, state.elixir[0], 0.001f)
-        assertEquals(3f + ELIXIR_REGEN * ELIXIR_SLOW_RATE, state.elixir[1], 0.001f)
+        assertEquals(5f + ELIXIR_REGEN, state.elixir[0], 0.001f)
+        assertEquals(3f + ELIXIR_REGEN, state.elixir[1], 0.001f)
+        assertEquals(0.7f, ELIXIR_REGEN * 20f, 0.0001f)                       // elixir per second
+        assertEquals(1.4f, ELIXIR_REGEN * ELIXIR_DOUBLE_RATE * 20f, 0.0001f)  // double elixir is 2x of that
     }
 
     @Test fun `elixir regenerates at double rate in the final minute`() {
@@ -30,11 +32,11 @@ class GameLogicTest {
         assertEquals(5f + ELIXIR_REGEN * ELIXIR_DOUBLE_RATE, state.elixir[0], 0.001f)
     }
 
-    @Test fun `elixir is still slow just before the final minute`() {
+    @Test fun `elixir is still at the base rate just before the final minute`() {
         val state = GameState().also { it.elixir[0] = 5f; it.timeRemainingMs = DOUBLE_ELIXIR_REMAINING_MS + TICK_MS }
-        assertEquals(ELIXIR_SLOW_RATE, GameLogic.elixirRate(state))
+        assertEquals(1f, GameLogic.elixirRate(state))
         GameLogic.tick(state)
-        assertEquals(5f + ELIXIR_REGEN * ELIXIR_SLOW_RATE, state.elixir[0], 0.001f)
+        assertEquals(5f + ELIXIR_REGEN, state.elixir[0], 0.001f)
     }
 
     @Test fun `level towers at the end of regular time start a minute of overtime`() {

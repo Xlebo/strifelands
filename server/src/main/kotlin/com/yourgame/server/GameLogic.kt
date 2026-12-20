@@ -12,9 +12,9 @@ object GameLogic {
     /** Attacks from further than this are drawn as projectiles (archers, musketeer, minions, towers). */
     private const val RANGED_THRESHOLD = 150f
 
-    /** Elixir regeneration multiplier: 0.25x for two minutes, 2x for the last minute and in overtime. */
+    /** Elixir regeneration multiplier: 1x for the first two minutes, 2x for the last minute and in overtime. */
     fun elixirRate(state: GameState): Float =
-        if (state.overtime || state.timeRemainingMs <= DOUBLE_ELIXIR_REMAINING_MS) ELIXIR_DOUBLE_RATE else ELIXIR_SLOW_RATE
+        if (state.overtime || state.timeRemainingMs <= DOUBLE_ELIXIR_REMAINING_MS) ELIXIR_DOUBLE_RATE else 1f
 
     // ── Main tick ─────────────────────────────────────────────────────────────
 
