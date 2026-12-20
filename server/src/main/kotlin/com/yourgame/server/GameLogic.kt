@@ -1,9 +1,11 @@
 package com.yourgame.server
 
+import com.yourgame.shared.Arena
 import com.yourgame.shared.AttackEvent
 import com.yourgame.shared.CardType
 import com.yourgame.shared.SpellEvent
 import com.yourgame.shared.TowerType
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -171,8 +173,17 @@ object GameLogic {
         val nearestUnit = seen.minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying) }
         if (nearestUnit != null) return nearestUnit
 
-        return state.towers.filter { it.owner == opp && it.alive }
-            .minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying) }
+        val towers = state.towers.filter { it.owner == opp && it.alive }
+        // Ground troops stay in their lane: the middle bridge leads to the king, a side bridge to that side's princess tower.
+        if (!unit.isFlying) laneTower(unit.x, towers)?.let { return it }
+        return towers.minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying) }
+    }
+
+    /** The tower a ground unit standing at [x] heads for, or null when that lane's tower is already down. */
+    private fun laneTower(x: Float, towers: List<TowerData>): TowerData? {
+        val lane = Arena.nearestBridgeX(x)
+        return if (lane == Arena.CENTER_BRIDGE_X) towers.firstOrNull { it.type == TowerType.KING }
+        else towers.filter { it.type == TowerType.PRINCESS }.minByOrNull { abs(it.x - lane) }?.takeIf { abs(it.x - lane) < Arena.TILE }
     }
 
     private fun findNearestEnemyUnit(tower: TowerData, state: GameState): UnitData? =

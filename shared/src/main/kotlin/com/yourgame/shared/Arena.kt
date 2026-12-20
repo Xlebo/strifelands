@@ -25,6 +25,15 @@ object Arena {
 
     val BRIDGES = floatArrayOf(200f, 500f, 800f)
     const val BRIDGE_HALF = 50f
+    /** The middle bridge: troops that take it go straight for the king tower. */
+    const val CENTER_BRIDGE_X = 500f
+
+    // Towers. The princess towers stand 2.5 tiles closer to the river than the kings' backyard, so their range reaches well over it.
+    const val KING_X = 500f
+    const val PRINCESS_LEFT_X = 200f
+    const val PRINCESS_RIGHT_X = 800f
+    fun kingY(player: Int) = if (player == 0) 100f else 1700f
+    fun princessY(player: Int) = if (player == 0) 450f else 1350f
 
     // Troop placement: a half-tile margin at the edges, the whole own half (including behind the king tower).
     private const val PLACE_MARGIN = 50f

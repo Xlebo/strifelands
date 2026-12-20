@@ -37,8 +37,9 @@ Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches (PvP or a
 **Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x −100…1100 (12 tiles), y −100…1900 (20 tiles, one extra tile behind each king). Low y is player 0's side, high y is player 1's. A river (y 850–950) splits it; ground units cross only on one of three bridges at x=200 / 500 / 800 (the middle one leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
 
 Tower positions:
-- P1: Princess(200,200), King(500,100), Princess(800,200)
-- P2: Princess(200,1600), King(500,1700), Princess(800,1600)
+- P1: Princess(200,450), King(500,100), Princess(800,450)
+- P2: Princess(200,1350), King(500,1700), Princess(800,1350)
+(`Arena.princessY/kingY`; the princess towers stand close to the river, 4.5 tiles from it.)
 
 **Placement:** troops go on your own bank only, anywhere from the river to the back edge including behind the king tower (x −50…1050; y −50…850 for P0, 950…1850 for P1); the client highlights the allowed tiles (bright grid) and tints everything else red. Spells (Fireball, Zap) can be cast anywhere, including the opponent's half.
 
@@ -71,7 +72,7 @@ Tower positions:
 
 **Fairness rule:** unit and tower attacks of one tick are decided from the state at the start of the tick and applied together afterwards, so list order (= player seat) never gives a free hit. Spells never hurt the caster's own side. The bot tournament (`BotTournamentTest`) guards seat fairness.
 
-**Movement & targeting:** ground units path around the river (`Pathing`: walk to the bridge with the shortest trip, cross, continue; `Pathing.clampGround` keeps them out of the river); melee units cannot hit across the river, ranged ones can. Units only notice enemy troops within `GameLogic.SIGHT_RANGE` (600 = 6 tiles); otherwise they march on the nearest enemy tower (by walking distance). Giants ignore troops.
+**Movement & targeting:** ground units path around the river (`Pathing`: walk to the bridge with the shortest trip, cross, continue; `Pathing.clampGround` keeps them out of the river); melee units cannot hit across the river, ranged ones can. Units only notice enemy troops within `GameLogic.SIGHT_RANGE` (600 = 6 tiles); otherwise they follow their lane: ground troops on the middle bridge go for the king tower, those on a side bridge for that side's princess tower (any other tower if that one is down); flyers take the nearest tower. Giants ignore troops. The client draws dirt roads from each bridge to its tower (`BattleScene.buildArena`).
 
 **Tick order:** advance elixir → decrement timer → move/attack units → tower auto-attack → remove dead → check win → broadcast `GAME_STATE_UPDATE`
 

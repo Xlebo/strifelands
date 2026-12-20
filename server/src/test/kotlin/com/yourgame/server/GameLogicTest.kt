@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GameLogicTest {
-    private companion object { const val ISOLATED_X = -100f; const val ISOLATED_Y = 968f }
+    private companion object { const val ISOLATED_X = -100f; const val ISOLATED_Y = 718f }
 
 
     // All towers are disabled so tower auto-attack doesn't interfere with unit-only tests.
@@ -277,8 +277,8 @@ class GameLogicTest {
     @Test fun `tower attacks nearest enemy unit in range`() {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
-        // (-100, 968) is just inside the P1 princess' range (700 wu) but outside the P1 king's (900 wu) and every
-        // other tower's: only this tower fires. It is on P1's bank, inside the arena.
+        // (-100, 718) is just inside the left P1 princess' range (700 wu) but outside the P1 king's (900 wu) and the
+        // other P1 tower's: only this tower fires. It is inside the arena.
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
         val unit = state.units[0]
 

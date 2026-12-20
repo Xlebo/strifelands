@@ -42,6 +42,52 @@ class MapTest {
         assertTrue(abs(xAtRiver - 500f) <= Arena.BRIDGE_HALF, "entered the river band at x=$xAtRiver, not on the middle bridge")
     }
 
+    /** Ticks until the first enemy (player 1) tower takes damage and returns it; null if none does within [maxTicks]. */
+    private fun firstTowerHit(s: GameState, maxTicks: Int = 2500): TowerData? {
+        val before = s.towers.map { it.hp }
+        repeat(maxTicks) {
+            GameLogic.tick(s)
+            s.towers.indices.firstOrNull { s.towers[it].owner == 1 && s.towers[it].hp < before[it] }?.let { return s.towers[it] }
+        }
+        return null
+    }
+
+    @Test fun `a troop that takes the middle bridge goes for the king tower`() {
+        val s = quiet()
+        val u = knight(s, 0, 500f, 300f)
+        val hit = firstTowerHit(s)
+        assertEquals(com.yourgame.shared.TowerType.KING, hit?.type, "the knight should go for the king tower")
+        assertTrue(abs(u.x - 500f) < 80f, "stayed in the middle lane, x=${u.x}")
+    }
+
+    @Test fun `a troop in a side lane goes for that sides princess tower`() {
+        for ((x, towerX) in listOf(200f to Arena.PRINCESS_LEFT_X, 800f to Arena.PRINCESS_RIGHT_X)) {
+            val s = quiet()
+            knight(s, 0, x, 300f)
+            val hit = firstTowerHit(s)
+            assertTrue(hit != null && hit.type == com.yourgame.shared.TowerType.PRINCESS && hit.x == towerX, "lane x=$x hit ${hit?.type} at x=${hit?.x}")
+        }
+    }
+
+    @Test fun `when the lane tower is down the troop goes for another one`() {
+        val s = quiet()
+        s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }.hp = 0
+        knight(s, 0, 200f, 300f)
+        val hit = firstTowerHit(s)
+        assertNotNull(hit, "should attack a remaining tower")
+        assertTrue(hit.alive || hit.hp == 0)
+        assertFalse(hit.type == com.yourgame.shared.TowerType.PRINCESS && hit.x == Arena.PRINCESS_LEFT_X)
+    }
+
+    @Test fun `the princess towers stand closer to the river than before`() {
+        val s = GameState()
+        for (t in s.towers.filter { it.type == com.yourgame.shared.TowerType.PRINCESS }) {
+            assertTrue(abs(t.y - Arena.RIVER_MID) <= 550f, "princess at y=${t.y}")
+        }
+        assertEquals(450f, s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        assertEquals(1350f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+    }
+
     @Test fun `a troop on the left takes the left bridge`() {
         val s = quiet()
         val u = knight(s, 0, 150f, 300f)

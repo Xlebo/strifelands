@@ -77,12 +77,12 @@ class GameState {
     init {
         // Tower layout from CLAUDE.md (Y=0 = player 0 side)
         towers += listOf(
-            TowerData(TowerType.PRINCESS, 200f,  200f, 1400, 1400, owner = 0),
-            TowerData(TowerType.KING,     500f,  100f, 2400, 2400, owner = 0),
-            TowerData(TowerType.PRINCESS, 800f,  200f, 1400, 1400, owner = 0),
-            TowerData(TowerType.PRINCESS, 200f, 1600f, 1400, 1400, owner = 1),
-            TowerData(TowerType.KING,     500f, 1700f, 2400, 2400, owner = 1),
-            TowerData(TowerType.PRINCESS, 800f, 1600f, 1400, 1400, owner = 1),
+            TowerData(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X,  Arena.princessY(0), 1400, 1400, owner = 0),
+            TowerData(TowerType.KING,     Arena.KING_X,  Arena.kingY(0), 2400, 2400, owner = 0),
+            TowerData(TowerType.PRINCESS, Arena.PRINCESS_RIGHT_X,  Arena.princessY(0), 1400, 1400, owner = 0),
+            TowerData(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X, Arena.princessY(1), 1400, 1400, owner = 1),
+            TowerData(TowerType.KING,     Arena.KING_X, Arena.kingY(1), 2400, 2400, owner = 1),
+            TowerData(TowerType.PRINCESS, Arena.PRINCESS_RIGHT_X, Arena.princessY(1), 1400, 1400, owner = 1),
         )
     }
 

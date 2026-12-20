@@ -601,6 +601,22 @@ class BattleScene {
         quad(rx0, Arena.RIVER_Y0 + 2f, rx1, Arena.RIVER_Y1 - 2f, 0.5f, Color(0.86f, 0.78f, 0.56f, 1f))
         quad(rx0, Arena.RIVER_Y0 + 16f, rx1, Arena.RIVER_Y1 - 16f, 1.0f, Color(0.24f, 0.50f, 0.86f, 1f))
         quad(rx0, Arena.RIVER_MID - 4f, rx1, Arena.RIVER_MID + 4f, 1.4f, Color(0.45f, 0.70f, 0.95f, 1f))
+        // Dirt roads from each bridge to the tower its lane leads to (middle: the king, sides: the princess tower)
+        val road = Color(0.74f, 0.63f, 0.42f, 1f); val roadEdge = Color(0.62f, 0.52f, 0.34f, 1f)
+        for (p in 0..1) {
+            val bankY = if (p == 0) Arena.RIVER_Y0 + 2f else Arena.RIVER_Y1 - 2f
+            for (bx in Arena.BRIDGES) {
+                val towerY = if (bx == Arena.CENTER_BRIDGE_X) Arena.kingY(p) else Arena.princessY(p)
+                val ya = minOf(bankY, towerY); val yb = maxOf(bankY, towerY)
+                val half = if (bx == Arena.CENTER_BRIDGE_X) 46f else 42f
+                quad(bx - half - 6f, ya, bx + half + 6f, yb, 0.3f, roadEdge)
+                quad(bx - half, ya, bx + half, yb, 0.4f, road)
+                // paved court around the tower
+                val towerX = bx
+                quad(towerX - 85f, towerY - 85f, towerX + 85f, towerY + 85f, 0.45f, roadEdge)
+                quad(towerX - 78f, towerY - 78f, towerX + 78f, towerY + 78f, 0.5f, road)
+            }
+        }
         // Bridges: three lanes, the middle one runs straight at the king towers
         for (bx in Arena.BRIDGES) {
             box(bx, Arena.RIVER_MID, 0f, Arena.BRIDGE_HALF * 2 - 4f, 110f, 7f, Color(0.60f, 0.42f, 0.26f, 1f))

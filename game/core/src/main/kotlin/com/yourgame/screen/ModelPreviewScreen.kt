@@ -126,12 +126,12 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         var tick = 0
         val units = ArrayList<PU>()
         val towers = listOf(
-            TowerState(TowerType.PRINCESS, 200f, 200f, 1400, 1400, 0, true),
+            TowerState(TowerType.PRINCESS, 200f, 450f, 1400, 1400, 0, true),
             TowerState(TowerType.KING, 500f, 100f, 2400, 1900, 0, true),
-            TowerState(TowerType.PRINCESS, 800f, 200f, 1400, 900, 0, true),
-            TowerState(TowerType.PRINCESS, 200f, 1600f, 1400, 1400, 1, true),
+            TowerState(TowerType.PRINCESS, 800f, 450f, 1400, 900, 0, true),
+            TowerState(TowerType.PRINCESS, 200f, 1350f, 1400, 1400, 1, true),
             TowerState(TowerType.KING, 500f, 1700f, 2400, 2400, 1, true),
-            TowerState(TowerType.PRINCESS, 800f, 1600f, 1400, 0, 1, false),
+            TowerState(TowerType.PRINCESS, 800f, 1350f, 1400, 0, 1, false),
         )
         var nextId = 1
 
@@ -176,9 +176,9 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
                 }
             }
             // Towers shoot at fixed spots
-            if (tick % 20 == 0) attacks += AttackEvent(towerIndex = 3, owner = 1, fromX = 200f, fromY = 1600f, toX = 160f, toY = 820f, ranged = true)
+            if (tick % 20 == 0) attacks += AttackEvent(towerIndex = 3, owner = 1, fromX = 200f, fromY = 1350f, toX = 160f, toY = 820f, ranged = true)
             if (tick % 24 == 0) attacks += AttackEvent(towerIndex = 4, owner = 1, fromX = 500f, fromY = 1700f, toX = 600f, toY = 800f, ranged = true)
-            if (tick % 20 == 10) attacks += AttackEvent(towerIndex = 0, owner = 0, fromX = 200f, fromY = 200f, toX = 160f, toY = 900f, ranged = true)
+            if (tick % 20 == 10) attacks += AttackEvent(towerIndex = 0, owner = 0, fromX = 200f, fromY = 450f, toX = 160f, toY = 900f, ranged = true)
             if (tick % 24 == 12) attacks += AttackEvent(towerIndex = 1, owner = 0, fromX = 500f, fromY = 100f, toX = 360f, toY = 860f, ranged = true)
 
             // A death and a respawn, then a fireball
