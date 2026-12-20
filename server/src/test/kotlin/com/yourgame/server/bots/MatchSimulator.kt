@@ -4,7 +4,7 @@ import com.yourgame.server.*
 import com.yourgame.shared.RejectionReason
 
 data class MatchResult(
-    val winner: Int,
+    val winner: Int,                              // 0, 1 or DRAW
     val byKing: Boolean,
     val ticks: Int,
     val plays: IntArray,                          // accepted plays per player
@@ -45,7 +45,7 @@ object MatchSimulator {
 
         val byKing = state.winner >= 0
         return MatchResult(
-            winner = if (byKing) state.winner else state.tieWinner(),
+            winner = if (byKing) state.winner else state.timerWinner(),   // 0, 1 or DRAW
             byKing = byKing,
             ticks = state.tick,
             plays = plays,

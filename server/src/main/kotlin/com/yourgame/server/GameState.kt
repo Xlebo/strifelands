@@ -9,6 +9,9 @@ const val ELIXIR_REGEN   = 2.8f / 20f   // per tick, at the normal rate
 const val DOUBLE_ELIXIR_REMAINING_MS = 60_000L   // final minute: elixir regenerates at ELIXIR_DOUBLE_RATE x
 const val ELIXIR_DOUBLE_RATE = 2f
 
+/** Value of [GameState.winner] / timerWinner() for a draw (both kings fell together, or equal towers at the timer). */
+const val DRAW = 2
+
 const val PRINCESS_RANGE  = 700f
 const val KING_RANGE      = 900f
 const val PRINCESS_DAMAGE = 75
@@ -45,14 +48,18 @@ data class TowerData(
     fun toState() = TowerState(type, x, y, hp, maxHp, owner, alive)
 }
 
+/** A spell in flight: its damage lands when [ticksLeft] reaches 0. */
+class PendingSpell(val owner: Int, val x: Float, val y: Float, val radius: Float, val damage: Int, var ticksLeft: Int)
+
 class GameState {
     @Volatile var tick = 0
     @Volatile var timeRemainingMs = GAME_DURATION_MS
-    @Volatile var winner = -1               // -1 = ongoing
+    @Volatile var winner = -1               // -1 = ongoing, 0/1 = that player won, DRAW = nobody won
 
     val elixir = floatArrayOf(5f, 5f)       // [player0, player1]
     val units  = mutableListOf<UnitData>()
     val towers = mutableListOf<TowerData>()
+    val pendingSpells = mutableListOf<PendingSpell>()
 
     // Cosmetic events produced since the last broadcast; GameRoom drains them after each send.
     val attackEvents = mutableListOf<AttackEvent>()
@@ -78,9 +85,10 @@ class GameState {
     fun towerStates(): List<TowerState> = towers.map { it.toState() }
     fun unitStates():  List<UnitState>  = units.map  { it.toState() }
 
-    fun tieWinner(): Int {
+    /** Result when the timer runs out: most towers standing wins, equal towers is a draw. */
+    fun timerWinner(): Int {
         val a0 = towers.count { it.owner == 0 && it.alive }
         val a1 = towers.count { it.owner == 1 && it.alive }
-        return if (a0 >= a1) 0 else 1
+        return when { a0 > a1 -> 0; a1 > a0 -> 1; else -> DRAW }
     }
 }

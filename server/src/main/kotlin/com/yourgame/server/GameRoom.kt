@@ -205,10 +205,12 @@ class GameRoom(
     }
 
     private suspend fun sendGameEnded(): GameEnded {
-        val (winner, reason) = if (state.winner >= 0)
-            state.winner to (endedBy ?: GameEndReason.KING_DESTROYED)
-        else
-            state.tieWinner() to GameEndReason.TIMER_EXPIRED
+        val decided = if (state.winner >= 0) state.winner else state.timerWinner()
+        val (winner, reason) = when {
+            decided == DRAW -> -1 to GameEndReason.DRAW
+            state.winner >= 0 -> decided to (endedBy ?: GameEndReason.KING_DESTROYED)
+            else -> decided to GameEndReason.TIMER_EXPIRED
+        }
         log.info("[$roomId] Game over — winner=$winner reason=$reason")
         val ended = GameEnded(winner, reason)
         for (p in 0..1) sessions.get(p)?.let { send(p, it, ended) }

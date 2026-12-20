@@ -18,6 +18,7 @@ enum class RejectionReason { NOT_ENOUGH_ELIXIR, INVALID_PLACEMENT, INVALID_CARD 
 enum class GameEndReason {
     KING_DESTROYED, TIMER_EXPIRED,
     FORFEIT,     // a player left, or stayed disconnected past the grace period
+    DRAW,        // nobody won (equal towers at the timer, or both kings fell together); winner = -1
     ABANDONED,   // the match no longer exists (e.g. server restarted); winner = -1
 }
 
@@ -68,6 +69,7 @@ data class SpellEvent(
     val x: Float,
     val y: Float,
     val radius: Float,
+    val flightMs: Int = 0,     // time from cast to impact; damage lands then (0 = instant, old servers)
 )
 
 // ── Client → Server ───────────────────────────────────────────────────────────

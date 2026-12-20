@@ -149,4 +149,23 @@ class MessagesTest {
         val msg = GameJson.decodeFromString<ClientMessage>(json)
         assertIs<JoinQueue>(msg)
     }
+
+    @Test
+    fun `spell event without flightMs from an older server still parses as instant`() {
+        val json = """{"type":"GAME_STATE_UPDATE","tick":1,"timeRemainingMs":1,"myElixir":1.0,"opponentElixir":1.0,
+            "units":[],"towers":[],"spells":[{"card":"FIREBALL","owner":0,"x":1.0,"y":2.0,"radius":350.0}]}"""
+        val msg = GameJson.decodeFromString<ServerMessage>(json) as GameStateUpdate
+        assertEquals(0, msg.spells.single().flightMs)
+    }
+
+    @Test
+    fun `fireball flight time and draw result round-trip`() {
+        val upd: ServerMessage = GameStateUpdate(
+            tick = 1, timeRemainingMs = 1, myElixir = 1f, opponentElixir = 1f, units = emptyList(), towers = emptyList(),
+            spells = listOf(SpellEvent(CardType.FIREBALL, 1, 5f, 6f, 350f, flightMs = 1200)),
+        )
+        assertEquals(1200, (GameJson.decodeFromString<ServerMessage>(GameJson.encodeToString(upd)) as GameStateUpdate).spells.single().flightMs)
+        val draw: ServerMessage = GameEnded(winner = -1, reason = GameEndReason.DRAW)
+        assertEquals(draw, GameJson.decodeFromString<ServerMessage>(GameJson.encodeToString(draw)))
+    }
 }

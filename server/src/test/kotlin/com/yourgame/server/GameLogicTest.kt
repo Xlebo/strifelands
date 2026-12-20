@@ -96,10 +96,52 @@ class GameLogicTest {
 
     // ── Fireball ──────────────────────────────────────────────────────────────
 
+    /** Towers and units stay passive, so the only damage in a test is the spell's. */
+    private fun quiet(state: GameState) {
+        state.towers.forEach { it.attackCooldown = 100_000 }
+        state.units.forEach { it.attackCooldown = 100_000 }
+    }
+
+    /** Ticks until every spell in flight has landed. */
+    private fun landSpells(state: GameState) {
+        quiet(state)
+        var guard = 0
+        while (state.pendingSpells.isNotEmpty() && guard++ < 200) GameLogic.tick(state)
+    }
+
+    @Test fun `fireball does nothing until it lands`() {
+        val state = GameState()
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f, 900f, 1200, 1200, owner = 1)
+        GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, 500f, 900f)
+        quiet(state)
+        repeat(CardDefs[CardType.FIREBALL].flightTicks - 1) { GameLogic.tick(state) }
+        assertEquals(1200, state.units[0].hp, "still in the air")
+        GameLogic.tick(state)
+        assertEquals(1200 - 600, state.units[0].hp, "lands after exactly flightTicks ticks")
+        assertTrue(state.pendingSpells.isEmpty())
+    }
+
+    @Test fun `a unit that walks out of the circle before impact is not hit`() {
+        val state = GameState().also { it.towers.forEach { t -> t.hp = 0 } }
+        GameLogic.applyCardPlay(state, 1, CardType.KNIGHT, 500f, 900f)
+        GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, 500f, 900f)
+        // Before the impact it moves out of the 350 wu circle.
+        state.units[0].y = 900f + 400f
+        landSpells(state)
+        assertEquals(CardDefs[CardType.KNIGHT].hp, state.units.first().hp)
+    }
+
+    @Test fun `fireball spell event carries the flight time`() {
+        val state = GameState()
+        GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, 400f, 900f)
+        assertEquals(1200, state.spellEvents.single().flightMs)
+    }
+
     @Test fun `fireball deals damage to unit inside aoe`() {
         val state = GameState()
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f, 900f, 1200, 1200, owner = 1)
         GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, 500f, 900f)
+        landSpells(state)
         assertEquals(1200 - 600, state.units[0].hp)
     }
 
@@ -108,6 +150,7 @@ class GameLogicTest {
         val radius = CardDefs[CardType.FIREBALL].aoeRadius
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f + radius + 1f, 900f, 1200, 1200, owner = 1)
         GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, 500f, 900f)
+        landSpells(state)
         assertEquals(1200, state.units[0].hp)
     }
 
@@ -115,6 +158,7 @@ class GameLogicTest {
         val state = GameState()
         val tower = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
         GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, tower.x, tower.y)
+        landSpells(state)
         assertEquals(1400 - 600, tower.hp)
     }
 
@@ -314,5 +358,59 @@ class GameLogicTest {
         state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }.hp = 0
         GameLogic.tick(state)
         assertEquals(-1, state.winner, "Only king destruction ends the game")
+    }
+
+    // ── Fairness: spells, simultaneity and draws (found by the bot tournaments) ──
+
+    @Test fun `fireball does not hurt the casters own units or towers`() {
+        val state = GameState()
+        GameLogic.applyCardPlay(state, 0, CardType.KNIGHT, 200f, 200f)       // own knight, next to own princess tower
+        GameLogic.applyCardPlay(state, 1, CardType.KNIGHT, 200f, 200f)       // enemy knight in the same spot
+        val ownTowerHp = state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == 200f }.hp
+        state.elixir[0] = 10f
+        GameLogic.tryPlay(state, 0, CardType.FIREBALL, 200f, 200f)
+        landSpells(state)
+        assertEquals(CardDefs[CardType.KNIGHT].hp, state.units.first { it.owner == 0 }.hp)
+        assertEquals(CardDefs[CardType.KNIGHT].hp - CardDefs[CardType.FIREBALL].damage, state.units.first { it.owner == 1 }.hp)
+        assertEquals(ownTowerHp, state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == 200f }.hp)
+    }
+
+    @Test fun `fireball still damages enemy towers`() {
+        val state = GameState()
+        val enemy = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS && it.x == 200f }
+        state.elixir[0] = 10f
+        GameLogic.tryPlay(state, 0, CardType.FIREBALL, enemy.x, enemy.y)
+        landSpells(state)
+        assertEquals(enemy.maxHp - CardDefs[CardType.FIREBALL].damage, enemy.hp)
+    }
+
+    @Test fun `two identical units facing each other kill each other on the same tick`() {
+        val state = stateWithoutTowers()
+        GameLogic.applyCardPlay(state, 0, CardType.MINI_PEKKA, 500f, 880f)
+        GameLogic.applyCardPlay(state, 1, CardType.MINI_PEKKA, 500f, 920f)   // 40 apart: in melee range of each other
+        state.units.forEach { it.hp = 100 }                                  // either hit is lethal
+        GameLogic.tick(state)
+        assertTrue(state.units.isEmpty(), "both must die: the first unit in the list must not get a free kill")
+    }
+
+    @Test fun `timer ending with equal towers is a draw`() {
+        val state = GameState().also { it.timeRemainingMs = 0 }
+        assertEquals(DRAW, state.timerWinner())
+    }
+
+    @Test fun `timer ending decides by tower count`() {
+        val state = GameState().also { it.timeRemainingMs = 0 }
+        state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }.hp = 0
+        assertEquals(0, state.timerWinner())
+        state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS }.hp = 0
+        state.towers.filter { it.owner == 0 && it.type == TowerType.PRINCESS }.last().hp = 0
+        assertEquals(1, state.timerWinner())
+    }
+
+    @Test fun `both kings falling on the same tick is a draw`() {
+        val state = GameState()
+        state.towers.filter { it.type == TowerType.KING }.forEach { it.hp = 0 }
+        GameLogic.tick(state)
+        assertEquals(DRAW, state.winner)
     }
 }

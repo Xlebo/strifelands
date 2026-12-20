@@ -19,7 +19,7 @@ class ResultScreen(private val game: ClashGame) : ScreenAdapter() {
 
     override fun show() {
         val gs = GameWebSocketClient.state
-        SoundManager.stinger(if (gs.gameEnded?.winner == gs.playerIndex) "win" else "lose", thenMusic = "menu")
+        SoundManager.stinger(if (gs.gameEnded?.winner == gs.playerIndex) "win" else "lose", thenMusic = "menu")   // a draw plays the "lose" stinger
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 val fx = screenX.toFloat()
@@ -52,11 +52,12 @@ class ResultScreen(private val game: ClashGame) : ScreenAdapter() {
         game.batch.begin()
         gs.gameEnded?.let { e ->
             val isWin = e.winner == gs.playerIndex
-            val abandoned = e.winner < 0
+            val draw = e.reason == com.yourgame.shared.GameEndReason.DRAW
+            val abandoned = e.winner < 0 && !draw
             game.font.data.setScale(3f)
-            game.font.color = if (isWin) Color.YELLOW else if (abandoned) Color.LIGHT_GRAY else Color(1f, 0.3f, 0.3f, 1f)
-            game.font.draw(game.batch, if (isWin) "YOU WIN!" else if (abandoned) "MATCH ENDED" else "YOU LOSE",
-                w / 2f - (if (abandoned) 160f else 115f), h / 2f + 80f)
+            game.font.color = if (isWin) Color.YELLOW else if (abandoned || draw) Color.LIGHT_GRAY else Color(1f, 0.3f, 0.3f, 1f)
+            game.font.draw(game.batch, if (isWin) "YOU WIN!" else if (draw) "DRAW" else if (abandoned) "MATCH ENDED" else "YOU LOSE",
+                w / 2f - (if (abandoned) 160f else if (draw) 70f else 115f), h / 2f + 80f)
             val note = when {
                 abandoned -> "The match was lost (server restarted)"
                 e.reason == com.yourgame.shared.GameEndReason.FORFEIT ->

@@ -179,7 +179,7 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
             val victim = units[1]
             if (tick == 100) victim.alive = false
             if (tick == 160) { victim.alive = true; victim.hp = victim.maxHp }
-            if (tick == 200) spells += SpellEvent(CardType.FIREBALL, 0, 560f, 880f, 350f)
+            if (tick == 200) spells += SpellEvent(CardType.FIREBALL, 0, 560f, 880f, 350f, flightMs = 1200)
 
             val remaining = (66_000L - tick * 50L).coerceAtLeast(0L)   // double elixir starts after 6s
             BattleEvents.attacks.addAll(attacks)

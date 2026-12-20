@@ -34,7 +34,12 @@ object GameLogic {
         for (u in state.units)  if (u.attackCooldown  > 0) u.attackCooldown--
         for (t in state.towers) if (t.attackCooldown > 0) t.attackCooldown--
 
-        // Move and attack units
+        // Everything below is decided from the state at the start of the tick and applied afterwards,
+        // so list order (= which player's units come first) can never give anyone a free hit.
+        val moves = ArrayList<Move>()
+        val hits  = ArrayList<Hit>()
+
+        // Units: pick a target, then attack or advance
         for (unit in state.units) {
             if (!unit.alive) continue
             val target = findUnitTarget(unit, state) ?: continue
@@ -44,7 +49,7 @@ object GameLogic {
 
             if (dist <= def.range) {
                 if (unit.attackCooldown == 0) {
-                    dealDamage(target, def.damage)
+                    hits += Hit(target, def.damage)
                     unit.attackCooldown = def.attackSpeedTicks
                     state.attackEvents += AttackEvent(
                         attackerId = unit.id, card = unit.card, owner = unit.owner,
@@ -54,21 +59,34 @@ object GameLogic {
                 }
                 // In range but on cooldown — stand still
             } else {
-                moveToward(unit, tx, ty, def.speed / 20f)
+                moves += stepToward(unit, tx, ty, def.speed / 20f)
             }
         }
+        for (m in moves) { m.unit.x = m.x; m.unit.y = m.y }
 
         // Tower auto-attack — targets nearest enemy unit in range
         for ((towerIndex, tower) in state.towers.withIndex()) {
             if (!tower.alive || tower.attackCooldown > 0) continue
             val target = findNearestEnemyUnit(tower, state) ?: continue
             if (dist(tower.x, tower.y, target.x, target.y) <= tower.range) {
-                target.hp = max(0, target.hp - tower.damage)
+                hits += Hit(target, tower.damage)
                 tower.attackCooldown = TOWER_ATTACK_TICKS
                 state.attackEvents += AttackEvent(
                     towerIndex = towerIndex, owner = tower.owner,
                     fromX = tower.x, fromY = tower.y, toX = target.x, toY = target.y, ranged = true,
                 )
+            }
+        }
+
+        for (h in hits) dealDamage(h.target, h.damage)
+
+        // Spells that land this tick hit whatever of the enemy is inside the circle right now
+        val landing = state.pendingSpells.iterator()
+        while (landing.hasNext()) {
+            val sp = landing.next()
+            if (--sp.ticksLeft <= 0) {
+                applyAoe(state, 1 - sp.owner, sp.x, sp.y, sp.radius, sp.damage)
+                landing.remove()
             }
         }
 
@@ -95,8 +113,9 @@ object GameLogic {
         val def = CardDefs[card]
 
         if (def.isSpell) {
-            applyAoe(state, x, y, def.aoeRadius, def.damage)
-            state.spellEvents += SpellEvent(card, playerIndex, x, y, def.aoeRadius)
+            // The spell flies for a while; its damage is applied in tick() when it lands.
+            state.pendingSpells += PendingSpell(playerIndex, x, y, def.aoeRadius, def.damage, def.flightTicks.coerceAtLeast(1))
+            state.spellEvents += SpellEvent(card, playerIndex, x, y, def.aoeRadius, flightMs = (def.flightTicks * TICK_MS).toInt())
             return
         }
 
@@ -150,24 +169,31 @@ object GameLogic {
     private fun tx(target: Any): Float = when (target) { is UnitData -> target.x; is TowerData -> target.x; else -> 0f }
     private fun ty(target: Any): Float = when (target) { is UnitData -> target.y; is TowerData -> target.y; else -> 0f }
 
-    private fun moveToward(unit: UnitData, tx: Float, ty: Float, speedPerTick: Float) {
+    private class Hit(val target: Any, val damage: Int)
+    private class Move(val unit: UnitData, val x: Float, val y: Float)
+
+    private fun stepToward(unit: UnitData, tx: Float, ty: Float, speedPerTick: Float): Move {
         val dx = tx - unit.x; val dy = ty - unit.y
         val d = sqrt(dx * dx + dy * dy)
-        if (d <= speedPerTick) { unit.x = tx; unit.y = ty }
-        else { unit.x += dx / d * speedPerTick; unit.y += dy / d * speedPerTick }
+        return if (d <= speedPerTick) Move(unit, tx, ty)
+        else Move(unit, unit.x + dx / d * speedPerTick, unit.y + dy / d * speedPerTick)
     }
 
-    private fun applyAoe(state: GameState, cx: Float, cy: Float, radius: Float, damage: Int) {
+    /** Spell damage to everything owned by [victim] inside the circle; the caster's own side is never hit. */
+    private fun applyAoe(state: GameState, victim: Int, cx: Float, cy: Float, radius: Float, damage: Int) {
         val r2 = radius * radius
-        state.units.filter  { distSq(cx, cy, it.x, it.y) <= r2 }.forEach { it.hp  = max(0, it.hp  - damage) }
-        state.towers.filter { distSq(cx, cy, it.x, it.y) <= r2 }.forEach { it.hp  = max(0, it.hp  - damage) }
+        state.units.filter  { it.owner == victim && distSq(cx, cy, it.x, it.y) <= r2 }.forEach { it.hp = max(0, it.hp - damage) }
+        state.towers.filter { it.owner == victim && distSq(cx, cy, it.x, it.y) <= r2 }.forEach { it.hp = max(0, it.hp - damage) }
     }
 
     private fun checkWin(state: GameState) {
         val p0KingDead = state.towers.any { it.owner == 0 && it.type == TowerType.KING && !it.alive }
         val p1KingDead = state.towers.any { it.owner == 1 && it.type == TowerType.KING && !it.alive }
-        if (p1KingDead) state.winner = 0
-        if (p0KingDead) state.winner = 1
+        when {
+            p0KingDead && p1KingDead -> state.winner = DRAW
+            p1KingDead -> state.winner = 0
+            p0KingDead -> state.winner = 1
+        }
     }
 
     private fun dist(x1: Float, y1: Float, x2: Float, y2: Float): Float {

@@ -260,10 +260,15 @@ class BattleScene {
     private fun onSpell(e: SpellEvent) {
         val r = e.radius
         SoundManager.sfx("fireball", 0.9f)
+        // A server that delays the damage tells us how long the flight is: lob it from the caster's king
+        // tower in a high arc that lands exactly when the damage does. (flightMs == 0: old instant dash.)
+        val lobbed = e.flightMs > 0
+        val kingY = if (e.owner == 0) 100f else 1700f
         projectiles += Projectile(
             rig = lib.rig("fireball"), sourceRig = null, muzzle = "", owner = e.owner, delay = 0f,
-            speed = 2300f, arc = 0f, toX = e.x, toY = e.y, toH = 8f, scale = 1.4f,
-            fromOverride = Vector3(e.x - 260f, 620f, -(e.y - 260f)),
+            speed = 2300f, arc = if (lobbed) 0.3f else 0f, toX = e.x, toY = e.y, toH = 8f, scale = 1.4f,
+            fromOverride = if (lobbed) Vector3(500f, 110f, -kingY) else Vector3(e.x - 260f, 620f, -(e.y - 260f)),
+            duration = e.flightMs / 1000f,
             onHit = {
                 SoundManager.sfx("explosion")
                 blasts += Blast(lib.rig("blast"), e.x, e.y, 6f, r, 0.55f, Color(1f, 0.55f, 0.15f, 1f), squash = 0.55f)
@@ -447,7 +452,10 @@ class BattleScene {
     private inner class Projectile(
         val rig: Rig, val sourceRig: Rig?, val muzzle: String, val owner: Int, var delay: Float,
         val speed: Float, val arc: Float, val toX: Float, val toY: Float, val toH: Float, val scale: Float,
-        val fromOverride: Vector3? = null, val sfx: String? = null, val sfxVolume: Float = 1f, val onHit: () -> Unit,
+        val fromOverride: Vector3? = null, val sfx: String? = null, val sfxVolume: Float = 1f,
+        /** When > 0 the flight takes exactly this many seconds, whatever the distance (overrides [speed]). */
+        val duration: Float = 0f,
+        val onHit: () -> Unit,
     ) {
         var done = false
         private var launched = false
@@ -466,7 +474,7 @@ class BattleScene {
                 launched = true
                 sfx?.let { SoundManager.sfx(it, sfxVolume) }
             }
-            travelled += speed * dt
+            travelled += (if (duration > 0f) total / duration else speed) * dt
             if (travelled >= total) { done = true; onHit(); return }
             val t = travelled / total
             pos.set(from).lerp(to, t)

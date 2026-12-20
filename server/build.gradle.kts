@@ -38,4 +38,6 @@ tasks.shadowJar {
 
 tasks.test {
     useJUnitPlatform()
+    // -Pmirror.n=3000 for a bigger fairness sample
+    System.getProperty("mirror.n") ?: project.findProperty("mirror.n")?.let { systemProperty("mirror.n", it.toString()) }
 }

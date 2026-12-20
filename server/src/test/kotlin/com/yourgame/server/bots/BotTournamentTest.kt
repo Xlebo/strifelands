@@ -36,4 +36,24 @@ class BotTournamentTest {
         sb.append("king kills per bot as player 0: " + names.joinToString { "$it=${row[it]!!.kingKills}" } + "\n")
         println(sb)
     }
+
+    /** Same strategy on both seats, a little randomness: neither seat may have an edge. */
+    @Test fun `mirror matches are fair to both seats`() {
+        val makers = mapOf<String, (Int) -> Bot>(
+            "random" to { RandomBot(it) },
+            "rusher (jittered)" to { RusherBot(it) },
+        )
+        for ((name, make) in makers) {
+            var p0 = 0; var p1 = 0; var draws = 0
+            val n = (System.getProperty("mirror.n") ?: "400").toInt()
+            for (seed in 0 until n) {
+                when (MatchSimulator.run(make(seed), make(seed + 7919)).winner) { 0 -> p0++; 1 -> p1++; else -> draws++ }
+            }
+            println("mirror $name: player0=$p0 player1=$p1 draws=$draws")
+            // Binomial noise: with p=0.5 over p0+p1 decided games, 4 sigma is a very safe margin.
+            val decided = p0 + p1
+            val sigma = kotlin.math.sqrt(decided * 0.25)
+            assertTrue(kotlin.math.abs(p0 - decided / 2.0) <= 4 * sigma, "$name: seat bias, player0=$p0 player1=$p1 draws=$draws")
+        }
+    }
 }

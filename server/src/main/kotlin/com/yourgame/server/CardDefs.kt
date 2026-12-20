@@ -16,6 +16,7 @@ data class CardDef(
     val isFlying: Boolean = false,
     val isSpell: Boolean = false,
     val aoeRadius: Float = 0f,      // for spells
+    val flightTicks: Int = 0,       // spells: ticks between the cast and the impact (damage lands then)
 )
 
 // All distances in world units (arena = 1000 × 1800).
@@ -25,7 +26,7 @@ object CardDefs {
         CardType.KNIGHT     to CardDef(elixirCost=3, hp=1200, damage=120, speed=60f,  range=120f, targets=TargetType.GROUND,    attackSpeedTicks=22),
         CardType.ARCHER     to CardDef(elixirCost=3, hp=340,  damage=60,  speed=60f,  range=500f, targets=TargetType.ALL,       attackSpeedTicks=24, spawnCount=2),
         CardType.GIANT      to CardDef(elixirCost=5, hp=3000, damage=140, speed=40f,  range=120f, targets=TargetType.BUILDINGS, attackSpeedTicks=30),
-        CardType.FIREBALL   to CardDef(elixirCost=4, damage=600, range=0f, isSpell=true, aoeRadius=350f),
+        CardType.FIREBALL   to CardDef(elixirCost=4, damage=600, range=0f, isSpell=true, aoeRadius=350f, flightTicks=24),   // flies 1.2 s from cast to impact,
         CardType.MINIONS    to CardDef(elixirCost=3, hp=240,  damage=55,  speed=80f,  range=200f, targets=TargetType.ALL,       attackSpeedTicks=20, spawnCount=3, isFlying=true),
         CardType.BARBARIANS to CardDef(elixirCost=5, hp=900,  damage=100, speed=60f,  range=120f, targets=TargetType.GROUND,    attackSpeedTicks=20, spawnCount=4),
         CardType.MUSKETEER  to CardDef(elixirCost=4, hp=580,  damage=180, speed=60f,  range=600f, targets=TargetType.ALL,       attackSpeedTicks=22),

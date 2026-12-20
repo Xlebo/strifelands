@@ -44,7 +44,7 @@ Tower positions:
 
 **Elixir:** starts 5, max 10, regenerates at 2.8/sec; **double rate (5.6/sec) in the final 60 seconds** (`GameLogic.elixirRate`, sent to clients as `elixirRate`). Each card costs elixir; the server rejects plays you can't afford (`NOT_ENOUGH_ELIXIR`) and the client shows a red flash + buzz. The bar sits above the card tray with a number badge.
 
-**Win:** Destroy enemy King Tower, or most towers after 3-minute timer.
+**Win:** Destroy enemy King Tower, or most towers after 3-minute timer. Equal towers at the timer, or both kings falling on the same tick, is a **draw** (`GAME_ENDED` reason `DRAW`, winner -1).
 
 **8 Cards (fixed deck, no selection in MVP):**
 
@@ -53,7 +53,7 @@ Tower positions:
 | Knight | 3 | 1200 | 120 | 60 | 1.2 | Ground | Tanky melee |
 | Archer | 3 | 340 | 60 | 60 | 5.0 | All | Ranged, spawns 2 |
 | Giant | 5 | 3000 | 140 | 40 | 1.2 | Buildings | Ignores troops |
-| Fireball | 4 | — | 600 | — | AoE r=3.5 | All | Instant spell |
+| Fireball | 4 | — | 600 | — | AoE r=3.5 | Enemy only | Spell, flies 1.2 s (`flightTicks`) then damages whatever is in the circle |
 | Minions | 3 | 240 | 55 | 80 | 2.0 | All | Flying, spawns 3 |
 | Barbarians | 5 | 900 | 100 | 60 | 1.2 | Ground | Spawns 4 |
 | Musketeer | 4 | 580 | 180 | 60 | 6.0 | All | Long range |
@@ -64,6 +64,8 @@ Tower positions:
 **Authoritative model:** server runs all simulation. Clients send actions only; render what server says.
 
 **Game loop:** 20 ticks/sec (50ms/tick) via Ktor coroutine in `GameRoom`.
+
+**Fairness rule:** unit and tower attacks of one tick are decided from the state at the start of the tick and applied together afterwards, so list order (= player seat) never gives a free hit. Spells never hurt the caster's own side. The bot tournament (`BotTournamentTest`) guards seat fairness.
 
 **Tick order:** advance elixir → decrement timer → move/attack units → tower auto-attack → remove dead → check win → broadcast `GAME_STATE_UPDATE`
 

@@ -64,11 +64,14 @@ class RandomBot(seed: Int) : Bot {
 }
 
 /** Spends elixir as soon as it can on a Giant with escorts, pushing down alternating lanes. */
-class RusherBot : Bot {
+class RusherBot(jitterSeed: Int? = null) : Bot {
     override val name = "rusher"
+    /** With a seed the bot sometimes hesitates, so mirror matches are not frame-identical. */
+    private val rnd = jitterSeed?.let { Random(it) }
     private var step = 0
     private val order = listOf(CardType.GIANT, CardType.MUSKETEER, CardType.KNIGHT, CardType.BARBARIANS, CardType.ARCHER)
     override fun decide(view: BotView): Play? {
+        if (rnd != null && rnd.nextFloat() < 0.25f) return null
         val card = order[step % order.size]
         if (!view.canAfford(card)) return null
         val lane = if ((step / order.size) % 2 == 0) 200f else 800f
