@@ -38,6 +38,8 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
     private val arena = ArenaRenderer()
     private val cardUI = CardHandUI(game.font)
     private val sim = Sim()
+    private val timer = com.yourgame.ui.MatchTimerUI(game.font)
+    private val timerSr = com.badlogic.gdx.graphics.glutils.ShapeRenderer()
     private var elapsed = 0f
     private var acc = 0f
     private var state = ClientGameState(phase = Phase.IN_GAME, playerIndex = System.getProperty("preview.viewer")?.toIntOrNull() ?: 0)
@@ -57,6 +59,7 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
 
     private fun doResize(w: Int, h: Int) {
         cardUI.resize(w.toFloat())
+        timer.resize(w.toFloat(), h.toFloat())
         arena.resize(w, h, cardUI.trayH)
     }
 
@@ -72,8 +75,10 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
         if (shot != null && elapsed >= shot.at - 0.05f) arena.scene.focus(shot.fx, shot.fy, shot.hw)
         arena.render(state, game.camera.combined, dt)
         cardUI.renderShapes(game.camera.combined, Gdx.graphics.width.toFloat(), state.lastUpdate?.myElixir ?: 0f, 2)
+        state.lastUpdate?.let { timer.drawShapes(game.camera.combined, timerSr, it) }
         game.batch.projectionMatrix = game.camera.combined
         game.batch.begin()
+        state.lastUpdate?.let { timer.drawText(game.batch, it) }
         cardUI.drawGlyphs(game.batch, Gdx.graphics.width.toFloat(), state.lastUpdate?.myElixir ?: 0f, 2)
         state.lastUpdate?.let { arena.drawElixirText(game.batch, game.font, it.myElixir, it.elixirRate) }
         game.batch.end()
@@ -185,8 +190,8 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
             BattleEvents.attacks.addAll(attacks)
             BattleEvents.spells.addAll(spells)
             return GameStateUpdate(
-                tick = tick, timeRemainingMs = remaining, myElixir = (tick / 20f * 1.4f) % 10.4f, opponentElixir = 5f,
-                elixirRate = if (remaining <= 60_000L) 2f else 1f,
+                tick = tick, timeRemainingMs = if (OVERTIME) 41_000L else if (remaining > 60_000L) 150_000L else remaining, overtime = OVERTIME, myElixir = (tick / 20f * 1.4f) % 10.4f, opponentElixir = 5f,
+                elixirRate = if (OVERTIME || remaining <= 60_000L) 2f else 0.25f,
                 units = units.filter { it.alive }.map {
                     val hp = (it.maxHp * (0.35f + 0.65f * (0.5f + 0.5f * kotlin.math.sin(tick / 30f + it.id)))).toInt()
                     UnitState(it.id, it.card, it.x, it.y, hp, it.maxHp, it.owner, it.flying)
@@ -201,3 +206,5 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
         }
     }
 }
+
+private val OVERTIME = System.getProperty("preview.overtime") != null

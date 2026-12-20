@@ -6,8 +6,10 @@ const val TICK_MS        = 50L
 const val GAME_DURATION_MS = 180_000L
 const val MAX_ELIXIR     = 10f
 const val ELIXIR_REGEN   = 2.8f / 20f   // per tick, at the normal rate
-const val DOUBLE_ELIXIR_REMAINING_MS = 60_000L   // final minute: elixir regenerates at ELIXIR_DOUBLE_RATE x
+const val DOUBLE_ELIXIR_REMAINING_MS = 60_000L   // final minute of regular time: elixir regenerates at ELIXIR_DOUBLE_RATE x
 const val ELIXIR_DOUBLE_RATE = 2f
+const val ELIXIR_SLOW_RATE = 0.25f                // first two minutes: a quarter of the base rate
+const val OVERTIME_MS = 60_000L                   // sudden death when the towers are level at the end of regular time
 
 /** Value of [GameState.winner] / timerWinner() for a draw (both kings fell together, or equal towers at the timer). */
 const val DRAW = 2
@@ -53,7 +55,9 @@ class PendingSpell(val owner: Int, val x: Float, val y: Float, val radius: Float
 
 class GameState {
     @Volatile var tick = 0
+    /** Time left in the current phase: regular time, or the overtime minute once [overtime] is set. */
     @Volatile var timeRemainingMs = GAME_DURATION_MS
+    @Volatile var overtime = false           // sudden death: the first tower to fall decides, otherwise a draw
     @Volatile var winner = -1               // -1 = ongoing, 0/1 = that player won, DRAW = nobody won
 
     val elixir = floatArrayOf(5f, 5f)       // [player0, player1]
@@ -83,7 +87,7 @@ class GameState {
         )
     }
 
-    fun isOver() = winner >= 0 || timeRemainingMs <= 0
+    fun isOver() = winner >= 0 || timeRemainingMs <= 0 || (overtime && timerWinner() != DRAW)
 
     fun towerStates(): List<TowerState> = towers.map { it.toState() }
     fun unitStates():  List<UnitState>  = units.map  { it.toState() }

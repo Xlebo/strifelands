@@ -12,9 +12,9 @@ object GameLogic {
     /** Attacks from further than this are drawn as projectiles (archers, musketeer, minions, towers). */
     private const val RANGED_THRESHOLD = 150f
 
-    /** Elixir regeneration multiplier: 1x, rising to 2x for the last minute of the match. */
+    /** Elixir regeneration multiplier: 0.25x for two minutes, 2x for the last minute and in overtime. */
     fun elixirRate(state: GameState): Float =
-        if (state.timeRemainingMs <= DOUBLE_ELIXIR_REMAINING_MS) ELIXIR_DOUBLE_RATE else 1f
+        if (state.overtime || state.timeRemainingMs <= DOUBLE_ELIXIR_REMAINING_MS) ELIXIR_DOUBLE_RATE else ELIXIR_SLOW_RATE
 
     // ── Main tick ─────────────────────────────────────────────────────────────
 
@@ -28,6 +28,11 @@ object GameLogic {
 
         // Countdown timer
         state.timeRemainingMs -= TICK_MS
+        // Level towers at the end of regular time: one more minute of sudden death.
+        if (!state.overtime && state.timeRemainingMs <= 0 && state.timerWinner() == DRAW) {
+            state.overtime = true
+            state.timeRemainingMs = OVERTIME_MS
+        }
 
         // Decrease all cooldowns first so units/towers that just finished
         // their cooldown this tick can act immediately

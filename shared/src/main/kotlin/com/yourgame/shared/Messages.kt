@@ -134,7 +134,8 @@ data class GameStateUpdate(
     val timeRemainingMs: Long,
     val myElixir: Float,
     val opponentElixir: Float,
-    val elixirRate: Float = 1f,        // regen multiplier (2 in the final minute)
+    val elixirRate: Float = 1f,        // regen multiplier (0.25 for the first 2 minutes, 2 in the last minute and in overtime)
+    val overtime: Boolean = false,     // sudden death: timeRemainingMs then counts down the overtime minute
     val units: List<UnitState>,
     val towers: List<TowerState>,
     val attacks: List<AttackEvent> = emptyList(),

@@ -17,6 +17,8 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
 
     private val arena = ArenaRenderer()
     private val cardUI = CardHandUI(game.font, GameWebSocketClient.currentDeck)
+    private val timer = com.yourgame.ui.MatchTimerUI(game.font)
+    private val timerSr = com.badlogic.gdx.graphics.glutils.ShapeRenderer()
     private val controller = CardPlacementController(cardUI, arena)
 
     override fun show() {
@@ -31,6 +33,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
 
     private fun doResize(w: Int, h: Int) {
         cardUI.resize(w.toFloat())
+        timer.resize(w.toFloat(), h.toFloat())
         arena.resize(w, h, cardUI.trayH)
     }
 
@@ -53,14 +56,12 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
         if (sel != null) arena.renderSelectionOverlay(gs.playerIndex, game.camera.combined, controller.selectedCard.let { it == com.yourgame.shared.CardType.FIREBALL || it == com.yourgame.shared.CardType.ZAP })
         cardUI.renderShapes(game.camera.combined, w, elixir, sel)
 
+        gs.lastUpdate?.let { timer.drawShapes(game.camera.combined, timerSr, it) }
         game.batch.projectionMatrix = game.camera.combined
         game.batch.begin()
         game.font.color = com.badlogic.gdx.graphics.Color.WHITE
         game.font.setUiScale(1.5f)
-        gs.lastUpdate?.let { u ->
-            val secs = (u.timeRemainingMs / 1000).toInt()
-            game.font.drawCentered(game.batch, "${secs / 60}:${"%02d".format(secs % 60)}", w / 2f, h - 6f - game.font.capHeight / 2f)
-        }
+        gs.lastUpdate?.let { timer.drawText(game.batch, it) }
         cardUI.drawGlyphs(game.batch, w, elixir, sel)
         gs.lastUpdate?.let { arena.drawElixirText(game.batch, game.font, it.myElixir, it.elixirRate) }
         val banner = when {
@@ -82,6 +83,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
     }
 
     override fun dispose() {
+        timerSr.dispose()
         arena.dispose()
         cardUI.dispose()
     }

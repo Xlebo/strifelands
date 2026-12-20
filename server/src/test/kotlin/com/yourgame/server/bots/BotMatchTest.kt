@@ -1,5 +1,6 @@
 package com.yourgame.server.bots
 
+import com.yourgame.server.DRAW
 import com.yourgame.shared.RejectionReason
 import kotlin.test.*
 
@@ -12,7 +13,7 @@ class BotMatchTest {
         for (a in names.indices) for (b in names.indices) for (seed in seeds) {
             val r = MatchSimulator.run(allBots(seed)[a], allBots(seed + 1000)[b])
             assertTrue(r.violations.isEmpty(), "${names[a]} vs ${names[b]} seed $seed: ${r.violations.take(5)}")
-            assertTrue(r.ticks <= 3_600 + 1, "${names[a]} vs ${names[b]} seed $seed ran $r.ticks ticks")
+            assertTrue(r.ticks <= 4_800 + 1, "${names[a]} vs ${names[b]} seed $seed ran ${r.ticks} ticks")
         }
     }
 
@@ -43,9 +44,10 @@ class BotMatchTest {
         }
     }
 
-    @Test fun `idle against idle is decided by the timer`() {
+    @Test fun `idle against idle plays regular time plus overtime and ends in a draw`() {
         val r = MatchSimulator.run(IdleBot(), IdleBot())
         assertFalse(r.byKing)
-        assertEquals(3_600, r.ticks)
+        assertEquals(3_600 + 1_200, r.ticks)      // 3 min + 1 min overtime at 20 ticks/s
+        assertEquals(DRAW, r.winner)
     }
 }

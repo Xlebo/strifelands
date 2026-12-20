@@ -136,10 +136,10 @@ class ArenaRenderer {
         font.setUiScale(badgeR / 9.5f)
         layout.setText(font, elixir.toInt().coerceIn(0, 10).toString())
         font.draw(batch, layout, bar.x - layout.width / 2f, cy + layout.height / 2f)
-        if (rate > 1f) {
+        if (rate != 1f) {
             font.setUiScale(badgeR / 12f)
-            font.color = Color(1f, 0.85f, 1f, 1f)
-            layout.setText(font, "x${rate.toInt()}")
+            font.color = if (rate > 1f) Color(1f, 0.85f, 1f, 1f) else Color(0.75f, 0.80f, 0.95f, 0.9f)
+            layout.setText(font, if (rate > 1f) "x${rate.toInt()}" else "x1/${(1f / rate).toInt()}")
             font.draw(batch, layout, bar.x + bar.width + 8f, cy + layout.height / 2f)
         }
         if (TimeUtils.millis() < bannerUntilMs) {

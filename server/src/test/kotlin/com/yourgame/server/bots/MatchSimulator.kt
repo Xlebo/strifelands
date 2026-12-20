@@ -18,7 +18,7 @@ data class MatchResult(
  * as GameRoom, with the bots asked every [reactionTicks] ticks (10 = every half second).
  */
 object MatchSimulator {
-    private const val MAX_TICKS = 5_000          // 3 min is 3600 ticks; anything beyond means the loop never ended
+    private const val MAX_TICKS = 5_000          // 3 min + 1 min overtime is 4800 ticks; anything beyond means the loop never ended
 
     fun run(bot0: Bot, bot1: Bot, reactionTicks: Int = 10, checkInvariants: Boolean = true): MatchResult {
         val state = GameState()

@@ -15,11 +15,12 @@ class GameLogicTest {
 
     // ── Elixir & timer ────────────────────────────────────────────────────────
 
-    @Test fun `elixir regenerates each tick`() {
+    @Test fun `elixir regenerates each tick at a quarter rate in the first two minutes`() {
         val state = GameState().also { it.elixir[0] = 5f; it.elixir[1] = 3f }
+        assertEquals(ELIXIR_SLOW_RATE, GameLogic.elixirRate(state))
         GameLogic.tick(state)
-        assertEquals(5f + ELIXIR_REGEN, state.elixir[0], 0.001f)
-        assertEquals(3f + ELIXIR_REGEN, state.elixir[1], 0.001f)
+        assertEquals(5f + ELIXIR_REGEN * ELIXIR_SLOW_RATE, state.elixir[0], 0.001f)
+        assertEquals(3f + ELIXIR_REGEN * ELIXIR_SLOW_RATE, state.elixir[1], 0.001f)
     }
 
     @Test fun `elixir regenerates at double rate in the final minute`() {
@@ -29,11 +30,51 @@ class GameLogicTest {
         assertEquals(5f + ELIXIR_REGEN * ELIXIR_DOUBLE_RATE, state.elixir[0], 0.001f)
     }
 
-    @Test fun `elixir regenerates at normal rate just before the final minute`() {
+    @Test fun `elixir is still slow just before the final minute`() {
         val state = GameState().also { it.elixir[0] = 5f; it.timeRemainingMs = DOUBLE_ELIXIR_REMAINING_MS + TICK_MS }
-        assertEquals(1f, GameLogic.elixirRate(state))
+        assertEquals(ELIXIR_SLOW_RATE, GameLogic.elixirRate(state))
         GameLogic.tick(state)
-        assertEquals(5f + ELIXIR_REGEN, state.elixir[0], 0.001f)
+        assertEquals(5f + ELIXIR_REGEN * ELIXIR_SLOW_RATE, state.elixir[0], 0.001f)
+    }
+
+    @Test fun `level towers at the end of regular time start a minute of overtime`() {
+        val state = GameState().also { it.timeRemainingMs = TICK_MS }
+        GameLogic.tick(state)
+        assertTrue(state.overtime)
+        assertEquals(OVERTIME_MS, state.timeRemainingMs)
+        assertFalse(state.isOver())
+        assertEquals(ELIXIR_DOUBLE_RATE, GameLogic.elixirRate(state))
+    }
+
+    @Test fun `unequal towers at the end of regular time end the match without overtime`() {
+        val state = GameState().also { it.timeRemainingMs = TICK_MS }
+        state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }.hp = 0
+        GameLogic.tick(state)
+        assertFalse(state.overtime)
+        assertTrue(state.isOver())
+        assertEquals(0, state.timerWinner())
+    }
+
+    @Test fun `the first tower to fall in overtime decides the match`() {
+        val state = GameState().also { it.overtime = true; it.timeRemainingMs = OVERTIME_MS }
+        assertFalse(state.isOver())
+        state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS }.hp = 0
+        assertTrue(state.isOver())
+        assertEquals(1, state.timerWinner())
+    }
+
+    @Test fun `overtime that ends with level towers is a draw`() {
+        val state = GameState().also { it.overtime = true; it.timeRemainingMs = TICK_MS }
+        GameLogic.tick(state)
+        assertTrue(state.isOver())
+        assertEquals(DRAW, state.timerWinner())
+    }
+
+    @Test fun `a tower falling on each side in the same tick keeps overtime going`() {
+        val state = GameState().also { it.overtime = true; it.timeRemainingMs = OVERTIME_MS }
+        state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS }.hp = 0
+        state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }.hp = 0
+        assertFalse(state.isOver())
     }
 
     @Test fun `elixir caps at MAX_ELIXIR`() {
