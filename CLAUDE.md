@@ -170,6 +170,10 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 ### Polish TODO (before any public release)
 - **Restyle the characters to be original.** The current models are fine for a working version, but several designs sit close to the source game's look (Mini PEKKA's horned helmet + glowing visor, the pink-haired archer, the orange-bearded giant, the winged blue minions, the tricorn musketeer). Give each troop its own silhouette, palette and names (also consider renaming the cards and the app). Models live in `tools/models/generate_models.py`; card art is re-exported from them, so re-run the card-art export afterwards.
 
+## Distributing to testers (Firebase App Distribution)
+
+`tools/distribute.sh ["release notes"]` builds the debug APK (against the Render server) and uploads it with the Firebase CLI; testers in the group get an e-mail / the App Tester app with the install link. One-time setup: `firebase login`, a Firebase project with an Android app `com.strifelands.game`, a tester group (default `testers`), then copy `tools/distribute.config.example` to `tools/distribute.config` (git-ignored) with the app id. `versionCode` comes from `-PversionCode` (the script passes the commit count).
+
 ## Deployment (optional, free)
 
 The server is a plain JVM app: the `Dockerfile` builds a fat JAR (`:server:shadowJar`) and runs it; it reads `PORT` (default 8080) and exposes `GET /health`. The previous Fly.io deployment was removed.

@@ -12,3 +12,5 @@ game/android/libs/
 # Claude Code local settings (machine-specific)
 .claude/
 
+
+tools/distribute.config
