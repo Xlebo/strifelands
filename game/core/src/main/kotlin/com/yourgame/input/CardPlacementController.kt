@@ -6,6 +6,7 @@ import com.yourgame.audio.SoundManager
 import com.yourgame.network.GameWebSocketClient
 import com.yourgame.network.Phase
 import com.yourgame.render.ArenaRenderer
+import com.yourgame.shared.Arena
 import com.yourgame.shared.CardType
 import com.yourgame.shared.PlayCard
 import com.yourgame.ui.CardHandUI
@@ -45,7 +46,7 @@ class CardPlacementController(
         if (elixir < ui.costOf(card)) { UiFeedback.elixirDenied(); return true }  // pre-check; stay selected
 
         val world = arena.pickWorld(screenX.toFloat(), screenY.toFloat())
-        if (world == null || world.x !in 0f..1000f || world.y !in 0f..1800f) {
+        if (world == null || !Arena.inBounds(world.x, world.y)) {
             selectedCardIndex = null
             return false
         }
@@ -53,8 +54,8 @@ class CardPlacementController(
         val wy = world.y
 
         val pi = state.playerIndex
-        val inOwnHalf = if (pi == 0) wy in 100f..850f else wy in 950f..1700f
-        if (card != CardType.FIREBALL && card != CardType.ZAP && !inOwnHalf) return true   // spells may target either half  // wrong half, stay selected so the player can try again
+        val allowed = if (card == CardType.FIREBALL || card == CardType.ZAP) Arena.isSpellTarget(wx, wy) else Arena.isTroopPlacement(pi, wx, wy)
+        if (!allowed) return true   // spells may target either half  // wrong half, stay selected so the player can try again
 
         GameWebSocketClient.enqueue(PlayCard(card, wx, wy))
         SoundManager.sfx("place")

@@ -70,9 +70,9 @@ class CardValidatorTest {
     }
 
     @Test fun `fireball outside the arena rejected`() {
-        val rejected = assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, -5f, 900f))
+        val rejected = assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, -105f, 900f))
         assertEquals(RejectionReason.INVALID_PLACEMENT, rejected.reason)
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, 500f, 1801f))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.FIREBALL, 500f, 1901f))
     }
 
     @Test fun `fireball still needs elixir`() {
@@ -81,13 +81,13 @@ class CardValidatorTest {
     }
 
     @Test fun `x too small rejected`() {
-        val result = CardValidator.validate(state(), 0, CardType.KNIGHT, 10f, 400f)
+        val result = CardValidator.validate(state(), 0, CardType.KNIGHT, -60f, 400f)
         val rejected = assertIs<CardValidator.Result.Rejected>(result)
         assertEquals(RejectionReason.INVALID_PLACEMENT, rejected.reason)
     }
 
     @Test fun `x too large rejected`() {
-        val result = CardValidator.validate(state(), 0, CardType.KNIGHT, 990f, 400f)
+        val result = CardValidator.validate(state(), 0, CardType.KNIGHT, 1060f, 400f)
         val rejected = assertIs<CardValidator.Result.Rejected>(result)
         assertEquals(RejectionReason.INVALID_PLACEMENT, rejected.reason)
     }
@@ -98,11 +98,16 @@ class CardValidatorTest {
         assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 900f))
     }
 
-    @Test fun `placement too close to own base rejected`() {
-        // P0: y < 100 is too close to own king tower
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, 50f))
-        // P1: y > 1700 is too close to own king tower
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1750f))
+    @Test fun `troops can be placed behind the own king tower but not past the back edge`() {
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, 0f))
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1800f))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.KNIGHT, 500f, -60f))
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 500f, 1860f))
+    }
+
+    @Test fun `the wider field allows the outer tiles but not the margin`() {
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, -40f, 400f))
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, 1040f, 400f))
     }
 
     @Test fun `all 8 card types pass placement check in own half`() {

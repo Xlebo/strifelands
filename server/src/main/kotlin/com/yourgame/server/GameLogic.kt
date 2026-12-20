@@ -12,6 +12,9 @@ object GameLogic {
     /** Attacks from further than this are drawn as projectiles (archers, musketeer, minions, towers). */
     private const val RANGED_THRESHOLD = 150f
 
+    /** How far a unit can see enemy troops (6 tiles). Anything further away is ignored until it comes closer. */
+    const val SIGHT_RANGE = 600f
+
     /** Elixir regeneration multiplier: 1x for the first two minutes, 2x for the last minute and in overtime. */
     fun elixirRate(state: GameState): Float =
         if (state.overtime || state.timeRemainingMs <= DOUBLE_ELIXIR_REMAINING_MS) ELIXIR_DOUBLE_RATE else 1f
@@ -51,8 +54,10 @@ object GameLogic {
             val tx = tx(target); val ty = ty(target)
             val dist = dist(unit.x, unit.y, tx, ty)
             val def  = CardDefs[unit.card]
+            // Melee cannot hit across the river even when the other bank is within reach; ranged attacks can.
+            val inReach = dist <= def.range && (unit.isFlying || def.range > RANGED_THRESHOLD || Pathing.canMeleeReach(unit.y, ty))
 
-            if (dist <= def.range) {
+            if (inReach) {
                 if (unit.attackCooldown == 0) {
                     hits += Hit(target, def.damage)
                     unit.attackCooldown = def.attackSpeedTicks
@@ -64,10 +69,17 @@ object GameLogic {
                 }
                 // In range but on cooldown — stand still
             } else {
-                moves += stepToward(unit, tx, ty, def.speed / 20f)
+                if (unit.isFlying) moves += stepToward(unit, tx, ty, def.speed / 20f)
+                else {
+                    val wp = Pathing.waypoint(unit.x, unit.y, tx, ty)
+                    moves += stepToward(unit, wp.x, wp.y, def.speed / 20f)
+                }
             }
         }
-        for (m in moves) { m.unit.x = m.x; m.unit.y = m.y }
+        for (m in moves) {
+            val p = if (m.unit.isFlying) Pathing.clampFlying(m.x, m.y) else Pathing.clampGround(m.x, m.y)
+            m.unit.x = p.x; m.unit.y = p.y
+        }
 
         // Tower auto-attack — targets nearest enemy unit in range
         for ((towerIndex, tower) in state.towers.withIndex()) {
@@ -125,11 +137,13 @@ object GameLogic {
         }
 
         for ((dx, dy) in spawnOffsets(def.spawnCount)) {
+            // Ground troops spawned next to the river must not start inside it.
+            val p = if (def.isFlying) Pathing.clampFlying(x + dx, y + dy) else Pathing.clampGround(x + dx, y + dy)
             state.units += UnitData(
                 id       = state.nextUnitId(),
                 card     = card,
-                x        = x + dx,
-                y        = y + dy,
+                x        = p.x,
+                y        = p.y,
                 maxHp    = def.hp,
                 hp       = def.hp,
                 owner    = playerIndex,
@@ -152,11 +166,13 @@ object GameLogic {
             TargetType.ALL       -> state.units.filter { it.owner == opp && it.alive }
         }
 
-        val nearestUnit = candidateUnits.minByOrNull { distSq(unit.x, unit.y, it.x, it.y) }
+        // Line of sight: only enemies within SIGHT_RANGE are noticed; further away the unit simply marches on the towers.
+        val seen = candidateUnits.filter { distSq(unit.x, unit.y, it.x, it.y) <= SIGHT_RANGE * SIGHT_RANGE }
+        val nearestUnit = seen.minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying) }
         if (nearestUnit != null) return nearestUnit
 
         return state.towers.filter { it.owner == opp && it.alive }
-            .minByOrNull { distSq(unit.x, unit.y, it.x, it.y) }
+            .minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying) }
     }
 
     private fun findNearestEnemyUnit(tower: TowerData, state: GameState): UnitData? =

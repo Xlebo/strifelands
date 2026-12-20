@@ -82,6 +82,7 @@ class RusherBot(jitterSeed: Int? = null) : Bot {
     private val rnd = jitterSeed?.let { Random(it) }
     private var step = 0
     private val order = listOf(CardType.GIANT, CardType.MUSKETEER, CardType.KNIGHT, CardType.BARBARIANS, CardType.GOBLINS, CardType.MINI_PEKKA, CardType.MINIONS)
+    private val LANES = floatArrayOf(200f, 500f, 800f, 500f)
     private val tanks = setOf(CardType.GIANT, CardType.KNIGHT, CardType.BARBARIANS, CardType.MINI_PEKKA)
 
     override fun decide(view: BotView): Play? {
@@ -94,7 +95,7 @@ class RusherBot(jitterSeed: Int? = null) : Bot {
         }
         val card = order[step % order.size]
         if (!view.canAfford(card)) return null
-        val lane = if ((step / order.size) % 2 == 0) 200f else 800f
+        val lane = LANES[(step / order.size) % LANES.size]
         step++
         return Play(card, lane, view.myY(if (card in tanks) 600f else 400f))
     }

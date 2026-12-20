@@ -22,6 +22,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.yourgame.audio.SoundManager
 import com.yourgame.shared.AttackEvent
+import com.yourgame.shared.Arena
 import com.yourgame.shared.CardType
 import com.yourgame.shared.GameStateUpdate
 import com.yourgame.shared.SpellEvent
@@ -130,7 +131,7 @@ class BattleScene {
         // Fit the arena's bounding box (with some height for towers) into the viewport.
         var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
         var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
-        for (x in floatArrayOf(-24f, 1024f)) for (y in floatArrayOf(0f, 155f)) for (z in floatArrayOf(-1824f, 24f)) {
+        for (x in floatArrayOf(Arena.MIN_X - 24f, Arena.MAX_X + 24f)) for (y in floatArrayOf(0f, 155f)) for (z in floatArrayOf(-Arena.MAX_Y - 24f, -Arena.MIN_Y + 24f)) {
             val rx = x * right.x + y * right.y + z * right.z
             val ry = x * up.x + y * up.y + z * up.z
             minX = min(minX, rx); maxX = max(maxX, rx)
@@ -589,25 +590,31 @@ class BattleScene {
 
         val grassA = Color(0.34f, 0.66f, 0.28f, 1f)
         val grassB = Color(0.30f, 0.61f, 0.25f, 1f)
-        for (i in 0 until 10) for (j in 0 until 18) {
-            quad(i * 100f, j * 100f, i * 100f + 100f, j * 100f + 100f, 0f, if ((i + j) % 2 == 0) grassA else grassB)
+        val cols = ((Arena.MAX_X - Arena.MIN_X) / Arena.TILE).toInt()
+        val rows = ((Arena.MAX_Y - Arena.MIN_Y) / Arena.TILE).toInt()
+        for (i in 0 until cols) for (j in 0 until rows) {
+            val x0 = Arena.MIN_X + i * Arena.TILE; val y0 = Arena.MIN_Y + j * Arena.TILE
+            quad(x0, y0, x0 + Arena.TILE, y0 + Arena.TILE, 0f, if ((i + j) % 2 == 0) grassA else grassB)
         }
-        // River + sand banks
-        quad(0f, 852f, 1000f, 948f, 0.5f, Color(0.86f, 0.78f, 0.56f, 1f))
-        quad(0f, 866f, 1000f, 934f, 1.0f, Color(0.24f, 0.50f, 0.86f, 1f))
-        quad(0f, 896f, 1000f, 904f, 1.4f, Color(0.45f, 0.70f, 0.95f, 1f))
-        // Bridges (decorative: server pathing is still a straight line)
-        for (bx in floatArrayOf(200f, 800f)) {
-            box(bx, 900f, 0f, 96f, 110f, 7f, Color(0.60f, 0.42f, 0.26f, 1f))
-            for (k in -2..2) box(bx, 900f + k * 22f, 7f, 92f, 2f, 1f, Color(0.45f, 0.31f, 0.19f, 1f))
-            for (sx in intArrayOf(-1, 1)) box(bx + sx * 45f, 900f, 7f, 7f, 112f, 12f, Color(0.5f, 0.5f, 0.55f, 1f))
+        // River + sand banks (impassable for ground troops except on the bridges)
+        val rx0 = Arena.MIN_X; val rx1 = Arena.MAX_X
+        quad(rx0, Arena.RIVER_Y0 + 2f, rx1, Arena.RIVER_Y1 - 2f, 0.5f, Color(0.86f, 0.78f, 0.56f, 1f))
+        quad(rx0, Arena.RIVER_Y0 + 16f, rx1, Arena.RIVER_Y1 - 16f, 1.0f, Color(0.24f, 0.50f, 0.86f, 1f))
+        quad(rx0, Arena.RIVER_MID - 4f, rx1, Arena.RIVER_MID + 4f, 1.4f, Color(0.45f, 0.70f, 0.95f, 1f))
+        // Bridges: three lanes, the middle one runs straight at the king towers
+        for (bx in Arena.BRIDGES) {
+            box(bx, Arena.RIVER_MID, 0f, Arena.BRIDGE_HALF * 2 - 4f, 110f, 7f, Color(0.60f, 0.42f, 0.26f, 1f))
+            for (k in -2..2) box(bx, Arena.RIVER_MID + k * 22f, 7f, Arena.BRIDGE_HALF * 2 - 8f, 2f, 1f, Color(0.45f, 0.31f, 0.19f, 1f))
+            for (sx in intArrayOf(-1, 1)) box(bx + sx * (Arena.BRIDGE_HALF - 5f), Arena.RIVER_MID, 7f, 7f, 112f, 12f, Color(0.5f, 0.5f, 0.55f, 1f))
         }
         // Arena rim
         val rim = Color(0.46f, 0.47f, 0.52f, 1f)
-        box(-10f, 900f, 0f, 20f, 1840f, 12f, rim)
-        box(1010f, 900f, 0f, 20f, 1840f, 12f, rim)
-        box(500f, -10f, 0f, 1040f, 20f, 12f, rim)
-        box(500f, 1810f, 0f, 1040f, 20f, 12f, rim)
+        val cx = (Arena.MIN_X + Arena.MAX_X) / 2; val cy = (Arena.MIN_Y + Arena.MAX_Y) / 2
+        val w = Arena.MAX_X - Arena.MIN_X; val h = Arena.MAX_Y - Arena.MIN_Y
+        box(Arena.MIN_X - 10f, cy, 0f, 20f, h + 40f, 12f, rim)
+        box(Arena.MAX_X + 10f, cy, 0f, 20f, h + 40f, 12f, rim)
+        box(cx, Arena.MIN_Y - 10f, 0f, w + 40f, 20f, 12f, rim)
+        box(cx, Arena.MAX_Y + 10f, 0f, w + 40f, 20f, 12f, rim)
         return mb.end()
     }
 

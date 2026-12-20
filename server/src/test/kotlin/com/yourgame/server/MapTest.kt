@@ -1,0 +1,144 @@
+package com.yourgame.server
+
+import com.yourgame.shared.Arena
+import com.yourgame.shared.CardType
+import kotlin.math.abs
+import kotlin.test.*
+
+/** River, three bridges, line of sight and the wider field. */
+class MapTest {
+
+    private fun quiet(): GameState = GameState().also { s -> s.towers.forEach { it.attackCooldown = 1_000_000 } }
+
+    private fun knight(s: GameState, owner: Int, x: Float, y: Float, card: CardType = CardType.KNIGHT): UnitData {
+        val def = CardDefs[card]
+        return UnitData(s.nextUnitId(), card, x, y, def.hp, def.hp, owner, def.isFlying).also { s.units += it }
+    }
+
+    private fun inRiverOffBridge(u: UnitData) = Arena.side(u.y) == Arena.ON_RIVER && !Arena.onBridge(u.x, 1f)
+
+    @Test fun `ground troops cross the river only on a bridge`() {
+        val s = quiet()
+        // Between two bridges, heading for the other side.
+        val u = knight(s, 0, 350f, 700f)
+        var crossed = false
+        repeat(900) {
+            GameLogic.tick(s)
+            assertFalse(inRiverOffBridge(u), "tick ${s.tick}: knight in the river at (${u.x}, ${u.y})")
+            if (u.y > Arena.RIVER_Y1) crossed = true
+        }
+        assertTrue(crossed, "the knight should get over the river using a bridge")
+    }
+
+    @Test fun `a troop in the middle takes the middle bridge`() {
+        val s = quiet()
+        val u = knight(s, 0, 500f, 300f)
+        var xAtRiver = Float.NaN
+        repeat(900) {
+            GameLogic.tick(s)
+            if (Arena.side(u.y) == Arena.ON_RIVER && xAtRiver.isNaN()) xAtRiver = u.x
+        }
+        assertFalse(xAtRiver.isNaN(), "should have reached the river")
+        assertTrue(abs(xAtRiver - 500f) <= Arena.BRIDGE_HALF, "entered the river band at x=$xAtRiver, not on the middle bridge")
+    }
+
+    @Test fun `a troop on the left takes the left bridge`() {
+        val s = quiet()
+        val u = knight(s, 0, 150f, 300f)
+        var xAtRiver = Float.NaN
+        repeat(900) {
+            GameLogic.tick(s)
+            if (Arena.side(u.y) == Arena.ON_RIVER && xAtRiver.isNaN()) xAtRiver = u.x
+        }
+        assertTrue(abs(xAtRiver - 200f) <= Arena.BRIDGE_HALF, "entered the river band at x=$xAtRiver")
+    }
+
+    @Test fun `player 1 troops cross the river too`() {
+        val s = quiet()
+        val u = knight(s, 1, 650f, 1300f)
+        var crossed = false
+        repeat(900) {
+            GameLogic.tick(s)
+            assertFalse(inRiverOffBridge(u))
+            if (u.y < Arena.RIVER_Y0) crossed = true
+        }
+        assertTrue(crossed)
+    }
+
+    @Test fun `flying troops fly straight over the river`() {
+        val s = quiet()
+        val u = knight(s, 0, 350f, 700f, CardType.MINIONS)
+        var offBridgeOverRiver = false
+        repeat(600) {
+            GameLogic.tick(s)
+            if (inRiverOffBridge(u)) offBridgeOverRiver = true
+        }
+        assertTrue(offBridgeOverRiver, "minions are not tied to the bridges")
+        assertTrue(u.y > Arena.RIVER_Y1)
+    }
+
+    @Test fun `melee cannot hit across the river but ranged can`() {
+        val s = quiet()
+        val a = knight(s, 0, 350f, 845f)                 // off-bridge, 110 from the enemy on the other bank
+        val b = knight(s, 1, 350f, 955f)
+        GameLogic.tick(s)
+        assertEquals(CardDefs[CardType.KNIGHT].hp, a.hp)
+        assertEquals(CardDefs[CardType.KNIGHT].hp, b.hp)
+
+        val s2 = quiet()
+        val archer = knight(s2, 0, 350f, 800f, CardType.ARCHER)
+        val target = knight(s2, 1, 350f, 1100f)
+        GameLogic.tick(s2)
+        assertTrue(target.hp < CardDefs[CardType.KNIGHT].hp, "archers shoot over the river")
+    }
+
+    @Test fun `troops only notice enemies within sight`() {
+        // Enemy just inside sight: the knight walks sideways towards it.
+        val near = quiet()
+        val k1 = knight(near, 0, 200f, 300f)
+        knight(near, 1, 200f + GameLogic.SIGHT_RANGE - 5f, 300f)
+        GameLogic.tick(near)
+        assertTrue(k1.x > 200f && k1.y == 300f, "should head for the enemy (x=${k1.x}, y=${k1.y})")
+
+        // Enemy just out of sight: the knight ignores it and marches up the lane.
+        val far = quiet()
+        val k2 = knight(far, 0, 200f, 300f)
+        knight(far, 1, 200f + GameLogic.SIGHT_RANGE + 50f, 300f)
+        GameLogic.tick(far)
+        assertTrue(k2.y > 300f, "should march towards the enemy towers (y=${k2.y})")
+        assertEquals(200f, k2.x, 0.01f)
+    }
+
+    @Test fun `troops placed next to the river do not start inside it`() {
+        val s = quiet()
+        s.elixir[0] = MAX_ELIXIR
+        repeat(10) { GameLogic.applyCardPlay(s, 0, CardType.BARBARIANS, 350f, Arena.RIVER_Y0) }
+        assertTrue(s.units.none { inRiverOffBridge(it) })
+    }
+
+    @Test fun `giant walks over a bridge to the towers`() {
+        val s = quiet()
+        val g = knight(s, 0, 500f, 500f, CardType.GIANT)
+        var hitTower = false
+        repeat(1800) {
+            GameLogic.tick(s)
+            assertFalse(inRiverOffBridge(g))
+            if (s.towers.any { it.owner == 1 && it.hp < it.maxHp }) hitTower = true
+        }
+        assertTrue(g.y > Arena.RIVER_Y1, "the giant should have crossed")
+        assertTrue(hitTower || g.y > 1300f)
+    }
+
+    @Test fun `field geometry`() {
+        assertEquals(1200f, Arena.MAX_X - Arena.MIN_X)
+        assertEquals(2000f, Arena.MAX_Y - Arena.MIN_Y)
+        assertEquals(3, Arena.BRIDGES.size)
+        assertTrue(500f in Arena.BRIDGES.toList(), "a bridge in the middle")
+        // the king towers stand 1 tile+ from the back edge, so there is room behind them
+        val kings = GameState().towers.filter { it.type == com.yourgame.shared.TowerType.KING }
+        for (k in kings) assertTrue(minOf(k.y - Arena.MIN_Y, Arena.MAX_Y - k.y) >= Arena.TILE, "room behind the king at y=${k.y}")
+        assertTrue(Arena.isTroopPlacement(0, 500f, 0f))
+        assertFalse(Arena.isTroopPlacement(0, 500f, Arena.RIVER_MID))
+        assertFalse(Arena.isTroopPlacement(1, 500f, 400f))
+    }
+}

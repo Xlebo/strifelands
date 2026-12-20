@@ -34,13 +34,13 @@ Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches (PvP or a
 
 ## Game Design
 
-**Arena:** 1000 × 1800 world units. Y=0 = Player 1 side, Y=1800 = Player 2 side.
+**Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x −100…1100 (12 tiles), y −100…1900 (20 tiles, one extra tile behind each king). Low y is player 0's side, high y is player 1's. A river (y 850–950) splits it; ground units cross only on one of three bridges at x=200 / 500 / 800 (the middle one leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
 
 Tower positions:
 - P1: Princess(200,200), King(500,100), Princess(800,200)
 - P2: Princess(200,1600), King(500,1700), Princess(800,1600)
 
-**Placement:** troops go in your own half only (x 50–950; y 100–850 for P0, 950–1700 for P1). Spells (Fireball) can be cast anywhere in the arena, including the opponent's half.
+**Placement:** troops go on your own bank only, anywhere from the river to the back edge including behind the king tower (x −50…1050; y −50…850 for P0, 950…1850 for P1); the client highlights the allowed tiles (bright grid) and tints everything else red. Spells (Fireball, Zap) can be cast anywhere, including the opponent's half.
 
 **Elixir:** starts 5, max 10, **0.7/sec (`ELIXIR_REGEN`) for the first 2 minutes, double that (1.4/sec) in the 3rd minute and in overtime**; `elixirRate` sent to clients is the multiplier on 0.7 (1 or 2) (`GameLogic.elixirRate`, sent to clients as `elixirRate`). Each card costs elixir; the server rejects plays you can't afford (`NOT_ENOUGH_ELIXIR`) and the client shows a red flash + buzz. The bar sits above the card tray with a number badge.
 
@@ -70,6 +70,8 @@ Tower positions:
 **Game loop:** 20 ticks/sec (50ms/tick) via Ktor coroutine in `GameRoom`.
 
 **Fairness rule:** unit and tower attacks of one tick are decided from the state at the start of the tick and applied together afterwards, so list order (= player seat) never gives a free hit. Spells never hurt the caster's own side. The bot tournament (`BotTournamentTest`) guards seat fairness.
+
+**Movement & targeting:** ground units path around the river (`Pathing`: walk to the bridge with the shortest trip, cross, continue; `Pathing.clampGround` keeps them out of the river); melee units cannot hit across the river, ranged ones can. Units only notice enemy troops within `GameLogic.SIGHT_RANGE` (600 = 6 tiles); otherwise they march on the nearest enemy tower (by walking distance). Giants ignore troops.
 
 **Tick order:** advance elixir → decrement timer → move/attack units → tower auto-attack → remove dead → check win → broadcast `GAME_STATE_UPDATE`
 
@@ -124,7 +126,6 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 - Menu screenshot without a server: `./gradlew :game:desktop:run "-Pmenushot=<png>" -Pmenutab=DECK -Pmenumode=BOT` (it also writes your saved choices, delete `~/.prefs/strifelands` afterwards).
 - Audio: music, stingers and SFX are synthesised by `python tools/audio/generate_audio.py` into `game/android/src/main/assets/audio/` (original compositions; edit the note tables in the script). `audio/SoundManager.kt` plays them (volumes at the top of the file; failures never crash the game).
 - Assets in `game/android/src/main/assets` are read with `Gdx.files.internal`; the desktop `run` task uses that folder as its working dir. Models stay on the classpath.
-- Known gap: the arena has bridges at x=200/800 but server pathing is a straight line, so troops can cross the river anywhere.
 
 **Key classes to build:**
 - `GameWebSocketClient` — singleton, manages connection + reconnect

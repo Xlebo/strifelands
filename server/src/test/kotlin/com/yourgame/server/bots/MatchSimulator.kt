@@ -1,6 +1,7 @@
 package com.yourgame.server.bots
 
 import com.yourgame.server.*
+import com.yourgame.shared.Arena
 import com.yourgame.shared.RejectionReason
 
 data class MatchResult(
@@ -66,7 +67,8 @@ object MatchSimulator {
             if (u.hp <= 0) v += "t$t: dead unit ${u.id} (${u.card}) left in the list"
             if (u.hp > u.maxHp) v += "t$t: unit ${u.id} hp ${u.hp} > max ${u.maxHp}"
             if (u.x.isNaN() || u.y.isNaN()) v += "t$t: unit ${u.id} has NaN position"
-            else if (u.x !in -1f..1001f || u.y !in -1f..1801f) v += "t$t: unit ${u.id} (${u.card}) left the arena at (${u.x}, ${u.y})"
+            else if (!Arena.inBounds(u.x, u.y)) v += "t$t: unit ${u.id} (${u.card}) left the arena at (${u.x}, ${u.y})"
+            else if (!u.isFlying && Arena.side(u.y) == Arena.ON_RIVER && !Arena.onBridge(u.x, 1f)) v += "t$t: ground unit ${u.id} (${u.card}) is in the river at (${u.x}, ${u.y})"
         }
         for (tw in s.towers) if (tw.hp < 0 || tw.hp > tw.maxHp) v += "t$t: tower ${tw.type}/${tw.owner} hp ${tw.hp} out of 0..${tw.maxHp}"
         return v

@@ -74,6 +74,7 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         val shot = shots.getOrNull(shotIdx)
         if (shot != null && elapsed >= shot.at - 0.05f) arena.scene.focus(shot.fx, shot.fy, shot.hw)
         arena.render(state, game.camera.combined, dt)
+        if (System.getProperty("preview.overlay") != null) arena.renderSelectionOverlay(state.playerIndex, game.camera.combined)
         cardUI.renderShapes(game.camera.combined, Gdx.graphics.width.toFloat(), state.lastUpdate?.myElixir ?: 0f, 2)
         state.lastUpdate?.let { timer.drawShapes(game.camera.combined, timerSr, it) }
         game.batch.projectionMatrix = game.camera.combined

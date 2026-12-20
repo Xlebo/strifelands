@@ -12,6 +12,7 @@ import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.utils.TimeUtils
 import com.yourgame.audio.SoundManager
+import com.yourgame.shared.Arena
 import com.yourgame.ui.UiFeedback
 import kotlin.math.max
 import kotlin.math.sin
@@ -37,8 +38,8 @@ class ArenaRenderer {
     private var arenaLeft = 0f
 
     fun resize(screenW: Int, screenH: Int, trayH: Float) {
-        scale = (screenH - trayH) / 1800f
-        arenaLeft = (screenW - 1000f * scale) / 2f
+        scale = (screenH - trayH) / (Arena.MAX_Y - Arena.MIN_Y)
+        arenaLeft = (screenW - (Arena.MAX_X - Arena.MIN_X) * scale) / 2f
         // Elixir bar sits just above the card tray, with a numbered badge on its left end.
         val barH = max(14f, screenH * 0.021f)
         bar.set(screenW * 0.19f, trayH + 8f, screenW * 0.64f, barH)
@@ -54,24 +55,53 @@ class ArenaRenderer {
         return if (scene.pickWorld(screenX, screenY, out)) out else null
     }
 
-    /** Highlights the half of the arena where the local player may drop troops. */
+    private val tmpA = Vector3(); private val tmpB = Vector3(); private val tmpC = Vector3(); private val tmpD = Vector3()
+
+    private fun fillGround(x0: Float, y0: Float, x1: Float, y1: Float, color: Color) {
+        val a = scene.project(x0, y0, 1.5f, tmpA); val b = scene.project(x1, y0, 1.5f, tmpB)
+        val c = scene.project(x1, y1, 1.5f, tmpC); val d = scene.project(x0, y1, 1.5f, tmpD)
+        sr.color = color
+        sr.triangle(a.x, a.y, b.x, b.y, c.x, c.y)
+        sr.triangle(a.x, a.y, c.x, c.y, d.x, d.y)
+    }
+
+    private fun groundLine(x0: Float, y0: Float, x1: Float, y1: Float, width: Float, color: Color) {
+        val a = scene.project(x0, y0, 1.6f, tmpA); val b = scene.project(x1, y1, 1.6f, tmpB)
+        sr.color = color
+        sr.rectLine(a.x, a.y, b.x, b.y, width)
+    }
+
+    /**
+     * Shows where a card may go. Troops: bright tiles on the player's own bank (including behind the king tower),
+     * red everywhere else (enemy bank, river, edge margin). Spells may go anywhere, so the whole field is tinted.
+     */
     fun renderSelectionOverlay(playerIndex: Int, proj: Matrix4, spell: Boolean = false) {
-        val (yMin, yMax) = when {
-            spell            -> 0f to 1800f           // spells can target the whole arena
-            playerIndex == 0 -> 100f to 850f
-            else             -> 950f to 1700f
-        }
-        val a = scene.project(50f, yMin, 1.5f, Vector3())
-        val b = scene.project(950f, yMin, 1.5f, Vector3())
-        val c = scene.project(950f, yMax, 1.5f, Vector3())
-        val d = scene.project(50f, yMax, 1.5f, Vector3())
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         sr.projectionMatrix = proj
         sr.begin(ShapeRenderer.ShapeType.Filled)
-        sr.color = if (spell) Color(1f, 0.45f, 0.2f, 0.14f) else Color(1f, 1f, 0.3f, 0.16f)
-        sr.triangle(a.x, a.y, b.x, b.y, c.x, c.y)
-        sr.triangle(a.x, a.y, c.x, c.y, d.x, d.y)
+        if (spell) {
+            fillGround(Arena.MIN_X, Arena.MIN_Y, Arena.MAX_X, Arena.MAX_Y, Color(1f, 0.45f, 0.2f, 0.20f))
+        } else {
+            val ys = Arena.placementYRange(playerIndex)
+            val x0 = Arena.PLACE_MIN_X; val x1 = Arena.PLACE_MAX_X
+            val red = Color(0.95f, 0.08f, 0.08f, 0.30f)                                                              // no-go: around the allowed area
+            fillGround(Arena.MIN_X, Arena.MIN_Y, Arena.MAX_X, ys.start, red)
+            fillGround(Arena.MIN_X, ys.endInclusive, Arena.MAX_X, Arena.MAX_Y, red)
+            fillGround(Arena.MIN_X, ys.start, x0, ys.endInclusive, red)
+            fillGround(x1, ys.start, Arena.MAX_X, ys.endInclusive, red)
+            fillGround(x0, ys.start, x1, ys.endInclusive, Color(0.80f, 1f, 0.45f, 0.22f))                           // allowed
+            // tile grid inside the allowed area
+            val line = Color(1f, 1f, 1f, 0.38f)
+            var gx = Arena.MIN_X + Arena.TILE
+            while (gx < Arena.MAX_X) { if (gx in x0..x1) groundLine(gx, ys.start, gx, ys.endInclusive, 1.2f, line); gx += Arena.TILE }
+            var gy = Arena.MIN_Y + Arena.TILE
+            while (gy < Arena.MAX_Y) { if (gy in ys.start..ys.endInclusive) groundLine(x0, gy, x1, gy, 1.2f, line); gy += Arena.TILE }
+            // border of the allowed area
+            val border = Color(1f, 1f, 0.45f, 0.95f)
+            groundLine(x0, ys.start, x1, ys.start, 2.5f, border); groundLine(x0, ys.endInclusive, x1, ys.endInclusive, 2.5f, border)
+            groundLine(x0, ys.start, x0, ys.endInclusive, 2.5f, border); groundLine(x1, ys.start, x1, ys.endInclusive, 2.5f, border)
+        }
         sr.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
     }
