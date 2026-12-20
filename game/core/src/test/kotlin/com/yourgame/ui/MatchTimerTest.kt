@@ -6,7 +6,8 @@ import kotlin.test.assertEquals
 
 class MatchTimerTest {
     private fun update(rate: Float, overtime: Boolean = false) =
-        GameStateUpdate(1, 1000, 5f, 5f, rate, emptyList(), emptyList(), overtime = overtime)
+        GameStateUpdate(tick = 1, timeRemainingMs = 1000, myElixir = 5f, opponentElixir = 5f, elixirRate = rate,
+            units = emptyList(), towers = emptyList(), overtime = overtime)
 
     @Test fun `clock text rounds up so it never shows 0-00 with time left`() {
         assertEquals("3:00", clockText(180_000))
