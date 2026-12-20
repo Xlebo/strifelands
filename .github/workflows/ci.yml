@@ -30,6 +30,17 @@ jobs:
         run: ./gradlew test --no-daemon
       - name: Desktop client compiles
         run: ./gradlew :game:desktop:compileKotlin --no-daemon
+      - name: Show failed tests as annotations
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, re, html
+          for f in glob.glob('**/build/test-results/test/*.xml', recursive=True):
+              s = open(f, encoding='utf-8', errors='replace').read()
+              for m in re.finditer(r'<testcase name="([^"]+)" classname="([^"]+)"[^>]*>\s*<failure message="([^"]*)"', s):
+                  msg = html.unescape(m.group(3)).replace('\n', ' ')[:400]
+                  print(f"::error title=Test failed::{m.group(2)}.{m.group(1)} -> {msg}")
+          PY
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4

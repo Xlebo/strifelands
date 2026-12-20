@@ -26,7 +26,7 @@ class ReconnectIntegrationTest {
 
     /** Minimal TCP forwarder whose connections can all be cut at once. */
     private class CuttableProxy(private val targetPort: Int) {
-        private val server = ServerSocket(0)
+        private val server = ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
         val port get() = server.localPort
         private val open = CopyOnWriteArrayList<Socket>()
 
@@ -34,7 +34,7 @@ class ReconnectIntegrationTest {
             Thread {
                 while (!server.isClosed) {
                     val c = try { server.accept() } catch (e: Exception) { break }
-                    val t = Socket("localhost", targetPort)
+                    val t = Socket("127.0.0.1", targetPort)
                     open += c; open += t
                     pump(c, t); pump(t, c)
                 }
@@ -59,7 +59,7 @@ class ReconnectIntegrationTest {
     }
 
     private suspend fun joinAsOpponent(http: HttpClient, port: Int, id: String): DefaultClientWebSocketSession {
-        val s = http.webSocketSession("ws://localhost:$port/ws")
+        val s = http.webSocketSession("ws://127.0.0.1:$port/ws")
         s.send(Frame.Text(GameJson.encodeToString<ClientMessage>(JoinQueue(id))))
         s.launch { for (f in s.incoming) { /* a real client keeps reading */ } }
         return s
@@ -80,7 +80,7 @@ class ReconnectIntegrationTest {
         val http = HttpClient { install(io.ktor.client.plugins.websocket.WebSockets) }
         val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         try {
-            GameWebSocketClient.start("ws://localhost:${proxy.port}/ws", scope)
+            GameWebSocketClient.start("ws://127.0.0.1:${proxy.port}/ws", scope)
             GameWebSocketClient.joinQueue()
             val opponent = joinAsOpponent(http, serverPort, "opponent-1")
             waitFor("first match") { GameWebSocketClient.state.phase == Phase.IN_GAME && GameWebSocketClient.state.lastUpdate != null }
