@@ -4,7 +4,7 @@ import com.badlogic.gdx.Gdx
 
 /** Loads and saves [MenuChoices] in the same LibGDX preferences file as the player id. */
 object MenuStore {
-    private const val FILE = "clash-royale-mvp"
+    private const val FILE = "strifelands"
 
     fun load(): MenuChoices {
         val p = Gdx.app.getPreferences(FILE)

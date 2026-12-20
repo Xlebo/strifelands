@@ -6,11 +6,11 @@ import com.yourgame.ui.drawCentered
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
-import com.yourgame.ClashGame
+import com.yourgame.StrifelandsGame
 import com.yourgame.network.GameWebSocketClient
 import com.yourgame.network.Phase
 
-class MatchmakingScreen(private val game: ClashGame) : ScreenAdapter() {
+class MatchmakingScreen(private val game: StrifelandsGame) : ScreenAdapter() {
 
     override fun render(delta: Float) {
         if (GameWebSocketClient.state.phase == Phase.IN_GAME) {

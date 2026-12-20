@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.yourgame.clashroyalemvp"
+        applicationId = "com.strifelands.game"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

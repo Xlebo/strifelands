@@ -6,7 +6,7 @@ import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
-import com.yourgame.ClashGame
+import com.yourgame.StrifelandsGame
 import com.yourgame.audio.SoundManager
 import com.yourgame.network.GameWebSocketClient
 import com.yourgame.shared.GameEndReason
@@ -14,7 +14,7 @@ import com.yourgame.ui.drawCentered
 import com.yourgame.ui.setUiScale
 
 /** Result of a match, with PLAY AGAIN (same mode and deck) and MENU (back to the home screen). */
-class ResultScreen(private val game: ClashGame) : ScreenAdapter() {
+class ResultScreen(private val game: StrifelandsGame) : ScreenAdapter() {
 
     private val sr = ShapeRenderer()
 

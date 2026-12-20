@@ -9,7 +9,7 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
-import com.yourgame.ClashGame
+import com.yourgame.StrifelandsGame
 import com.yourgame.audio.SoundManager
 import com.yourgame.menu.MenuChoices
 import com.yourgame.menu.MenuStore
@@ -26,7 +26,7 @@ import com.yourgame.ui.CardHandUI
  *  - DECK: pick which 8 of the 12 cards you take into battle (tap a deck slot, then a card from the collection)
  * Choices are saved on every change.
  */
-class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
+class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
 
     private enum class Tab { BATTLE, DECK }
 
@@ -155,7 +155,7 @@ class MenuScreen(private val game: ClashGame) : ScreenAdapter() {
 
     private fun drawBattle(w: Float, h: Float, u: Float, tabH: Float, texts: MutableList<() -> Unit>) {
         val top = h - u * 0.12f
-        texts += { text("CLASH MVP", w / 2f, top, u / 230f) }
+        texts += { text("STRIFELANDS", w / 2f, top, u / 230f) }
         texts += { text("choose how you want to fight", w / 2f, top - u * 0.09f, u / 520f, Color.LIGHT_GRAY) }
 
         // Mode selector: two big buttons side by side.

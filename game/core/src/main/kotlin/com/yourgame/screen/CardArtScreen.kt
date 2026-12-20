@@ -15,7 +15,7 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.BufferUtils
 import com.badlogic.gdx.utils.ScreenUtils
-import com.yourgame.ClashGame
+import com.yourgame.StrifelandsGame
 import com.yourgame.render.BattleScene
 import com.yourgame.render.ModelLibrary
 import com.yourgame.render.PoseInput
@@ -29,7 +29,7 @@ import com.yourgame.shared.CardType
  *
  * Re-run after changing tools/models/generate_models.py.
  */
-class CardArtScreen(private val game: ClashGame, private val outDir: String) : ScreenAdapter() {
+class CardArtScreen(private val game: StrifelandsGame, private val outDir: String) : ScreenAdapter() {
 
     /** One model placed in the card scene. */
     private class Item(val dx: Float, val dy: Float, val dz: Float, val yaw: Float = 0.25f)

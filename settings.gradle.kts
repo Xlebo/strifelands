@@ -13,7 +13,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "clash-royale-mvp"
+rootProject.name = "strifelands"
 
 include(":shared")
 include(":server")

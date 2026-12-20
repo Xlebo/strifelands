@@ -3,7 +3,7 @@
     python tools/fonts/generate_font.py
 
 The glyphs are drawn at SIZE px and scaled down by the client (mip-mapped), so text stays sharp at any UI size.
-Keep SIZE in sync with BASE_SIZE in ClashGame.kt.
+Keep SIZE in sync with UiFont.UNIT (15 / SIZE) in ui/UiFont.kt.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont

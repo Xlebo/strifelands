@@ -5,7 +5,7 @@ import com.yourgame.ui.setUiScale
 import com.yourgame.ui.drawCentered
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.GL20
-import com.yourgame.ClashGame
+import com.yourgame.StrifelandsGame
 import com.yourgame.audio.SoundManager
 import com.yourgame.input.CardPlacementController
 import com.yourgame.network.GameWebSocketClient
@@ -13,7 +13,7 @@ import com.yourgame.network.Phase
 import com.yourgame.render.ArenaRenderer
 import com.yourgame.ui.CardHandUI
 
-class GameScreen(private val game: ClashGame) : ScreenAdapter() {
+class GameScreen(private val game: StrifelandsGame) : ScreenAdapter() {
 
     private val arena = ArenaRenderer()
     private val cardUI = CardHandUI(game.font, GameWebSocketClient.currentDeck)

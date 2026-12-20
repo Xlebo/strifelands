@@ -5,7 +5,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Clash MVP"
+        android:label="Strifelands"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true">
 

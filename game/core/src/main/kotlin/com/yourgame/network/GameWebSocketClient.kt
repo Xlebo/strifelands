@@ -31,7 +31,7 @@ object GameWebSocketClient {
         System.getProperty("player.id")?.takeIf { it.isNotBlank() }?.let { return it }
         val app = Gdx.app ?: return UUID.randomUUID().toString()
         if (app.type != Application.ApplicationType.Android) return UUID.randomUUID().toString()
-        val prefs = app.getPreferences("clash-royale-mvp")
+        val prefs = app.getPreferences("strifelands")
         var id = prefs.getString("playerId", "")
         if (id.isEmpty()) {
             id = UUID.randomUUID().toString()

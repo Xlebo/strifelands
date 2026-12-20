@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Original music + sound effects for the Clash MVP, synthesised from scratch (no samples, no third-party material).
+Original music + sound effects for Strifelands, synthesised from scratch (no samples, no third-party material).
 
     python tools/audio/generate_audio.py
 

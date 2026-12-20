@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Procedural low-poly model generator for the Clash MVP.
+Procedural low-poly model generator for Strifelands.
 
 Writes LibGDX .g3dj models (JSON, node hierarchy preserved so the client can animate limbs)
 into game/core/src/main/resources/models/.

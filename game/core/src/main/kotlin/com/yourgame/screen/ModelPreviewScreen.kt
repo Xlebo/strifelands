@@ -7,7 +7,7 @@ import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.PixmapIO
 import com.badlogic.gdx.utils.BufferUtils
 import com.badlogic.gdx.utils.ScreenUtils
-import com.yourgame.ClashGame
+import com.yourgame.StrifelandsGame
 import com.yourgame.network.ClientGameState
 import com.yourgame.network.Phase
 import com.yourgame.render.ArenaRenderer
@@ -31,7 +31,7 @@ import kotlin.math.hypot
  *   -Ppreview.script="2.5@500,880,230=C:/tmp/a.png;6@300,700,120=C:/tmp/b.png"
  * Each entry is `seconds@focusX,focusY,halfWidthInWorldUnits=file.png`; the process exits after the last one.
  */
-class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
+class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
 
     private class Shot(val at: Float, val fx: Float, val fy: Float, val hw: Float, val path: String)
 

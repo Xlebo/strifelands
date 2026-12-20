@@ -2,11 +2,11 @@ package com.yourgame.desktop
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
-import com.yourgame.ClashGame
+import com.yourgame.StrifelandsGame
 
 fun main() {
     val config = Lwjgl3ApplicationConfiguration().apply {
-        setTitle("Clash MVP")
+        setTitle("Strifelands")
         setWindowedMode(480, 854)
         setResizable(false)
         setForegroundFPS(60)
@@ -14,5 +14,5 @@ fun main() {
     }
     val serverUrl = System.getProperty("serverUrl", "wss://cr-spinoff.onrender.com/ws")
     val preview = System.getProperty("preview") != null || System.getProperty("cardart") != null
-    Lwjgl3Application(ClashGame(serverUrl, preview), config)
+    Lwjgl3Application(StrifelandsGame(serverUrl, preview), config)
 }
