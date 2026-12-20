@@ -1,11 +1,16 @@
 package com.yourgame.server
 
+import com.yourgame.shared.AttackEvent
 import com.yourgame.shared.CardType
+import com.yourgame.shared.SpellEvent
 import com.yourgame.shared.TowerType
 import kotlin.math.max
 import kotlin.math.sqrt
 
 object GameLogic {
+
+    /** Attacks from further than this are drawn as projectiles (archers, musketeer, minions, towers). */
+    private const val RANGED_THRESHOLD = 150f
 
     // ── Main tick ─────────────────────────────────────────────────────────────
 
@@ -37,6 +42,11 @@ object GameLogic {
                 if (unit.attackCooldown == 0) {
                     dealDamage(target, def.damage)
                     unit.attackCooldown = def.attackSpeedTicks
+                    state.attackEvents += AttackEvent(
+                        attackerId = unit.id, card = unit.card, owner = unit.owner,
+                        fromX = unit.x, fromY = unit.y, toX = tx, toY = ty,
+                        ranged = def.range > RANGED_THRESHOLD,
+                    )
                 }
                 // In range but on cooldown — stand still
             } else {
@@ -45,12 +55,16 @@ object GameLogic {
         }
 
         // Tower auto-attack — targets nearest enemy unit in range
-        for (tower in state.towers) {
+        for ((towerIndex, tower) in state.towers.withIndex()) {
             if (!tower.alive || tower.attackCooldown > 0) continue
             val target = findNearestEnemyUnit(tower, state) ?: continue
             if (dist(tower.x, tower.y, target.x, target.y) <= tower.range) {
                 target.hp = max(0, target.hp - tower.damage)
                 tower.attackCooldown = TOWER_ATTACK_TICKS
+                state.attackEvents += AttackEvent(
+                    towerIndex = towerIndex, owner = tower.owner,
+                    fromX = tower.x, fromY = tower.y, toX = target.x, toY = target.y, ranged = true,
+                )
             }
         }
 
@@ -68,6 +82,7 @@ object GameLogic {
 
         if (def.isSpell) {
             applyAoe(state, x, y, def.aoeRadius, def.damage)
+            state.spellEvents += SpellEvent(card, playerIndex, x, y, def.aoeRadius)
             return
         }
 

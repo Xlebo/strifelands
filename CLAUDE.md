@@ -101,7 +101,12 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 
 **Card placement UX:** tap card → SELECTING mode → tap arena (own half) → send PLAY_CARD
 
-**Rendering (MVP):** LibGDX `ShapeRenderer` with colored shapes. Replace with sprites in polish pass.
+**Rendering:** 3D low-poly. `ArenaRenderer` = `BattleScene` (tilted orthographic camera, arena, rigged unit/tower models, projectiles, effects) + a 2D overlay (HP bars, placement zone, elixir bar). Server (x, y) maps to 3D (x, height, -y). Taps are picked against the ground plane via `ArenaRenderer.pickWorld`.
+- Models are generated, not hand-made: `python tools/models/generate_models.py` writes `.g3dj` files to `game/core/src/main/resources/models/` (loaded from the classpath, so Android needs no asset config). Edit the script, re-run, commit both.
+- Animation is procedural (`render/Poses.kt`) on named nodes (`arm_r`, `leg_l`, `wing_l`, `turret`, ...). Sign conventions are documented in `Rig.kt`.
+- Server sends `attacks` / `spells` events in `GAME_STATE_UPDATE`; the client uses them to trigger attack animations and projectiles. Damage is already applied server-side, projectile flight is cosmetic. Events travel via `BattleEvents` queues so none are lost between frames.
+- Dev preview with no server (scripted battle, optional screenshots): `./gradlew :game:desktop:run -Ppreview` and `-Ppreview.script="3@500,900,520=C:/tmp/a.png"` (see `ModelPreviewScreen`).
+- Known gap: the arena has bridges at x=200/800 but server pathing is a straight line, so troops can cross the river anywhere.
 
 **Key classes to build:**
 - `GameWebSocketClient` — singleton, manages connection + reconnect

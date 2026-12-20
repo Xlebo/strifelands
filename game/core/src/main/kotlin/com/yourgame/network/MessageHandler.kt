@@ -1,5 +1,6 @@
 package com.yourgame.network
 
+import com.yourgame.render.BattleEvents
 import com.yourgame.shared.*
 import java.util.concurrent.atomic.AtomicReference
 
@@ -16,6 +17,8 @@ object MessageHandler {
                 if (msg.tick % 20 == 0) {
                     println("[Network] tick=${msg.tick} timeMs=${msg.timeRemainingMs} elixir=${"%.1f".format(msg.myElixir)} units=${msg.units.size}")
                 }
+                BattleEvents.attacks.addAll(msg.attacks)
+                BattleEvents.spells.addAll(msg.spells)
                 cur.copy(lastUpdate = msg)
             }
             is GameEnded -> {

@@ -11,6 +11,7 @@ class AndroidLauncher : AndroidApplication() {
         super.onCreate(savedInstanceState)
         initialize(ClashGame(BuildConfig.SERVER_URL), AndroidApplicationConfiguration().apply {
             useImmersiveMode = true
+            numSamples = 2   // MSAA for clean low-poly edges
         })
     }
 }

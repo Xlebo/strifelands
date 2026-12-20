@@ -42,6 +42,30 @@ data class TowerState(
     val alive: Boolean,
 )
 
+/** A single attack that landed this tick. Purely cosmetic for the client (damage is already applied). */
+@Serializable
+data class AttackEvent(
+    val attackerId: Int = -1,       // unit id, or -1 when a tower attacked
+    val towerIndex: Int = -1,       // index into GameStateUpdate.towers when a tower attacked
+    val card: CardType? = null,     // attacker's card when it is a unit
+    val owner: Int,
+    val fromX: Float,
+    val fromY: Float,
+    val toX: Float,
+    val toY: Float,
+    val ranged: Boolean = false,    // true -> client launches a projectile
+)
+
+/** A spell that detonated this tick. */
+@Serializable
+data class SpellEvent(
+    val card: CardType,
+    val owner: Int,
+    val x: Float,
+    val y: Float,
+    val radius: Float,
+)
+
 // ── Client → Server ───────────────────────────────────────────────────────────
 
 @Serializable
@@ -77,6 +101,8 @@ data class GameStateUpdate(
     val opponentElixir: Float,
     val units: List<UnitState>,
     val towers: List<TowerState>,
+    val attacks: List<AttackEvent> = emptyList(),
+    val spells: List<SpellEvent> = emptyList(),
 ) : ServerMessage()
 
 @Serializable

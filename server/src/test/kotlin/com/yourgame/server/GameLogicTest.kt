@@ -227,6 +227,58 @@ class GameLogicTest {
         assertFalse(state.units.any { it.card == CardType.KNIGHT }, "Killed knight should be removed")
     }
 
+    // ── Attack / spell events (drive client animations + projectiles) ─────────
+
+    @Test fun `melee attack emits a non-ranged event`() {
+        val state = stateWithoutTowers()
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f, 500f, 1200, 1200, owner = 0)
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f, 600f, 1200, 1200, owner = 1)
+        GameLogic.tick(state)
+        assertEquals(2, state.attackEvents.size)
+        with(state.attackEvents[0]) {
+            assertEquals(state.units[0].id, attackerId)
+            assertEquals(CardType.KNIGHT, card)
+            assertFalse(ranged)
+            assertEquals(600f, toY)
+        }
+    }
+
+    @Test fun `archer attack emits a ranged event`() {
+        val state = stateWithoutTowers()
+        state.units += UnitData(state.nextUnitId(), CardType.ARCHER, 500f, 500f, 340, 340, owner = 0)
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f, 800f, 1200, 1200, owner = 1)
+        GameLogic.tick(state)
+        assertTrue(state.attackEvents.single { it.card == CardType.ARCHER }.ranged)
+    }
+
+    @Test fun `tower attack emits an event carrying the tower index`() {
+        val state = GameState()
+        val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, p1Princess.x - 700f, p1Princess.y, 1200, 1200, owner = 0)
+        GameLogic.tick(state)
+        val ev = state.attackEvents.single()
+        assertEquals(state.towers.indexOf(p1Princess), ev.towerIndex)
+        assertEquals(-1, ev.attackerId)
+        assertTrue(ev.ranged)
+    }
+
+    @Test fun `no event is emitted while on cooldown`() {
+        val state = stateWithoutTowers()
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f, 500f, 1200, 1200, owner = 0, attackCooldown = 10)
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, 500f, 800f, 1200, 1200, owner = 1, attackCooldown = 10)
+        GameLogic.tick(state)
+        assertTrue(state.attackEvents.isEmpty())
+    }
+
+    @Test fun `fireball emits a spell event`() {
+        val state = GameState()
+        GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, 400f, 900f)
+        val ev = state.spellEvents.single()
+        assertEquals(CardType.FIREBALL, ev.card)
+        assertEquals(400f, ev.x)
+        assertEquals(350f, ev.radius)
+    }
+
     // ── Win condition ─────────────────────────────────────────────────────────
 
     @Test fun `destroying p1 king tower sets winner to 0`() {

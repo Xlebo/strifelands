@@ -37,13 +37,13 @@ class CardPlacementController(
         val elixir = state.lastUpdate?.myElixir ?: 0f
         if (elixir < ui.costOf(card)) return true  // pre-check; stay selected
 
-        val wx = arena.toWorldX(screenX.toFloat())
-        val wy = arena.toWorldY(flippedY)
-
-        if (wx !in 0f..1000f || wy !in 0f..1800f) {
+        val world = arena.pickWorld(screenX.toFloat(), screenY.toFloat())
+        if (world == null || world.x !in 0f..1000f || world.y !in 0f..1800f) {
             selectedCardIndex = null
             return false
         }
+        val wx = world.x
+        val wy = world.y
 
         val pi = state.playerIndex
         val inOwnHalf = if (pi == 0) wy in 100f..850f else wy in 950f..1700f

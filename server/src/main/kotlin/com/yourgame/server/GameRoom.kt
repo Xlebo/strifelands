@@ -108,6 +108,10 @@ class GameRoom(
     private suspend fun broadcastState() {
         val towers = state.towerStates()
         val units  = state.unitStates()
+        val attacks = state.attackEvents.toList()
+        val spells  = state.spellEvents.toList()
+        state.attackEvents.clear()
+        state.spellEvents.clear()
         for (p in 0..1) {
             val session = if (p == 0) player0 else player1
             session.send(
@@ -119,6 +123,8 @@ class GameRoom(
                         opponentElixir    = state.elixir[1 - p],
                         units             = units,
                         towers            = towers,
+                        attacks           = attacks,
+                        spells            = spells,
                     )
                 )
             )

@@ -17,6 +17,9 @@ application {
 tasks.named<JavaExec>("run") {
     val url = project.findProperty("serverUrl")?.toString() ?: "ws://localhost:8080/ws"
     jvmArgs("-DserverUrl=$url")
+    // Dev preview (scripted battle, no server):  ./gradlew :game:desktop:run -Ppreview
+    if (project.hasProperty("preview")) jvmArgs("-Dpreview=true")
+    project.findProperty("preview.script")?.let { jvmArgs("-Dpreview.script=$it") }
 }
 
 val libgdxVersion: String = libs.versions.libgdx.get()

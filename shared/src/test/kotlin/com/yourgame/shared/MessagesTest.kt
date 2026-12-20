@@ -120,6 +120,29 @@ class MessagesTest {
     }
 
     @Test
+    fun `GameStateUpdate without events still deserializes (older server)`() {
+        val json = """{"type":"GAME_STATE_UPDATE","tick":1,"timeRemainingMs":1000,"myElixir":5.0,"opponentElixir":5.0,"units":[],"towers":[]}"""
+        val msg = GameJson.decodeFromString<ServerMessage>(json)
+        assertIs<GameStateUpdate>(msg)
+        assertEquals(emptyList(), msg.attacks)
+        assertEquals(emptyList(), msg.spells)
+    }
+
+    @Test
+    fun `attack and spell events round-trip`() {
+        val update: ServerMessage = GameStateUpdate(
+            tick = 3, timeRemainingMs = 1000, myElixir = 1f, opponentElixir = 2f, units = emptyList(), towers = emptyList(),
+            attacks = listOf(
+                AttackEvent(attackerId = 7, card = CardType.ARCHER, owner = 1, fromX = 1f, fromY = 2f, toX = 3f, toY = 4f, ranged = true),
+                AttackEvent(towerIndex = 4, owner = 0, fromX = 1f, fromY = 2f, toX = 3f, toY = 4f, ranged = true),
+            ),
+            spells = listOf(SpellEvent(CardType.FIREBALL, 0, 400f, 900f, 350f)),
+        )
+        val decoded = GameJson.decodeFromString<ServerMessage>(GameJson.encodeToString(update))
+        assertEquals(update, decoded)
+    }
+
+    @Test
     fun `ignoreUnknownKeys allows extra fields in JSON`() {
         val json = """{"type":"JOIN_QUEUE","playerId":"x","futureField":"ignored"}"""
         val msg = GameJson.decodeFromString<ClientMessage>(json)

@@ -10,7 +10,9 @@ fun main() {
         setWindowedMode(480, 854)
         setResizable(false)
         setForegroundFPS(60)
+        setBackBufferConfig(8, 8, 8, 8, 16, 0, 4)   // 4x MSAA keeps the low-poly edges clean
     }
     val serverUrl = System.getProperty("serverUrl", "ws://localhost:8080/ws")
-    Lwjgl3Application(ClashGame(serverUrl), config)
+    val preview = System.getProperty("preview") != null
+    Lwjgl3Application(ClashGame(serverUrl, preview), config)
 }

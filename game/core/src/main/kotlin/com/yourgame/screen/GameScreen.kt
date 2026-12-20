@@ -45,7 +45,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
         val w = Gdx.graphics.width.toFloat()
         val h = Gdx.graphics.height.toFloat()
 
-        arena.render(gs, game.camera.combined)
+        arena.render(gs, game.camera.combined, delta)
         if (sel != null) arena.renderSelectionOverlay(gs.playerIndex, game.camera.combined)
         cardUI.renderShapes(game.camera.combined, w, elixir, sel)
 

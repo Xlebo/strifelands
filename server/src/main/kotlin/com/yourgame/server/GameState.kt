@@ -52,6 +52,10 @@ class GameState {
     val units  = mutableListOf<UnitData>()
     val towers = mutableListOf<TowerData>()
 
+    // Cosmetic events produced since the last broadcast; GameRoom drains them after each send.
+    val attackEvents = mutableListOf<AttackEvent>()
+    val spellEvents  = mutableListOf<SpellEvent>()
+
     private var _nextId = 0
     fun nextUnitId() = ++_nextId
 
