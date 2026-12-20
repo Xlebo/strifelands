@@ -172,7 +172,7 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 
 ## Distributing to testers (Firebase App Distribution)
 
-`tools/distribute.sh ["release notes"]` builds the debug APK (against the Render server) and uploads it with the Firebase CLI; testers in the group get an e-mail / the App Tester app with the install link. One-time setup: `firebase login`, a Firebase project with an Android app `com.strifelands.game`, a tester group (default `testers`), then copy `tools/distribute.config.example` to `tools/distribute.config` (git-ignored) with the app id. `versionCode` comes from `-PversionCode` (the script passes the commit count).
+`tools/distribute.sh ["release notes"]` builds the debug APK (against the Render server) and uploads it with the Firebase CLI; testers in the group get an e-mail / the App Tester app with the install link. One-time setup: `firebase login`, a Firebase project with an Android app `com.strifelands.game`, a tester group (default `testers`), then copy `tools/distribute.config.example` to `tools/distribute.config` (git-ignored) with the app id. The project exists: Firebase project `strifelands-game` (console: https://console.firebase.google.com/project/strifelands-game), group `testers`. New testers: `firebase appdistribution:testers:add <mail> --group-alias testers --project strifelands-game`. `versionCode` comes from `-PversionCode` (the script passes the commit count).
 
 ## Deployment (optional, free)
 
