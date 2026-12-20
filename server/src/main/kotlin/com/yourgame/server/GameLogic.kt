@@ -12,6 +12,10 @@ object GameLogic {
     /** Attacks from further than this are drawn as projectiles (archers, musketeer, minions, towers). */
     private const val RANGED_THRESHOLD = 150f
 
+    /** Elixir regeneration multiplier: 1x, rising to 2x for the last minute of the match. */
+    fun elixirRate(state: GameState): Float =
+        if (state.timeRemainingMs <= DOUBLE_ELIXIR_REMAINING_MS) ELIXIR_DOUBLE_RATE else 1f
+
     // ── Main tick ─────────────────────────────────────────────────────────────
 
     fun tick(state: GameState) {
@@ -19,7 +23,7 @@ object GameLogic {
 
         // Advance elixir for both players
         for (i in state.elixir.indices) {
-            state.elixir[i] = minOf(MAX_ELIXIR, state.elixir[i] + ELIXIR_REGEN)
+            state.elixir[i] = minOf(MAX_ELIXIR, state.elixir[i] + ELIXIR_REGEN * elixirRate(state))
         }
 
         // Countdown timer

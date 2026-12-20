@@ -27,6 +27,7 @@ object MessageHandler {
             }
             is CardPlayRejected -> {
                 println("[Network] CARD_PLAY_REJECTED reason=${msg.reason}")
+                if (msg.reason == RejectionReason.NOT_ENOUGH_ELIXIR) com.yourgame.ui.UiFeedback.elixirDenied()
                 cur
             }
         }

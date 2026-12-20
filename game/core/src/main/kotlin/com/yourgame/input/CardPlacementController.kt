@@ -9,6 +9,7 @@ import com.yourgame.render.ArenaRenderer
 import com.yourgame.shared.CardType
 import com.yourgame.shared.PlayCard
 import com.yourgame.ui.CardHandUI
+import com.yourgame.ui.UiFeedback
 
 class CardPlacementController(
     private val ui: CardHandUI,
@@ -41,7 +42,7 @@ class CardPlacementController(
         val sel = selectedCardIndex ?: return false
         val card = ui.cardAt(sel)
         val elixir = state.lastUpdate?.myElixir ?: 0f
-        if (elixir < ui.costOf(card)) return true  // pre-check; stay selected
+        if (elixir < ui.costOf(card)) { UiFeedback.elixirDenied(); return true }  // pre-check; stay selected
 
         val world = arena.pickWorld(screenX.toFloat(), screenY.toFloat())
         if (world == null || world.x !in 0f..1000f || world.y !in 0f..1800f) {

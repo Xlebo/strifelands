@@ -60,6 +60,7 @@ class GameScreen(private val game: ClashGame) : ScreenAdapter() {
             game.font.draw(game.batch, "${secs / 60}:${"%02d".format(secs % 60)}", w / 2f - 18f, h - 6f)
         }
         cardUI.drawGlyphs(game.batch, w, elixir, sel)
+        gs.lastUpdate?.let { arena.drawElixirText(game.batch, game.font, it.myElixir, it.elixirRate) }
         game.batch.end()
     }
 

@@ -22,6 +22,20 @@ class GameLogicTest {
         assertEquals(3f + ELIXIR_REGEN, state.elixir[1], 0.001f)
     }
 
+    @Test fun `elixir regenerates at double rate in the final minute`() {
+        val state = GameState().also { it.elixir[0] = 5f; it.timeRemainingMs = DOUBLE_ELIXIR_REMAINING_MS }
+        assertEquals(ELIXIR_DOUBLE_RATE, GameLogic.elixirRate(state))
+        GameLogic.tick(state)
+        assertEquals(5f + ELIXIR_REGEN * ELIXIR_DOUBLE_RATE, state.elixir[0], 0.001f)
+    }
+
+    @Test fun `elixir regenerates at normal rate just before the final minute`() {
+        val state = GameState().also { it.elixir[0] = 5f; it.timeRemainingMs = DOUBLE_ELIXIR_REMAINING_MS + TICK_MS }
+        assertEquals(1f, GameLogic.elixirRate(state))
+        GameLogic.tick(state)
+        assertEquals(5f + ELIXIR_REGEN, state.elixir[0], 0.001f)
+    }
+
     @Test fun `elixir caps at MAX_ELIXIR`() {
         val state = GameState().also { it.elixir[0] = MAX_ELIXIR - 0.01f }
         GameLogic.tick(state)

@@ -71,10 +71,11 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
         val shot = shots.getOrNull(shotIdx)
         if (shot != null && elapsed >= shot.at - 0.05f) arena.scene.focus(shot.fx, shot.fy, shot.hw)
         arena.render(state, game.camera.combined, dt)
-        cardUI.renderShapes(game.camera.combined, Gdx.graphics.width.toFloat(), 7f, 2)
+        cardUI.renderShapes(game.camera.combined, Gdx.graphics.width.toFloat(), state.lastUpdate?.myElixir ?: 0f, 2)
         game.batch.projectionMatrix = game.camera.combined
         game.batch.begin()
-        cardUI.drawGlyphs(game.batch, Gdx.graphics.width.toFloat(), 3.5f, 2)
+        cardUI.drawGlyphs(game.batch, Gdx.graphics.width.toFloat(), state.lastUpdate?.myElixir ?: 0f, 2)
+        state.lastUpdate?.let { arena.drawElixirText(game.batch, game.font, it.myElixir, it.elixirRate) }
         game.batch.end()
 
         if (shot != null && elapsed >= shot.at) {
@@ -180,10 +181,12 @@ class ModelPreviewScreen(private val game: ClashGame) : ScreenAdapter() {
             if (tick == 160) { victim.alive = true; victim.hp = victim.maxHp }
             if (tick == 200) spells += SpellEvent(CardType.FIREBALL, 0, 560f, 880f, 350f)
 
+            val remaining = (66_000L - tick * 50L).coerceAtLeast(0L)   // double elixir starts after 6s
             BattleEvents.attacks.addAll(attacks)
             BattleEvents.spells.addAll(spells)
             return GameStateUpdate(
-                tick = tick, timeRemainingMs = 120_000, myElixir = 7f, opponentElixir = 5f,
+                tick = tick, timeRemainingMs = remaining, myElixir = (tick / 20f * 1.4f) % 10.4f, opponentElixir = 5f,
+                elixirRate = if (remaining <= 60_000L) 2f else 1f,
                 units = units.filter { it.alive }.map {
                     val hp = (it.maxHp * (0.35f + 0.65f * (0.5f + 0.5f * kotlin.math.sin(tick / 30f + it.id)))).toInt()
                     UnitState(it.id, it.card, it.x, it.y, hp, it.maxHp, it.owner, it.flying)

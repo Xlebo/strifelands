@@ -5,7 +5,9 @@ import com.yourgame.shared.*
 const val TICK_MS        = 50L
 const val GAME_DURATION_MS = 180_000L
 const val MAX_ELIXIR     = 10f
-const val ELIXIR_REGEN   = 2.8f / 20f   // per tick
+const val ELIXIR_REGEN   = 2.8f / 20f   // per tick, at the normal rate
+const val DOUBLE_ELIXIR_REMAINING_MS = 60_000L   // final minute: elixir regenerates at ELIXIR_DOUBLE_RATE x
+const val ELIXIR_DOUBLE_RATE = 2f
 
 const val PRINCESS_RANGE  = 700f
 const val KING_RANGE      = 900f

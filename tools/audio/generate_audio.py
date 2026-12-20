@@ -418,8 +418,28 @@ def make_sfx():
     sfx('tower_destroyed', out, 0.95)
 
 
+def make_ui_sfx():
+    """Own RNG so adding effects never changes the noise (and so the bytes) of the older files."""
+    # Denied: two short low buzzes
+    n = int(0.3 * SR)
+    out = [0.0] * n
+    for burst in (0.0, 0.14):
+        for i in range(int(0.11 * SR)):
+            t = i / SR
+            j = int(burst * SR) + i
+            out[j] += (math.sin(TAU * 165 * t) + 0.6 * math.sin(TAU * 247 * t) + 0.3 * math.sin(TAU * 330 * t)) * min(1.0, t / 0.005) * math.exp(-t * 14)
+    sfx('denied', out, 0.7)
+    # Double elixir: rising shimmering chime
+    mix = Mix(1.4)
+    for k, m in enumerate((76, 81, 88)):
+        mix.add(k * 0.11, harp(mtof(m), 0.9), 0.8)
+        mix.add(k * 0.11, lead(mtof(m + 12), 0.5, 0.5, 0.6), 0.3)
+    sfx('double', mix.buf[:int(1.3 * SR)], 0.8)
+
+
 if __name__ == '__main__':
     make_sfx()
     make_stingers()
     make_menu()
     make_battle()
+    make_ui_sfx()

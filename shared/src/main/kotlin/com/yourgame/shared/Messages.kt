@@ -99,6 +99,7 @@ data class GameStateUpdate(
     val timeRemainingMs: Long,
     val myElixir: Float,
     val opponentElixir: Float,
+    val elixirRate: Float = 1f,        // regen multiplier (2 in the final minute)
     val units: List<UnitState>,
     val towers: List<TowerState>,
     val attacks: List<AttackEvent> = emptyList(),

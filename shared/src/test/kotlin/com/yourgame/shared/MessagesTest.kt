@@ -126,6 +126,7 @@ class MessagesTest {
         assertIs<GameStateUpdate>(msg)
         assertEquals(emptyList(), msg.attacks)
         assertEquals(emptyList(), msg.spells)
+        assertEquals(1f, msg.elixirRate)
     }
 
     @Test

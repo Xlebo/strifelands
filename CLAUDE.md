@@ -42,7 +42,7 @@ Tower positions:
 
 **Placement:** troops go in your own half only (x 50–950; y 100–850 for P0, 950–1700 for P1). Spells (Fireball) can be cast anywhere in the arena, including the opponent's half.
 
-**Elixir:** starts 5, max 10, regenerates at 2.8/sec.
+**Elixir:** starts 5, max 10, regenerates at 2.8/sec; **double rate (5.6/sec) in the final 60 seconds** (`GameLogic.elixirRate`, sent to clients as `elixirRate`). Each card costs elixir; the server rejects plays you can't afford (`NOT_ENOUGH_ELIXIR`) and the client shows a red flash + buzz. The bar sits above the card tray with a number badge.
 
 **Win:** Destroy enemy King Tower, or most towers after 3-minute timer.
 

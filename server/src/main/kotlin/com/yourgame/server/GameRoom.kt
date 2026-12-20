@@ -121,6 +121,7 @@ class GameRoom(
                         timeRemainingMs   = state.timeRemainingMs,
                         myElixir          = state.elixir[p],
                         opponentElixir    = state.elixir[1 - p],
+                        elixirRate        = GameLogic.elixirRate(state),
                         units             = units,
                         towers            = towers,
                         attacks           = attacks,
