@@ -10,7 +10,8 @@ RUN chmod +x gradlew && ./gradlew --version --no-daemon
 
 # Build the fat JAR. local.properties is absent → Android module is skipped.
 COPY . .
-RUN ./gradlew :server:shadowJar --no-daemon -x test
+# COPY overwrites gradlew with the repo copy, which may lack the exec bit (committed from Windows)
+RUN chmod +x gradlew && ./gradlew :server:shadowJar --no-daemon -x test
 
 # ── Stage 2: Runtime ──────────────────────────────────────────────────────────
 FROM eclipse-temurin:17-jre
