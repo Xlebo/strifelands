@@ -141,7 +141,8 @@ class ArenaRenderer {
     }
 
     /**
-     * The draft of a play: for a troop card the tile it would land on (green, or red when not allowed) and a footprint
+     * The draft of a play: for a troop card the tile it would land on (green; when the aimed tile is not allowed the aimed tile is
+     * crossed out in red with a line to the suggested one) and a footprint
      * circle for each troop of the card at its spawn spot; for a spell the blast circle around the aimed point.
      */
     fun renderPlacementPreview(p: PlacementPreview, proj: Matrix4, player: Int) {
@@ -157,11 +158,17 @@ class ArenaRenderer {
             groundLine(p.x - 30f, p.y, p.x + 30f, p.y, 2.5f, Color(1f, 1f, 1f, 0.95f)); groundLine(p.x, p.y - 30f, p.x, p.y + 30f, 2.5f, Color(1f, 1f, 1f, 0.95f))
         } else {
             val h = Arena.TILE / 2
-            val ok = p.valid
-            fillGround(p.x - h, p.y - h, p.x + h, p.y + h, if (ok) Color(0.35f, 1f, 0.35f, 0.45f * pulse) else Color(1f, 0.15f, 0.15f, 0.55f))
-            val edge = if (ok) Color(0.85f, 1f, 0.6f, 1f) else Color(1f, 0.4f, 0.4f, 1f)
+            val ok = true
+            if (p.suggested) {
+                // The aimed tile is not allowed: show it crossed out in red, with a line to the tile the troop will use instead.
+                val red = Color(1f, 0.25f, 0.25f, 0.95f)
+                fillGround(p.aimX - h, p.aimY - h, p.aimX + h, p.aimY + h, Color(1f, 0.15f, 0.15f, 0.30f))
+                groundLine(p.aimX - h, p.aimY - h, p.aimX + h, p.aimY + h, 3f, red); groundLine(p.aimX - h, p.aimY + h, p.aimX + h, p.aimY - h, 3f, red)
+                groundLine(p.aimX, p.aimY, p.x, p.y, 3f, Color(1f, 1f, 0.6f, 0.9f))
+            }
+            fillGround(p.x - h, p.y - h, p.x + h, p.y + h, Color(0.35f, 1f, 0.35f, 0.45f * pulse))
+            val edge = Color(0.85f, 1f, 0.6f, 1f)
             groundLine(p.x - h, p.y - h, p.x + h, p.y - h, 3f, edge); groundLine(p.x - h, p.y + h, p.x + h, p.y + h, 3f, edge)
-            groundLine(p.x - h, p.y - h, p.x - h, p.y + h, 3f, edge); groundLine(p.x - h, p.y + h, p.x + h, p.y + h, 3f, edge)
             groundLine(p.x - h, p.y - h, p.x - h, p.y + h, 3f, edge); groundLine(p.x + h, p.y - h, p.x + h, p.y + h, 3f, edge)
             val r = Footprints.unitRadius(p.card)
             val flip = if (player == 0) 1f else -1f

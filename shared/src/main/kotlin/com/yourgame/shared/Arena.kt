@@ -76,6 +76,31 @@ object Arena {
         it.alive && Math.hypot((cx - it.x).toDouble(), (cy - it.y).toDouble()) < (if (it.type == TowerType.KING) KING_RADIUS else PRINCESS_RADIUS)
     }
 
+    /** True when a troop may be put on the tile centred at ([cx], [cy]): on the player's own bank and not under a standing tower. */
+    fun isFreeTroopTile(player: Int, cx: Float, cy: Float, towers: List<TowerState>): Boolean =
+        isTroopPlacement(player, cx, cy) && !underTower(cx, cy, towers)
+
+    /**
+     * The tile a troop lands on when the player aims at ([x], [y]): that tile if it is allowed, otherwise the nearest
+     * allowed tile whose centre is at most [maxDistance] (default two tiles) from the aimed tile's centre, otherwise null.
+     * Ties go to the tile closest to the exact aimed point.
+     */
+    fun suggestTroopTile(player: Int, x: Float, y: Float, towers: List<TowerState>, maxDistance: Float = 2 * TILE): Pair<Float, Float>? {
+        val (ax, ay) = tileCenter(x, y)
+        if (isFreeTroopTile(player, ax, ay, towers)) return ax to ay
+        val reach = Math.ceil((maxDistance / TILE).toDouble()).toInt()
+        var best: Pair<Float, Float>? = null
+        var bestKey = Double.MAX_VALUE
+        for (dc in -reach..reach) for (dr in -reach..reach) {
+            val cx = ax + dc * TILE; val cy = ay + dr * TILE
+            val d = Math.hypot((cx - ax).toDouble(), (cy - ay).toDouble())
+            if (d > maxDistance + 0.01 || !isFreeTroopTile(player, cx, cy, towers)) continue
+            val key = d * 1000.0 + Math.hypot((cx - x).toDouble(), (cy - y).toDouble()) / 1000.0   // nearest first, then closest to the pointer
+            if (key < bestKey) { bestKey = key; best = cx to cy }
+        }
+        return best
+    }
+
     /** Collision footprint (circle) of a tower: its two-tile base, a bit tighter for the princess towers. */
     const val PRINCESS_RADIUS = 90f
     const val KING_RADIUS = 110f

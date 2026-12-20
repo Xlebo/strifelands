@@ -92,11 +92,10 @@ class CardPlacementController(
         updatePreview(screenX, screenY)
         val p = preview
         preview = null
-        if (p == null) return true                        // released off the field: aim again
+        if (p == null) return true                        // off the field, or no allowed tile within two tiles: nothing is played
         val card = ui.cardAt(sel)
         val elixir = state.lastUpdate?.myElixir ?: 0f
         if (elixir < ui.costOf(card)) { UiFeedback.elixirDenied(); return true }     // stay selected
-        if (!p.valid) { UiFeedback.elixirDenied(); return true }                      // not an allowed tile: try again
 
         GameWebSocketClient.enqueue(PlayCard(card, p.x, p.y))
         SoundManager.sfx("place")
