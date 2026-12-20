@@ -122,10 +122,10 @@ class CardValidatorTest {
 
     @Test fun `tiles under a standing tower are rejected`() {
         val s = GameState().also { it.elixir[0] = MAX_ELIXIR }
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 110f, 410f))   // own princess tower
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 110f, 310f))   // own princess tower
         assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 520f, 120f))   // own king tower
         s.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == 100f }.hp = 0
-        assertIs<CardValidator.Result.Ok>(CardValidator.validate(s, 0, CardType.KNIGHT, 110f, 410f))        // rubble does not block
+        assertIs<CardValidator.Result.Ok>(CardValidator.validate(s, 0, CardType.KNIGHT, 110f, 310f))        // rubble does not block
     }
 
     @Test fun `spells are not snapped`() {

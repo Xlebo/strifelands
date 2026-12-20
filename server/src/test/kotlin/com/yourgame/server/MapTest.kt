@@ -79,13 +79,11 @@ class MapTest {
         assertFalse(hit.type == com.yourgame.shared.TowerType.PRINCESS && hit.x == Arena.PRINCESS_LEFT_X)
     }
 
-    @Test fun `the princess towers stand closer to the river than before`() {
+    @Test fun `the princess towers stand beside the side bridges`() {
         val s = GameState()
-        for (t in s.towers.filter { it.type == com.yourgame.shared.TowerType.PRINCESS }) {
-            assertTrue(abs(t.y - Arena.RIVER_MID) <= 550f, "princess at y=${t.y}")
-        }
-        assertEquals(400f, s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
-        assertEquals(1400f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        assertEquals(300f, s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        assertEquals(1500f, s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
+        for (t in s.towers.filter { it.type == com.yourgame.shared.TowerType.PRINCESS }) assertTrue(t.x in Arena.BRIDGES.toList(), "tower x=${t.x} is on a bridge axis")
     }
 
     @Test fun `a troop on the left takes the left bridge`() {
@@ -141,17 +139,17 @@ class MapTest {
     @Test fun `troops only notice enemies within sight`() {
         // Enemy just inside sight: the knight walks sideways towards it.
         val near = quiet()
-        val k1 = knight(near, 0, 100f, 200f)
-        knight(near, 1, 100f + GameLogic.SIGHT_RANGE - 5f, 200f)
+        val k1 = knight(near, 0, 100f, 100f)
+        knight(near, 1, 100f + GameLogic.SIGHT_RANGE - 5f, 100f)
         GameLogic.tick(near)
-        assertTrue(k1.x > 100f && k1.y == 200f, "should head for the enemy (x=${k1.x}, y=${k1.y})")
+        assertTrue(k1.x > 100f && k1.y == 100f, "should head for the enemy (x=${k1.x}, y=${k1.y})")
 
         // Enemy just out of sight: the knight ignores it and marches up the lane.
         val far = quiet()
-        val k2 = knight(far, 0, 100f, 200f)
-        knight(far, 1, 100f + GameLogic.SIGHT_RANGE + 50f, 200f)
+        val k2 = knight(far, 0, 100f, 100f)
+        knight(far, 1, 100f + GameLogic.SIGHT_RANGE + 50f, 100f)
         GameLogic.tick(far)
-        assertTrue(k2.y > 200f, "should march towards the enemy towers (y=${k2.y})")
+        assertTrue(k2.y > 100f, "should march towards the enemy towers (y=${k2.y})")
         assertEquals(100f, k2.x, 0.01f)
     }
 

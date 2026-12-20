@@ -37,9 +37,9 @@ Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches (PvP or a
 **Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x −100…1100 (12 tiles), y −100…1900 (20 tiles, one extra tile behind each king). Low y is player 0's side, high y is player 1's. A two-tile river (y 800–1000) splits it; ground units cross only on one of three two-tile-wide bridges at x=100 / 500 / 900 (each side bridge ends at its princess tower) (the middle one leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
 
 Tower positions:
-- P1: Princess(100,400), King(500,100), Princess(900,400)
-- P2: Princess(100,1400), King(500,1700), Princess(900,1400)
-(`Arena.princessY/kingY`; the princess towers stand a tile from the side edge, 4 tiles from the river.)
+- P1: Princess(100,300), King(500,100), Princess(900,300)
+- P2: Princess(100,1500), King(500,1700), Princess(900,1500)
+(`Arena.princessY/kingY`; the princess towers stand a tile from the side edge, 5 tiles from the river.)
 
 **Placement:** troops go on your own bank only, on whole tiles (the whole width, from the river to the back edge including behind the king tower; y −100…800 for P0, 1000…1900 for P1). The server snaps the aimed point to the centre of its tile (`Arena.snapTroop`) and rejects tiles under a standing tower (`INVALID_PLACEMENT`). The client shows a bright tile grid on the allowed tiles and red on everything else, plus a draft (`PlacementPreview`, `ArenaRenderer.renderPlacementPreview`): the target tile and a hitbox circle per troop. Press/drag shows the draft, releasing plays the card (desktop: it follows the mouse, a click plays). Spells (Fireball, Zap) can be cast anywhere, including the opponent's half, are not snapped and show their blast circle.
 
@@ -73,6 +73,8 @@ Tower positions:
 **Fairness rule:** unit and tower attacks of one tick are decided from the state at the start of the tick and applied together afterwards, so list order (= player seat) never gives a free hit. Spells never hurt the caster's own side. The bot tournament (`BotTournamentTest`) guards seat fairness.
 
 **Movement & targeting:** ground units path around the river (`Pathing`: walk to the bridge with the shortest trip, cross, continue; `Pathing.clampGround` keeps them out of the river); melee units cannot hit across the river, ranged ones can. Units only notice enemy troops within `GameLogic.SIGHT_RANGE` (600 = 6 tiles); otherwise they follow their lane: ground troops on the middle bridge go for the king tower, those on a side bridge for that side's princess tower (any other tower if that one is down); flyers take the nearest tower. Giants ignore troops. The client draws dirt roads from each bridge to its tower (`BattleScene.buildArena`).
+
+**Focus:** towers and troops lock on their first target (`focusUnit` on `UnitData`/`TowerData`, `focusTower` for troops) and keep it until it dies, leaves the tower's range / the troop's sight, or the shooter is stunned by Zap. A tower locks only onto troops that are in range (nearest first). A troop locks onto a tower once it starts hitting it, so passing enemies do not distract it; before that it still switches to troops that come into sight.
 
 **Collisions:** every troop is a circle (`Footprints.unitRadius`, shared with the client). Ground troops push each other apart and cannot enter a standing tower (`Collisions.resolve`, towers have `Arena.PRINCESS_RADIUS`/`KING_RADIUS`); flyers collide only with other flyers. Bigger circles give way less. Attack ranges are measured from hitbox edge to hitbox edge (melee range 40). Spells hit what their circle touches.
 

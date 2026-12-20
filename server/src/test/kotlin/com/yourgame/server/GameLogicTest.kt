@@ -9,7 +9,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GameLogicTest {
-    private companion object { const val ISOLATED_X = -100f; const val ISOLATED_Y = 730f }
+    private fun isolate(state: GameState, tower: TowerData) = state.towers.filter { it !== tower }.forEach { it.attackCooldown = 1_000_000 }
+
+    private companion object { const val ISOLATED_X = -100f; const val ISOLATED_Y = 1000f }
 
 
     // All towers are disabled so tower auto-attack doesn't interfere with unit-only tests.
@@ -278,8 +280,9 @@ class GameLogicTest {
     @Test fun `tower attacks nearest enemy unit in range`() {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
-        // (-100, 730) is just inside the left P1 princess' range (700 wu) but outside the P1 king's (900 wu) and the
-        // other P1 tower's: only this tower fires. It is inside the arena.
+        isolate(state, p1Princess)
+        // (-100, 1000) is inside the left P1 princess' range (700 wu); the other towers are switched off by isolate(),
+        // so only this tower fires.
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
         val unit = state.units[0]
 
@@ -292,6 +295,7 @@ class GameLogicTest {
     @Test fun `tower does not attack unit outside range`() {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
+        isolate(state, p1Princess)
         // Place unit outside range (1000 wu > 700 range)
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, p1Princess.x, p1Princess.y - 1000f, 1200, 1200, owner = 0)
 
@@ -303,6 +307,7 @@ class GameLogicTest {
     @Test fun `tower does not attack on cooldown`() {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
+        isolate(state, p1Princess)
         p1Princess.attackCooldown = 5  // mid-cooldown
         // Same isolated position as the attack test — only this princess in range.
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
@@ -358,6 +363,7 @@ class GameLogicTest {
     @Test fun `tower attack emits an event carrying the tower index`() {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
+        isolate(state, p1Princess)
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
         GameLogic.tick(state)
         val ev = state.attackEvents.single()

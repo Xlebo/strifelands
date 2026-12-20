@@ -31,6 +31,9 @@ data class UnitData(
     var attackCooldown: Int = 0,
 ) {
     val alive: Boolean get() = hp > 0
+    /** Focus: the target this troop is locked on until it dies, leaves its sight or the troop is stunned (0 / -1 = none). */
+    var focusUnit: Int = 0
+    var focusTower: Int = -1
     val radius: Float get() = CardDefs[card].radius
     fun toState() = UnitState(id, card, x, y, hp, maxHp, owner, isFlying)
 }
@@ -45,6 +48,8 @@ data class TowerData(
     var attackCooldown: Int = 0,
 ) {
     val alive: Boolean get() = hp > 0
+    /** Focus: id of the troop this tower keeps shooting until it dies, leaves the range or the tower is stunned (0 = none). */
+    var focusUnit: Int = 0
     val range:  Float get() = if (type == TowerType.KING) KING_RANGE  else PRINCESS_RANGE
     val damage: Int   get() = if (type == TowerType.KING) KING_DAMAGE else PRINCESS_DAMAGE
     /** Hitbox: ground troops cannot walk through a standing tower. */

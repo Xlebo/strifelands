@@ -29,12 +29,12 @@ object Arena {
     /** The middle bridge: troops that take it go straight for the king tower. */
     const val CENTER_BRIDGE_X = 500f
 
-    // Towers. The princess towers stand a tile from the side edge, 4 tiles from the river; each side bridge ends at its princess tower.
+    // Towers. The princess towers stand a tile from the side edge, 5 tiles from the river; each side bridge ends at its princess tower.
     const val KING_X = 500f
     const val PRINCESS_LEFT_X = 100f
     const val PRINCESS_RIGHT_X = 900f
     fun kingY(player: Int) = if (player == 0) 100f else 1700f
-    fun princessY(player: Int) = if (player == 0) 400f else 1400f
+    fun princessY(player: Int) = if (player == 0) 300f else 1500f
 
     // Troop placement: whole tiles, the entire own bank (including behind the king tower).
     const val PLACE_MIN_X = MIN_X
