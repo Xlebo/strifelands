@@ -7,7 +7,7 @@ Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches, no pay-t
 - **Game client**: LibGDX (Kotlin) — targets Android + Desktop (Desktop for dev testing)
 - **Server**: Ktor (Kotlin) + WebSockets — authoritative game simulation
 - **Serialization**: `kotlinx-serialization` JSON throughout
-- **Deployment**: Railway free tier (git-push, reads `PORT` env var)
+- **Deployment**: none required — runs locally; optional free hosting on Render via the `Dockerfile` (see Deployment)
 
 ## Module Structure
 
@@ -135,18 +135,19 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 10. Card hand UI + input — select card, tap to place, send PLAY_CARD
 11. Full screen flow — all screen transitions working
 12. Android build — runs on physical device, connects to local server over Wi-Fi
-13. Cloud deploy — server on Railway, two phones on different networks play a match
+13. Cloud deploy — two phones on different networks play a match (hosting currently local only)
 14. Polish — sprites, sounds, stat tuning
 
 ### Polish TODO (before any public release)
-- **Restyle the characters to be original.** The current models are fine for a working version, but several designs sit close to the source game's look (Mini PEKKA's horned helmet + glowing visor, the pink-haired archer, the orange-bearded giant, the winged blue minions, the tricorn musketeer). Give each troop its own silhouette, palette and names (also consider renaming the cards, the app and the Fly.io app). Models live in `tools/models/generate_models.py`; card art is re-exported from them, so re-run the card-art export afterwards.
+- **Restyle the characters to be original.** The current models are fine for a working version, but several designs sit close to the source game's look (Mini PEKKA's horned helmet + glowing visor, the pink-haired archer, the orange-bearded giant, the winged blue minions, the tricorn musketeer). Give each troop its own silhouette, palette and names (also consider renaming the cards and the app). Models live in `tools/models/generate_models.py`; card art is re-exported from them, so re-run the card-art export afterwards.
 
-## Deployment (Railway)
+## Deployment (optional, free)
 
-- Add `com.github.johnrengelman.shadow` plugin for fat JAR
-- `Procfile`: `web: java -jar server/build/libs/server-all.jar`
-- Port: `System.getenv("PORT")?.toInt() ?: 8080` in `Application.kt`
-- Health check: `GET /health → 200 OK`
+The server is a plain JVM app: the `Dockerfile` builds a fat JAR (`:server:shadowJar`) and runs it; it reads `PORT` (default 8080) and exposes `GET /health`. The previous Fly.io deployment was removed.
+
+- **Default for development is local:** `gradle.properties` has `serverUrl=ws://localhost:8080/ws`. Override per run with `-PserverUrl=...` (emulator `ws://10.0.2.2:8080/ws`, phone `ws://<PC IP>:8080/ws`, allow port 8080 in the Windows firewall).
+- **Free hosting without billing risk:** Render's free web service (Docker). Do NOT add a payment method — without one, hitting the free limits suspends the service instead of billing. Free services sleep after ~15 min idle (cold start ≈ 1 min). Setup: Render dashboard → New → Web Service → this repo → Language Docker → Instance type Free → Health Check Path `/health`. Then use `wss://<service>.onrender.com/ws` as `serverUrl`.
+- Leftover from an earlier Railway attempt: `railway.json` and `Procfile` (unused).
 
 ## Developer Notes
 
