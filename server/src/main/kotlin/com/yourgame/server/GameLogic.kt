@@ -14,8 +14,14 @@ object GameLogic {
     /** Attacks from further than this are drawn as projectiles (archers, musketeer, minions, towers). */
     private const val RANGED_THRESHOLD = 150f
 
-    /** How far a unit can see enemy troops (6 tiles). Anything further away is ignored until it comes closer. */
-    const val SIGHT_RANGE = 600f
+    /** Every troop sees at least this far (3 tiles, hitbox edge to hitbox edge); ranged troops see their range + half a tile. */
+    const val MIN_SIGHT = 300f
+
+    /** How far a troop of [card] notices enemy troops. Anything further away is ignored until it comes closer. */
+    fun sightRange(card: CardType): Float = max(MIN_SIGHT, CardDefs[card].range + Arena.TILE / 2)
+
+    private fun sees(unit: UnitData, other: UnitData): Boolean =
+        dist(unit.x, unit.y, other.x, other.y) - unit.radius - other.radius <= sightRange(unit.card)
 
     /** Elixir regeneration multiplier: 1x for the first two minutes, 2x for the last minute and in overtime. */
     fun elixirRate(state: GameState): Float =
@@ -173,7 +179,7 @@ object GameLogic {
         // Focus: keep the current target while it is alive and (for troops) still in sight.
         if (unit.focusUnit != 0) {
             val f = state.units.firstOrNull { it.id == unit.focusUnit && it.owner == opp && it.alive }
-            if (f != null && distSq(unit.x, unit.y, f.x, f.y) <= SIGHT_RANGE * SIGHT_RANGE) return f
+            if (f != null && sees(unit, f)) return f
             unit.focusUnit = 0
         }
         if (unit.focusTower >= 0) {
@@ -188,20 +194,20 @@ object GameLogic {
             TargetType.ALL       -> state.units.filter { it.owner == opp && it.alive }
         }
 
-        // Line of sight: only enemies within SIGHT_RANGE are noticed; further away the unit simply marches on the towers.
-        val seen = candidateUnits.filter { distSq(unit.x, unit.y, it.x, it.y) <= SIGHT_RANGE * SIGHT_RANGE }
+        // Line of sight: only enemies within the troop's sight range are noticed; otherwise it marches on the towers.
+        val seen = candidateUnits.filter { sees(unit, it) }
         val nearestUnit = seen.minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying) }
         if (nearestUnit != null) return nearestUnit
 
         val towers = state.towers.filter { it.owner == opp && it.alive }
-        // Ground troops stay in their lane: the middle bridge leads to the king, a side bridge to that side's princess tower.
+        // Ground troops follow their lane (Arena.laneBridgeX): the middle bridge leads to the king, a side bridge to that side's princess tower.
         if (!unit.isFlying) laneTower(unit.x, towers)?.let { return it }
         return towers.minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying) }
     }
 
     /** The tower a ground unit standing at [x] heads for, or null when that lane's tower is already down. */
     private fun laneTower(x: Float, towers: List<TowerData>): TowerData? {
-        val lane = Arena.nearestBridgeX(x)
+        val lane = Arena.laneBridgeX(x)
         return if (lane == Arena.CENTER_BRIDGE_X) towers.firstOrNull { it.type == TowerType.KING }
         else towers.filter { it.type == TowerType.PRINCESS }.minByOrNull { abs(it.x - lane) }?.takeIf { abs(it.x - lane) < Arena.TILE }
     }

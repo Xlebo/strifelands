@@ -140,17 +140,57 @@ class MapTest {
         // Enemy just inside sight: the knight walks sideways towards it.
         val near = quiet()
         val k1 = knight(near, 0, 100f, 100f)
-        knight(near, 1, 100f + GameLogic.SIGHT_RANGE - 5f, 100f)
+        knight(near, 1, 100f + GameLogic.sightRange(CardType.KNIGHT) + 80f - 5f, 100f)       // hitbox edges 5 inside the sight range
         GameLogic.tick(near)
         assertTrue(k1.x > 100f && k1.y == 100f, "should head for the enemy (x=${k1.x}, y=${k1.y})")
 
         // Enemy just out of sight: the knight ignores it and marches up the lane.
         val far = quiet()
         val k2 = knight(far, 0, 100f, 100f)
-        knight(far, 1, 100f + GameLogic.SIGHT_RANGE + 50f, 100f)
+        knight(far, 1, 100f + GameLogic.sightRange(CardType.KNIGHT) + 80f + 20f, 100f)    // 20 outside
         GameLogic.tick(far)
         assertTrue(k2.y > 100f, "should march towards the enemy towers (y=${k2.y})")
         assertEquals(100f, k2.x, 0.01f)
+    }
+
+    @Test fun `sight is three tiles, or the range plus half a tile for ranged troops`() {
+        assertEquals(300f, GameLogic.sightRange(CardType.KNIGHT))
+        assertEquals(300f, GameLogic.sightRange(CardType.GOBLINS))
+        for (c in listOf(CardType.ARCHER, CardType.MUSKETEER, CardType.SPEAR_GOBLINS, CardType.SHARPSHOOTER))
+            assertEquals(maxOf(300f, CardDefs[c].range + 50f), GameLogic.sightRange(c), "$c")
+        assertTrue(GameLogic.sightRange(CardType.SHARPSHOOTER) > GameLogic.sightRange(CardType.KNIGHT))
+    }
+
+    @Test fun `a ranged troop sees an enemy that a melee troop does not`() {
+        // enemy 400 away centre to centre: beyond a knight's 3 tiles, inside an archer's 5
+        val s = quiet()
+        val knight = knight(s, 0, 300f, 100f)
+        val archer = knight(s, 0, 700f, 100f, CardType.ARCHER)
+        knight(s, 1, 300f, 100f + 400f)
+        knight(s, 1, 700f, 100f + 400f)
+        GameLogic.tick(s)
+        assertEquals(0, knight.focusUnit, "the knight does not see it")
+        assertTrue(archer.focusUnit != 0, "the archer does")
+    }
+
+    @Test fun `with nobody in sight only troops close to the middle bridge take it`() {
+        fun firstTower(x: Float): TowerData? {
+            val s = quiet()
+            knight(s, 0, x, 120f)
+            return firstTowerHit(s, 2800)
+        }
+        // 190 from the middle bridge's centre: middle lane -> king tower
+        assertEquals(com.yourgame.shared.TowerType.KING, firstTower(310f)?.type)
+        assertEquals(com.yourgame.shared.TowerType.KING, firstTower(690f)?.type)
+        // 210 away: side lane -> that side's princess tower
+        val left = firstTower(290f); assertEquals(com.yourgame.shared.TowerType.PRINCESS, left?.type); assertEquals(Arena.PRINCESS_LEFT_X, left?.x)
+        val right = firstTower(710f); assertEquals(com.yourgame.shared.TowerType.PRINCESS, right?.type); assertEquals(Arena.PRINCESS_RIGHT_X, right?.x)
+    }
+
+    @Test fun `lane bridge rule`() {
+        assertEquals(500f, Arena.laneBridgeX(500f)); assertEquals(500f, Arena.laneBridgeX(300f)); assertEquals(500f, Arena.laneBridgeX(700f))
+        assertEquals(100f, Arena.laneBridgeX(299f)); assertEquals(900f, Arena.laneBridgeX(701f))
+        assertEquals(100f, Arena.laneBridgeX(-100f)); assertEquals(900f, Arena.laneBridgeX(1100f))
     }
 
     @Test fun `troops placed next to the river do not start inside it`() {

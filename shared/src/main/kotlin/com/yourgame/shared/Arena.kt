@@ -105,6 +105,16 @@ object Arena {
     const val PRINCESS_RADIUS = 90f
     const val KING_RADIUS = 110f
 
+    /** Only troops standing within this distance (2 tiles) of the middle bridge's centre use it when marching on the towers. */
+    const val CENTER_LANE_REACH = 2 * TILE
+
+    /**
+     * The bridge a troop with nothing to fight marches to from x = [x]: the middle one only when it is close
+     * ([CENTER_LANE_REACH]), otherwise the side bridge on its own side.
+     */
+    fun laneBridgeX(x: Float): Float =
+        if (abs(x - CENTER_BRIDGE_X) <= CENTER_LANE_REACH) CENTER_BRIDGE_X else if (x < CENTER_BRIDGE_X) BRIDGES.first() else BRIDGES.last()
+
     fun nearestBridgeX(x: Float): Float = BRIDGES.minByOrNull { abs(it - x) }!!
     fun onBridge(x: Float, slack: Float = 0f) = BRIDGES.any { abs(it - x) <= BRIDGE_HALF + slack }
 }

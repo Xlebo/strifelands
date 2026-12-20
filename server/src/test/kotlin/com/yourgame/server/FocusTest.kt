@@ -68,7 +68,7 @@ class FocusTest {
     @Test fun `a troop keeps its target when a nearer enemy appears`() {
         val s = GameState(); s.towers.forEach { it.attackCooldown = 1_000_000 }
         val knight = add(s, 0, 300f, 300f, CardType.KNIGHT)
-        val first = add(s, 1, 300f, 700f, CardType.KNIGHT)             // 400 away, in sight
+        val first = add(s, 1, 300f, 650f, CardType.KNIGHT)             // 350 away (hitbox edges 270), in sight
         GameLogic.tick(s)
         assertEquals(first.id, knight.focusUnit)
         val nearer = add(s, 1, 300f, 450f, CardType.ARCHER)
@@ -81,7 +81,7 @@ class FocusTest {
     @Test fun `a troop lets go of a target that leaves its sight`() {
         val s = GameState(); s.towers.forEach { it.attackCooldown = 1_000_000 }
         val knight = add(s, 0, 300f, 300f, CardType.KNIGHT)
-        val first = add(s, 1, 300f, 700f, CardType.KNIGHT)
+        val first = add(s, 1, 300f, 650f, CardType.KNIGHT)
         GameLogic.tick(s)
         assertEquals(first.id, knight.focusUnit)
         first.x = 300f; first.y = 1500f
@@ -105,7 +105,7 @@ class FocusTest {
     @Test fun `zap resets the focus of what it stuns`() {
         val s = GameState(); s.towers.forEach { it.attackCooldown = 1_000_000 }
         val knight = add(s, 1, 300f, 1100f, CardType.KNIGHT)
-        val enemy = add(s, 0, 300f, 700f, CardType.KNIGHT)
+        val enemy = add(s, 0, 300f, 850f, CardType.KNIGHT)
         GameLogic.tick(s)
         assertEquals(enemy.id, knight.focusUnit)
         s.elixir[0] = MAX_ELIXIR
