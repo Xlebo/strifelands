@@ -491,7 +491,7 @@ class GameLogicTest {
         // tower: half a tile less than the distance to the bridge; castle cannon: just short of the tower on the other side (see CastleTest)
         assertEquals(Arena.RIVER_Y0 - Arena.towerY(0) - Arena.TILE / 2, TOWER_RANGE)
         assertEquals(800f, TOWER_RANGE)
-        assertEquals(650f, CASTLE_RANGE)
+        assertEquals(740f, CASTLE_RANGE)
     }
 
     @Test fun `ranged troops are tuned against the tower range`() {

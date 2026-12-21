@@ -49,18 +49,29 @@ class CastleTest {
         assertTrue(dmg >= 2 * CASTLE_DAMAGE, "two cannons deal damage")
     }
 
-    @Test fun `each cannon covers the tower on its side but just misses the other`() {
+    private fun shotsAt(distFromFootprint: Float): Boolean {
+        val s = GameState(); val c = castle(s, 0); c.active = true
+        s.towers.filter { it !== c }.forEach { it.attackCooldown = 1_000_000 }
+        val r = Footprints.unitRadius(CardType.RIFLEMAN)
+        // a Rifleman of player 1 right in front of the middle of the castle, [distFromFootprint] (edge to edge) from its front edge
+        s.units += UnitData(1, CardType.RIFLEMAN, c.x, c.y + Arena.towerHalfH(TowerType.CASTLE) + distFromFootprint + r, 100_000, 100_000, 1, attackCooldown = 1_000_000)
+        GameLogic.tick(s)
+        return s.attackEvents.any { it.towerIndex == s.towers.indexOf(c) }
+    }
+
+    @Test fun `a Rifleman in front of the middle of the castle that shoots it is shot back`() {
+        assertTrue(CASTLE_RANGE >= RIFLEMAN_RANGE, "the cannons reach at least as far as a Rifleman")
+        assertEquals(RIFLEMAN_RANGE, CardDefs[CardType.RIFLEMAN].range)
+        assertTrue(shotsAt(RIFLEMAN_RANGE), "a Rifleman in its own firing position")
+        assertFalse(shotsAt(RIFLEMAN_RANGE + 200f), "far away it is left alone")
+        assertEquals(740f, CASTLE_RANGE)
+    }
+
+    @Test fun `each cannon covers the whole tower on its side`() {
         val c = GameState().towers.first { it.type == TowerType.CASTLE }
-        val left = c.guns[0]; val right = c.guns[1]
-        fun reach(g: TowerData.Gun, towerX: Float) = Arena.distToTower(TowerType.TOWER, towerX, Arena.towerY(0), g.x, g.y)
-        // The farthest corner of the near tower is still in range, the nearest point of the far one is not (but only just).
         fun farCorner(g: TowerData.Gun, towerX: Float) = listOf(-1, 1).flatMap { sx -> listOf(-1, 1).map { sy ->
             Math.hypot((towerX + sx * 150f - g.x).toDouble(), (Arena.towerY(0) + sy * 150f - g.y).toDouble()).toFloat() } }.max()
-        assertTrue(farCorner(left, Arena.TOWER_LEFT_X) <= CASTLE_RANGE, "left cannon covers the left tower")
-        assertTrue(farCorner(right, Arena.TOWER_RIGHT_X) <= CASTLE_RANGE, "right cannon covers the right tower")
-        assertTrue(reach(left, Arena.TOWER_RIGHT_X) > CASTLE_RANGE, "left cannon does not reach the right tower")
-        assertTrue(reach(right, Arena.TOWER_LEFT_X) > CASTLE_RANGE, "right cannon does not reach the left tower")
-        assertTrue(reach(left, Arena.TOWER_RIGHT_X) - CASTLE_RANGE < 60f, "it misses only narrowly")
-        assertEquals(CardDefs[CardType.RIFLEMAN].range, CASTLE_RANGE, "same reach as a Rifleman")
+        assertTrue(farCorner(c.guns[0], Arena.TOWER_LEFT_X) <= CASTLE_RANGE)
+        assertTrue(farCorner(c.guns[1], Arena.TOWER_RIGHT_X) <= CASTLE_RANGE)
     }
 }

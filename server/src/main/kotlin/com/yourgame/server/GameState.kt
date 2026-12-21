@@ -15,8 +15,19 @@ const val DRAW = 2
 
 /** A tower reaches half a tile less than the walk to the nearest end of the bridge in front of it (so not onto the bridge itself). */
 val TOWER_RANGE: Float = Arena.RIVER_Y0 - Arena.towerY(0) - Arena.TILE / 2
-/** A castle cannon reaches as far as a Rifleman (a tower reach minus one and a half tiles), to the edge of the target's hitbox. */
-val CASTLE_RANGE: Float = TOWER_RANGE - 1.5f * Arena.TILE
+/** A Rifleman reaches a tower reach minus one and a half tiles. */
+val RIFLEMAN_RANGE: Float = TOWER_RANGE - 1.5f * Arena.TILE
+/**
+ * A castle cannon (measured from the cannon, to the edge of the target's hitbox) must reach a Rifleman that stands right in
+ * front of the middle of the castle and shoots at it (rounded up to 10). That is further than the Rifleman itself shoots,
+ * because the cannons stand to the sides; it also reaches troops that attack the tower on the other side from the inside.
+ */
+val CASTLE_RANGE: Float = run {
+    val r = Footprints.unitRadius(CardType.RIFLEMAN)
+    val rifleY = Arena.castleY(0) + Arena.towerHalfH(TowerType.CASTLE) + RIFLEMAN_RANGE + r
+    val need = Math.hypot((Arena.CASTLE_X - Arena.cannonX(0)).toDouble(), (rifleY - Arena.cannonY(0)).toDouble()).toFloat() - r
+    Math.ceil(need / 10.0).toFloat() * 10f
+}
 const val TOWER_DAMAGE = 75
 const val CASTLE_DAMAGE     = 60
 const val TOWER_ATTACK_TICKS = 20       // 1 attack / sec
