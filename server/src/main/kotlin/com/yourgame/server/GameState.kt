@@ -91,7 +91,10 @@ data class TowerData(
 /** A spell in flight: its damage lands when [ticksLeft] reaches 0. */
 class PendingSpell(val owner: Int, val x: Float, val y: Float, val radius: Float, val damage: Int, var ticksLeft: Int, val stunTicks: Int = 0)
 
-class GameState(val rnd: kotlin.random.Random = kotlin.random.Random.Default) {
+/** The random source of a match: unpredictable, unless the `game.seed` system property is set (the test task sets it). */
+private fun defaultRandom(): kotlin.random.Random = System.getProperty("game.seed")?.toIntOrNull()?.let { kotlin.random.Random(it) } ?: kotlin.random.Random.Default
+
+class GameState(val rnd: kotlin.random.Random = defaultRandom()) {
     @Volatile var tick = 0
     /** Time left in the current phase: regular time, or the overtime minute once [overtime] is set. */
     @Volatile var timeRemainingMs = GAME_DURATION_MS

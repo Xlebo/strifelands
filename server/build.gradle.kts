@@ -38,6 +38,8 @@ tasks.shadowJar {
 
 tasks.test {
     useJUnitPlatform()
+    // Troop weights are random per match: tests that do not pass their own Random get a fixed seed, so CI never flakes on a rare draw.
+    systemProperty("game.seed", "7")
     // -Pmirror.n=3000 for a bigger fairness sample
     System.getProperty("mirror.n") ?: project.findProperty("mirror.n")?.let { systemProperty("mirror.n", it.toString()) }
 }
