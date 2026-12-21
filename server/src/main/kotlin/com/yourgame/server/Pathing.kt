@@ -21,8 +21,11 @@ object Pathing {
     private fun bridgeFor(x: Float, tx: Float): Float =
         Arena.BRIDGES.minByOrNull { abs(x - it) + abs(it - tx) }!!
 
-    /** The next point a ground unit at ([x], [y]) should walk to on its way to ([tx], [ty]). */
-    fun waypoint(x: Float, y: Float, tx: Float, ty: Float): Waypoint {
+    /**
+     * The next point a ground unit at ([x], [y]) should walk to on its way to ([tx], [ty]). A unit that marches on the towers
+     * passes its lane's bridge as [bridgeX], so its route stays the same when the tower it was heading for falls.
+     */
+    fun waypoint(x: Float, y: Float, tx: Float, ty: Float, bridgeX: Float? = null): Waypoint {
         val mine = Arena.side(y)
         val theirs = Arena.side(ty)
 
@@ -34,19 +37,19 @@ object Pathing {
         }
         if (theirs == mine || theirs == Arena.ON_RIVER) return Waypoint(tx, ty)
 
-        val bx = bridgeFor(x, tx)
+        val bx = bridgeX ?: bridgeFor(x, tx)
         val entryY = if (mine == 0) Arena.RIVER_Y0 - MARGIN else Arena.RIVER_Y1 + MARGIN
         val exitY = if (mine == 0) Arena.RIVER_Y1 + MARGIN else Arena.RIVER_Y0 - MARGIN
         return if (abs(x - bx) > ALIGN) Waypoint(bx, entryY) else Waypoint(bx, exitY)
     }
 
     /** Walking distance from ([x], [y]) to ([tx], [ty]): straight for flyers, around the river via the best bridge for ground units. */
-    fun distance(x: Float, y: Float, tx: Float, ty: Float, flying: Boolean): Float {
+    fun distance(x: Float, y: Float, tx: Float, ty: Float, flying: Boolean, bridgeX: Float? = null): Float {
         val straight = hypot(tx - x, ty - y)
         if (flying) return straight
         val mine = Arena.side(y); val theirs = Arena.side(ty)
         if (mine == theirs || mine == Arena.ON_RIVER || theirs == Arena.ON_RIVER) return straight
-        val bx = bridgeFor(x, tx)
+        val bx = bridgeX ?: bridgeFor(x, tx)
         val entryY = if (mine == 0) Arena.RIVER_Y0 - MARGIN else Arena.RIVER_Y1 + MARGIN
         val exitY = if (mine == 0) Arena.RIVER_Y1 + MARGIN else Arena.RIVER_Y0 - MARGIN
         return hypot(bx - x, entryY - y) + abs(exitY - entryY) + hypot(tx - bx, ty - exitY)

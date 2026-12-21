@@ -79,6 +79,33 @@ class MapTest {
         assertFalse(hit.type == com.yourgame.shared.TowerType.PRINCESS && hit.x == Arena.PRINCESS_LEFT_X)
     }
 
+    @Test fun `the route stays on the lane's bridge when the lane's tower has fallen`() {
+        for (laneX in listOf(Arena.PRINCESS_LEFT_X, Arena.PRINCESS_RIGHT_X)) {
+            val s = quiet()
+            s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == laneX }.hp = 0
+            val u = knight(s, 0, laneX, 1000f)
+            var xAtRiver = Float.NaN; var maxDrift = 0f
+            repeat(1500) {
+                GameLogic.tick(s)
+                if (u.y < Arena.RIVER_Y0) maxDrift = maxOf(maxDrift, abs(u.x - laneX))
+                if (Arena.side(u.y) == Arena.ON_RIVER && xAtRiver.isNaN()) xAtRiver = u.x
+            }
+            assertTrue(abs(xAtRiver - laneX) <= Arena.BRIDGE_HALF, "crossed at x=$xAtRiver instead of the bridge at $laneX")
+            assertTrue(maxDrift < 30f, "no sideways turn on the way to the bridge (drift $maxDrift)")
+        }
+    }
+
+    @Test fun `the route also stays when the tower falls while the troop is on its way`() {
+        val s = quiet()
+        val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }
+        val u = knight(s, 0, Arena.PRINCESS_LEFT_X, 700f)
+        repeat(200) { GameLogic.tick(s) }
+        tower.hp = 0
+        var xAtRiver = Float.NaN
+        repeat(1200) { GameLogic.tick(s); if (Arena.side(u.y) == Arena.ON_RIVER && xAtRiver.isNaN()) xAtRiver = u.x }
+        assertTrue(abs(xAtRiver - Arena.PRINCESS_LEFT_X) <= Arena.BRIDGE_HALF, "crossed at x=$xAtRiver")
+    }
+
     @Test fun `the princess towers stand beside the side bridges`() {
         val s = GameState()
         assertEquals(Arena.princessY(0), s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)

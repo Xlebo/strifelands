@@ -81,7 +81,8 @@ object GameLogic {
             } else {
                 if (unit.isFlying) moves += stepToward(unit, tx, ty, def.speed / 20f)
                 else {
-                    val wp = Pathing.waypoint(unit.x, unit.y, tx, ty)
+                    // Marching on a tower: keep to the lane's bridge, also when the tower of that lane has fallen.
+                    val wp = Pathing.waypoint(unit.x, unit.y, tx, ty, if (target is TowerData) Arena.laneBridgeX(unit.x) else null)
                     moves += stepToward(unit, wp.x, wp.y, def.speed / 20f)
                 }
             }
@@ -202,7 +203,9 @@ object GameLogic {
         val towers = state.towers.filter { it.owner == opp && it.alive }
         // Ground troops follow their lane (Arena.laneBridgeX): the middle bridge leads to the king, a side bridge to that side's princess tower.
         if (!unit.isFlying) laneTower(unit.x, towers)?.let { return it }
-        return towers.minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying) }
+        // The lane's tower is down (or the unit flies): the nearest remaining tower, still by way of the lane's bridge for ground troops.
+        val bridge = if (unit.isFlying) null else Arena.laneBridgeX(unit.x)
+        return towers.minByOrNull { Pathing.distance(unit.x, unit.y, it.x, it.y, unit.isFlying, bridge) }
     }
 
     /** The tower a ground unit standing at [x] heads for, or null when that lane's tower is already down. */
