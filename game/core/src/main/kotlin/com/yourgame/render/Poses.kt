@@ -59,7 +59,7 @@ object Poses {
         idle(rig, a)
 
         when (card) {
-            CardType.KNIGHT, CardType.RAIDERS, CardType.IRONCLAD, CardType.SCAMPS, CardType.SLINGERS -> {
+            CardType.KNIGHT, CardType.RAIDERS, CardType.IRONCLAD, CardType.SCAMPS, CardType.SLINGERS, CardType.SKELETONS -> {
                 val heavy = card == CardType.IRONCLAD
                 walkCycle(rig, a, legAmp = 0.85f, armAmp = 0.55f, bob = 2.4f, lean = 0.06f)
                 if (attacking) {

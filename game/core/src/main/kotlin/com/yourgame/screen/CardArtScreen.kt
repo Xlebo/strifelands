@@ -49,6 +49,7 @@ class CardArtScreen(private val game: StrifelandsGame, private val outDir: Strin
         CardType.SHOCK           to Spec(96f, 0f, -1f, emptyList()),
         CardType.SCAMPS       to Spec(84f, 20f, 0.26f, listOf(Item(-20f, 0f, -8f), Item(2f, 0f, 10f), Item(22f, 0f, -6f))),
         CardType.SLINGERS to Spec(96f, 24f, 0.2f, listOf(Item(-20f, 0f, -8f), Item(2f, 0f, 10f), Item(22f, 0f, -6f))),
+        CardType.SKELETONS to Spec(100f, 22f, 0.26f, listOf(Item(-26f, 0f, -10f), Item(0f, 0f, 8f), Item(26f, 0f, -8f), Item(-12f, 0f, 24f), Item(14f, 0f, 22f))),
         CardType.SHARPSHOOTER  to Spec(100f, 32f, 0.36f, listOf(Item(0f, 0f, 0f))),
     )
 

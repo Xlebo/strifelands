@@ -419,6 +419,28 @@ def make_scamp():
     write_model('scamp', n['root'])
 
 
+BONE = hexc('e8e2cc')
+BONE_DARK = hexc('b9b090')
+
+
+def make_skeleton():
+    """A small walking skeleton: thin bone limbs, ribs, dark eye sockets, a rusty blade. Eight of them make one card."""
+    n = humanoid(BONE, (9, 10, 6), BONE, 11, 2.6, BONE, BONE_DARK, 6.0, 10, 2.4, BONE, 1.8, -15, -55)
+    body, head = n['body'], n['head']
+    for k in range(3):                                                              # ribs
+        body.box((10.4, 1.0, 6.8), (0, 2.2 + k * 2.8, 0), BONE_DARK)
+    body.box((3.4, 3.4, 4.0), (0, -1.2, 0), BONE_DARK)                              # pelvis
+    for sx in (-1, 1):
+        head.box((2.2, 2.4, 1.0), (sx * 2.2, 5.6, 5.0), BLACK)                       # eye sockets
+    head.box((3.6, 0.9, 1.0), (0, 2.2, 5.0), BLACK)                                  # teeth gap
+    head.box((4.6, 2.0, 4.0), (0, 1.8, 2.4), BONE)                                   # jaw
+    hr = n['hand_r'].group((-40, 0, 0))                                              # rusty blade
+    hr.box((1.6, 1.6, 3.5), (0, 0, 0), BROWN_DARK)
+    hr.box((4.2, 1.0, 1.0), (0, 0, 2.0), BROWN)
+    hr.box((1.4, 0.8, 10), (0, 0, 7.5), hexc('8a6e4f'))
+    write_model('skeleton', n['root'])
+
+
 def make_slinger():
     n = scamp_base(headband=True)
     hr = n['hand_r'].group((-40, 0, 0))                                             # spear
@@ -677,7 +699,7 @@ def make_blast():
 
 if __name__ == '__main__':
     for fn in (make_knight, make_raider, make_archer, make_giant, make_rifleman, make_ironclad, make_bat,
-               make_scamp, make_slinger, make_sharpshooter, make_bolt,
+               make_scamp, make_skeleton, make_slinger, make_sharpshooter, make_bolt,
                make_tower, make_castle, make_ruins,
                make_arrow, make_bullet, make_cannonball, make_orb, make_fireball, make_blast):
         fn()

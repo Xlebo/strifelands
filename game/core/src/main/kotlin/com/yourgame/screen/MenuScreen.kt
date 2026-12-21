@@ -23,7 +23,7 @@ import com.yourgame.ui.CardHandUI
 /**
  * Home screen with a bottom tab bar:
  *  - BATTLE: pick PvP or a bot (and its personality), then PLAY
- *  - DECK: pick which 8 of the 12 cards you take into battle (tap a deck slot, then a card from the collection)
+ *  - DECK: pick which 8 of the 13 cards you take into battle (tap a deck slot, then a card from the collection)
  * Choices are saved on every change.
  */
 class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
@@ -233,9 +233,10 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         val cols = 4
         val gap = u * 0.025f
         val cw = (minOf(w, u) - gap * (cols + 1)) / cols
-        // 5 card rows (2 deck + 3 collection) plus the headings must fit between the tab bar and the top.
+        // Card rows (2 for the deck + as many as the collection needs) plus the headings must fit between the tab bar and the top.
+        val rows = 2 + (CardType.entries.size + cols - 1) / cols
         val headings = u * 0.22f
-        val ch = minOf(cw * 1.3f, (h - tabH - headings - u * 0.07f - 4 * gap) / 5f)
+        val ch = minOf(cw * 1.3f, (h - tabH - headings - u * 0.07f - (rows - 1) * gap) / rows)
         val left = (w - (cols * cw + (cols - 1) * gap)) / 2f
 
         fun cell(i: Int) = left + (i % cols) * (cw + gap)

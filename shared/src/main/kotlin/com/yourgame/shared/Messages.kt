@@ -14,7 +14,8 @@ val GameJson = Json {
 
 enum class CardType {
     KNIGHT, ARCHER, GIANT, FIREBALL, BATS, RAIDERS, RIFLEMAN, IRONCLAD,
-    SHOCK, SCAMPS, SLINGERS, SHARPSHOOTER,   // added with deck building: the pool is now 12 cards
+    SHOCK, SCAMPS, SLINGERS, SHARPSHOOTER,   // added with deck building
+    SKELETONS,                               // the pool is now 13 cards
 }
 
 /** How a match is made: against another player, or against a server-side bot. */

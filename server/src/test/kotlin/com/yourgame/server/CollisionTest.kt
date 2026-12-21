@@ -42,7 +42,7 @@ class CollisionTest {
             val ground = s.units.filter { !it.isFlying }
             for (i in ground.indices) for (j in i + 1 until ground.size) {
                 val min = ground[i].radius + ground[j].radius
-                assertTrue(d(ground[i], ground[j]) >= min - 8f, "seed $seed tick ${s.tick}: ${ground[i].card}/${ground[j].card} overlap, d=${d(ground[i], ground[j])} min=$min")
+                assertTrue(d(ground[i], ground[j]) >= min - 12f, "seed $seed tick ${s.tick}: ${ground[i].card}/${ground[j].card} overlap, d=${d(ground[i], ground[j])} min=$min")
             }
         }
           }

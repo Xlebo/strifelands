@@ -72,3 +72,51 @@ class WeightTest {
         assertEquals(800f, a.x, 0.01f); assertEquals(800f, b.x, 0.01f)
     }
 }
+
+/** The skeleton horde and side-by-side walking of the slim classes on a one-tile bridge. */
+class HordeTest {
+    @Test fun `skeletons are a horde of eight tiny troops that do not start on top of each other`() {
+        val s = GameState(Random(3)).also { it.elixir[0] = 10f }
+        GameLogic.tryPlay(s, 0, CardType.SKELETONS, 950f, 1050f)
+        val us = s.units.filter { it.card == CardType.SKELETONS }
+        assertEquals(8, us.size)
+        assertEquals(Footprints.WeightClass.TINY.radius, us.first().radius)
+        for (i in us.indices) for (j in i + 1 until us.size) assertTrue(Math.hypot((us[i].x - us[j].x).toDouble(), (us[i].y - us[j].y).toDouble()) >= 2 * us[i].radius - 1.0)
+    }
+
+    @Test fun `two tiny or two light troops fit side by side in the lane of a bridge, wider ones do not`() {
+        for (card in listOf(CardType.SCAMPS, CardType.ARCHER)) {
+            val s = GameState(Random(1))
+            val a = UnitData(1, card, 940f, 1500f, 100, 100, 0); val b = UnitData(2, card, 960f, 1500f, 100, 100, 0)
+            s.units += a; s.units += b
+            repeat(4) { Collisions.resolve(s) }
+            assertTrue(Math.abs(a.x - b.x) >= a.radius + b.radius - 0.6f && Math.abs(a.y - b.y) < 6f, "$card abreast: ${a.x},${a.y} / ${b.x},${b.y}")
+            assertTrue(a.x in 900f..1000f && b.x in 900f..1000f, "both still on the bridge")
+        }
+        val s = GameState(Random(1))
+        val a = UnitData(1, CardType.RAIDERS, 940f, 1500f, 100, 100, 0); val b = UnitData(2, CardType.RAIDERS, 960f, 1500f, 100, 100, 0)
+        s.units += a; s.units += b
+        repeat(4) { Collisions.resolve(s) }
+        assertTrue(Math.abs(a.y - b.y) > 40f && Math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) >= a.radius + b.radius - 1.0, "raiders queue single file")
+    }
+
+    @Test fun `a horde of skeletons crosses the middle bridge without jumps`() {
+        for (seed in 1..6) {
+            val s = GameState(Random(seed)).also { it.elixir[0] = 10f }
+            s.towers.forEach { it.attackCooldown = 1_000_000 }
+            GameLogic.tryPlay(s, 0, CardType.SKELETONS, 950f, 1250f)
+            val us = s.units.toList(); val prev = HashMap<Int, FloatArray>()
+            var done = -1
+            for (t in 0 until 500) {
+                GameLogic.tick(s)
+                for (u in us) {
+                    val p = prev[u.id]
+                    if (p != null && t >= 10) assertTrue(Math.hypot((u.x - p[0]).toDouble(), (u.y - p[1]).toDouble()) <= CardDefs[u.card].speed / 20f * 1.6 + 24, "seed $seed t=$t ${u.card} ${u.id} jumped from ${p[0]},${p[1]} to ${u.x},${u.y}")
+                    prev[u.id] = floatArrayOf(u.x, u.y)
+                }
+                if (us.all { it.y > Arena.RIVER_Y1 }) { done = t; break }
+            }
+            assertTrue(done in 0..400, "seed $seed: the horde crossed in $done ticks")
+        }
+    }
+}

@@ -40,6 +40,7 @@ class ModelLibrary {
             CardType.SCAMPS       -> "scamp"
             CardType.SLINGERS -> "slinger"
             CardType.SHARPSHOOTER  -> "sharpshooter"
+            CardType.SKELETONS -> "skeleton"
         }
     }
 }

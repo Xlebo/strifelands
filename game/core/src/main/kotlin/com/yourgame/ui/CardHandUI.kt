@@ -207,6 +207,7 @@ class CardHandUI(private val font: BitmapFont, private val deck: List<CardType> 
             CardType.SCAMPS       to 2,
             CardType.SLINGERS to 2,
             CardType.SHARPSHOOTER  to 5,
+            CardType.SKELETONS to 3,
         )
 
         val LABELS = mapOf(
@@ -222,6 +223,7 @@ class CardHandUI(private val font: BitmapFont, private val deck: List<CardType> 
             CardType.SCAMPS       to "Scamps",
             CardType.SLINGERS to "Slingers",
             CardType.SHARPSHOOTER  to "Sharp",
+            CardType.SKELETONS to "Skeletons",
         )
     }
 }

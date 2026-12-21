@@ -61,8 +61,16 @@ object Collisions {
                 if (d >= min) continue
                 val (ma, mb) = weights(a, b)
                 if (!a.isFlying && Arena.side(a.y) == Arena.ON_RIVER && Arena.side(b.y) == Arena.ON_RIVER) {
-                    // On a bridge nobody can step aside, so troops queue single file: they are pushed apart along the bridge only
-                    // (the lighter one gives way more, so it is the one that backs off).
+                    // Two troops that are slim enough to stand side by side in the lane (together at most a bridge wide: tiny and light
+                    // ones) are pushed apart across the bridge, so they walk abreast. Anything wider queues single file: the pair is pushed
+                    // apart along the bridge only (the lighter one gives way more, so it is the one that backs off).
+                    if (a.radius + b.radius <= 2 * Arena.BRIDGE_HALF - (a.radius + b.radius) + 0.5f) {
+                        val overlapX = sqrt(maxOf(0f, min * min - ey * ey)) - abs(ex)       // how far apart across the bridge they must get to stop touching
+                        if (overlapX <= 0f) continue
+                        val across = if (abs(ex) > 0.01f) sign(ex) else if (a.id < b.id) 1f else -1f
+                        dx[i] -= across * overlapX * mb / (ma + mb); dx[j] += across * overlapX * ma / (ma + mb)
+                        continue
+                    }
                     val need = sqrt(maxOf(0f, min * min - ex * ex))
                     val along = if (abs(ey) > 0.001f) sign(ey) else if (a.id < b.id) 1f else -1f
                     val overlapY = need - abs(ey)
