@@ -9,7 +9,7 @@ import kotlin.test.*
 class BotTournamentTest {
     private val seeds = 0 until 40
 
-    private class Tally { var wins = 0; var games = 0; var kingKills = 0 }
+    private class Tally { var wins = 0; var games = 0; var castleKills = 0 }
 
     @Test fun `tournament report`() {
         val names = allBots(0).map { it.name }
@@ -20,20 +20,20 @@ class BotTournamentTest {
         for (a in names.indices) {
             sb.append(names[a].padEnd(10))
             for (b in names.indices) {
-                var wins = 0; var kings = 0
+                var wins = 0; var castles = 0
                 for (seed in seeds) {
                     val r = MatchSimulator.run(allBots(seed)[a], allBots(seed + 1000)[b], seed = seed)
                     if (r.winner == 0) wins++
-                    if (r.byKing) kings++
+                    if (r.byCastle) castles++
                     seat[0][1]++; seat[0][0] += if (r.winner == 0) 1 else 0
                 }
                 sb.append("${100 * wins / seeds.count()}%".padStart(10))
-                row[names[a]]!!.kingKills += kings
+                row[names[a]]!!.castleKills += castles
             }
             sb.append('\n')
         }
         sb.append("player 0 wins overall: ${100 * seat[0][0] / seat[0][1]}%\n")
-        sb.append("king kills per bot as player 0: " + names.joinToString { "$it=${row[it]!!.kingKills}" } + "\n")
+        sb.append("castle kills per bot as player 0: " + names.joinToString { "$it=${row[it]!!.castleKills}" } + "\n")
         println(sb)
     }
 

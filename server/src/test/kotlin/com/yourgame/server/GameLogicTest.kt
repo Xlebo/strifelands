@@ -55,7 +55,7 @@ class GameLogicTest {
 
     @Test fun `unequal towers at the end of regular time end the match without overtime`() {
         val state = GameState().also { it.timeRemainingMs = TICK_MS }
-        state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }.hp = 0
+        state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }.hp = 0
         GameLogic.tick(state)
         assertFalse(state.overtime)
         assertTrue(state.isOver())
@@ -65,7 +65,7 @@ class GameLogicTest {
     @Test fun `the first tower to fall in overtime decides the match`() {
         val state = GameState().also { it.overtime = true; it.timeRemainingMs = OVERTIME_MS }
         assertFalse(state.isOver())
-        state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS }.hp = 0
+        state.towers.first { it.owner == 0 && it.type == TowerType.TOWER }.hp = 0
         assertTrue(state.isOver())
         assertEquals(1, state.timerWinner())
     }
@@ -79,8 +79,8 @@ class GameLogicTest {
 
     @Test fun `a tower falling on each side in the same tick keeps overtime going`() {
         val state = GameState().also { it.overtime = true; it.timeRemainingMs = OVERTIME_MS }
-        state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS }.hp = 0
-        state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }.hp = 0
+        state.towers.first { it.owner == 0 && it.type == TowerType.TOWER }.hp = 0
+        state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }.hp = 0
         assertFalse(state.isOver())
     }
 
@@ -204,7 +204,7 @@ class GameLogicTest {
 
     @Test fun `fireball damages tower inside aoe`() {
         val state = GameState()
-        val tower = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
+        val tower = state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }
         GameLogic.applyCardPlay(state, 0, CardType.FIREBALL, tower.x, tower.y)
         landSpells(state)
         assertEquals(1400 - 600, tower.hp)
@@ -279,25 +279,25 @@ class GameLogicTest {
 
     @Test fun `tower attacks nearest enemy unit in range`() {
         val state = GameState()
-        val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
-        isolate(state, p1Princess)
-        // (350, 1800) is inside the left P1 princess' range (650 wu away); the other towers are switched off by isolate(),
+        val p1Tower = state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }
+        isolate(state, p1Tower)
+        // (350, 1800) is inside the left P1 tower' range (650 wu away); the other towers are switched off by isolate(),
         // so only this tower fires.
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
         val unit = state.units[0]
 
         GameLogic.tick(state)
 
-        assertEquals(1200 - PRINCESS_DAMAGE, unit.hp, "Tower should deal exactly PRINCESS_DAMAGE")
-        assertEquals(TOWER_ATTACK_TICKS, p1Princess.attackCooldown, "Tower cooldown should reset")
+        assertEquals(1200 - TOWER_DAMAGE, unit.hp, "Tower should deal exactly TOWER_DAMAGE")
+        assertEquals(TOWER_ATTACK_TICKS, p1Tower.attackCooldown, "Tower cooldown should reset")
     }
 
     @Test fun `tower does not attack unit outside range`() {
         val state = GameState()
-        val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
-        isolate(state, p1Princess)
+        val p1Tower = state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }
+        isolate(state, p1Tower)
         // Place unit outside range (1000 wu > 800 range)
-        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, p1Princess.x, p1Princess.y - 1000f, 1200, 1200, owner = 0)
+        state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, p1Tower.x, p1Tower.y - 1000f, 1200, 1200, owner = 0)
 
         GameLogic.tick(state)
 
@@ -306,16 +306,16 @@ class GameLogicTest {
 
     @Test fun `tower does not attack on cooldown`() {
         val state = GameState()
-        val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
-        isolate(state, p1Princess)
-        p1Princess.attackCooldown = 5  // mid-cooldown
-        // Same isolated position as the attack test — only this princess in range.
+        val p1Tower = state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }
+        isolate(state, p1Tower)
+        p1Tower.attackCooldown = 5  // mid-cooldown
+        // Same isolated position as the attack test — only this tower in range.
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
 
         GameLogic.tick(state)
 
         assertEquals(1200, state.units[0].hp, "Tower should not attack while on cooldown")
-        assertEquals(4, p1Princess.attackCooldown, "Cooldown should decrement by 1")
+        assertEquals(4, p1Tower.attackCooldown, "Cooldown should decrement by 1")
     }
 
     // ── Dead unit removal ─────────────────────────────────────────────────────
@@ -362,12 +362,12 @@ class GameLogicTest {
 
     @Test fun `tower attack emits an event carrying the tower index`() {
         val state = GameState()
-        val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
-        isolate(state, p1Princess)
+        val p1Tower = state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }
+        isolate(state, p1Tower)
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
         GameLogic.tick(state)
         val ev = state.attackEvents.single()
-        assertEquals(state.towers.indexOf(p1Princess), ev.towerIndex)
+        assertEquals(state.towers.indexOf(p1Tower), ev.towerIndex)
         assertEquals(-1, ev.attackerId)
         assertTrue(ev.ranged)
     }
@@ -391,45 +391,45 @@ class GameLogicTest {
 
     // ── Win condition ─────────────────────────────────────────────────────────
 
-    @Test fun `destroying p1 king tower sets winner to 0`() {
+    @Test fun `destroying p1 castle sets winner to 0`() {
         val state = GameState()
-        state.towers.first { it.owner == 1 && it.type == TowerType.KING }.hp = 0
+        state.towers.first { it.owner == 1 && it.type == TowerType.CASTLE }.hp = 0
         GameLogic.tick(state)
         assertEquals(0, state.winner)
     }
 
-    @Test fun `destroying p0 king tower sets winner to 1`() {
+    @Test fun `destroying p0 castle sets winner to 1`() {
         val state = GameState()
-        state.towers.first { it.owner == 0 && it.type == TowerType.KING }.hp = 0
+        state.towers.first { it.owner == 0 && it.type == TowerType.CASTLE }.hp = 0
         GameLogic.tick(state)
         assertEquals(1, state.winner)
     }
 
-    @Test fun `princess tower death alone does not end the game`() {
+    @Test fun `tower death alone does not end the game`() {
         val state = GameState()
-        state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }.hp = 0
+        state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }.hp = 0
         GameLogic.tick(state)
-        assertEquals(-1, state.winner, "Only king destruction ends the game")
+        assertEquals(-1, state.winner, "Only castle destruction ends the game")
     }
 
     // ── Fairness: spells, simultaneity and draws (found by the bot tournaments) ──
 
     @Test fun `fireball does not hurt the casters own units or towers`() {
         val state = GameState()
-        GameLogic.applyCardPlay(state, 0, CardType.KNIGHT, 200f, 200f)       // own knight, next to own princess tower
+        GameLogic.applyCardPlay(state, 0, CardType.KNIGHT, 200f, 200f)       // own knight, next to own tower
         GameLogic.applyCardPlay(state, 1, CardType.KNIGHT, 200f, 200f)       // enemy knight in the same spot
-        val ownTowerHp = state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }.hp
+        val ownTowerHp = state.towers.first { it.owner == 0 && it.type == TowerType.TOWER && it.x == Arena.TOWER_LEFT_X }.hp
         state.elixir[0] = 10f
         GameLogic.tryPlay(state, 0, CardType.FIREBALL, 200f, 200f)
         landSpells(state)
         assertEquals(CardDefs[CardType.KNIGHT].hp, state.units.first { it.owner == 0 }.hp)
         assertEquals(CardDefs[CardType.KNIGHT].hp - CardDefs[CardType.FIREBALL].damage, state.units.first { it.owner == 1 }.hp)
-        assertEquals(ownTowerHp, state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }.hp)
+        assertEquals(ownTowerHp, state.towers.first { it.owner == 0 && it.type == TowerType.TOWER && it.x == Arena.TOWER_LEFT_X }.hp)
     }
 
     @Test fun `fireball still damages enemy towers`() {
         val state = GameState()
-        val enemy = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }
+        val enemy = state.towers.first { it.owner == 1 && it.type == TowerType.TOWER && it.x == Arena.TOWER_LEFT_X }
         state.elixir[0] = 10f
         GameLogic.tryPlay(state, 0, CardType.FIREBALL, enemy.x, enemy.y)
         landSpells(state)
@@ -452,16 +452,16 @@ class GameLogicTest {
 
     @Test fun `timer ending decides by tower count`() {
         val state = GameState().also { it.timeRemainingMs = 0 }
-        state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }.hp = 0
+        state.towers.first { it.owner == 1 && it.type == TowerType.TOWER }.hp = 0
         assertEquals(0, state.timerWinner())
-        state.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS }.hp = 0
-        state.towers.filter { it.owner == 0 && it.type == TowerType.PRINCESS }.last().hp = 0
+        state.towers.first { it.owner == 0 && it.type == TowerType.TOWER }.hp = 0
+        state.towers.filter { it.owner == 0 && it.type == TowerType.TOWER }.last().hp = 0
         assertEquals(1, state.timerWinner())
     }
 
-    @Test fun `both kings falling on the same tick is a draw`() {
+    @Test fun `both castles falling on the same tick is a draw`() {
         val state = GameState()
-        state.towers.filter { it.type == TowerType.KING }.forEach { it.hp = 0 }
+        state.towers.filter { it.type == TowerType.CASTLE }.forEach { it.hp = 0 }
         GameLogic.tick(state)
         assertEquals(DRAW, state.winner)
     }
@@ -488,17 +488,17 @@ class GameLogicTest {
     }
 
     @Test fun `tower ranges follow the map`() {
-        // princess: half a tile less than the distance to the bridge; king: a tile less than the princess
-        assertEquals(Arena.RIVER_Y0 - Arena.princessY(0) - Arena.TILE / 2, PRINCESS_RANGE)
-        assertEquals(PRINCESS_RANGE - Arena.TILE, KING_RANGE)
-        assertEquals(800f, PRINCESS_RANGE); assertEquals(700f, KING_RANGE)
+        // tower: half a tile less than the distance to the bridge; castle cannon: just short of the tower on the other side (see CastleTest)
+        assertEquals(Arena.RIVER_Y0 - Arena.towerY(0) - Arena.TILE / 2, TOWER_RANGE)
+        assertEquals(800f, TOWER_RANGE)
+        assertTrue(CASTLE_RANGE in 650f..720f, "castle range $CASTLE_RANGE")
     }
 
-    @Test fun `ranged troops are tuned against the princess tower range`() {
-        assertEquals(PRINCESS_RANGE + Arena.TILE, CardDefs[CardType.SHARPSHOOTER].range)
-        assertEquals(PRINCESS_RANGE - Arena.TILE, CardDefs[CardType.ARCHER].range)
-        assertEquals(PRINCESS_RANGE - 1.5f * Arena.TILE, CardDefs[CardType.MUSKETEER].range)
-        assertEquals(PRINCESS_RANGE - 2 * Arena.TILE, CardDefs[CardType.SPEAR_GOBLINS].range)
+    @Test fun `ranged troops are tuned against the tower range`() {
+        assertEquals(TOWER_RANGE + Arena.TILE, CardDefs[CardType.SHARPSHOOTER].range)
+        assertEquals(TOWER_RANGE - Arena.TILE, CardDefs[CardType.ARCHER].range)
+        assertEquals(TOWER_RANGE - 1.5f * Arena.TILE, CardDefs[CardType.MUSKETEER].range)
+        assertEquals(TOWER_RANGE - 2 * Arena.TILE, CardDefs[CardType.SPEAR_GOBLINS].range)
     }
 
     @Test fun `goblins are fast and cheap, spear goblins shoot from range`() {

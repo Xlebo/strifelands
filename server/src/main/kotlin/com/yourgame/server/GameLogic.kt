@@ -48,7 +48,8 @@ object GameLogic {
         // Decrease all cooldowns first so units/towers that just finished
         // their cooldown this tick can act immediately
         for (u in state.units)  if (u.attackCooldown  > 0) u.attackCooldown--
-        for (t in state.towers) if (t.attackCooldown > 0) t.attackCooldown--
+        for (t in state.towers) for (g in t.guns) if (g.cooldown > 0) g.cooldown--
+        wakeCastles(state)
 
         // Everything below is decided from the state at the start of the tick and applied afterwards,
         // so list order (= which player's units come first) can never give anyone a free hit.
@@ -95,15 +96,16 @@ object GameLogic {
 
         // Tower auto-attack — targets nearest enemy unit in range
         for ((towerIndex, tower) in state.towers.withIndex()) {
-            if (!tower.alive || tower.attackCooldown > 0) continue
-            val target = towerTarget(tower, state) ?: continue
-            run {
-                tower.focusUnit = target.id
+            if (!tower.alive || !tower.active) continue
+            for ((gunIndex, gun) in tower.guns.withIndex()) {
+                if (gun.cooldown > 0) continue
+                val target = towerTarget(tower, gun, state) ?: continue
+                gun.focusUnit = target.id
                 hits += Hit(target, tower.damage)
-                tower.attackCooldown = TOWER_ATTACK_TICKS
+                gun.cooldown = TOWER_ATTACK_TICKS
                 state.attackEvents += AttackEvent(
                     towerIndex = towerIndex, owner = tower.owner,
-                    fromX = tower.x, fromY = tower.y, toX = target.x, toY = target.y, ranged = true,
+                    fromX = gun.x, fromY = gun.y, toX = target.x, toY = target.y, ranged = true, gun = gunIndex,
                 )
             }
         }
@@ -123,7 +125,7 @@ object GameLogic {
         // Remove dead units
         state.units.removeAll { !it.alive }
 
-        // Win condition: opponent's king tower destroyed
+        // Win condition: opponent's castle destroyed
         checkWin(state)
     }
 
@@ -201,7 +203,7 @@ object GameLogic {
         if (nearestUnit != null) return nearestUnit
 
         val towers = state.towers.filter { it.owner == opp && it.alive }
-        // Ground troops follow their lane (Arena.laneBridgeX): the middle bridge leads to the king, a side bridge to that side's princess tower.
+        // Ground troops follow their lane (Arena.laneBridgeX): the middle bridge leads to the castle, a side bridge to that side's tower.
         if (!unit.isFlying) laneTower(unit.x, towers)?.let { return it }
         // The lane's tower is down (or the unit flies): the nearest remaining tower, still by way of the lane's bridge for ground troops.
         val bridge = if (unit.isFlying) null else Arena.laneBridgeX(unit.x)
@@ -211,22 +213,30 @@ object GameLogic {
     /** The tower a ground unit standing at [x] heads for, or null when that lane's tower is already down. */
     private fun laneTower(x: Float, towers: List<TowerData>): TowerData? {
         val lane = Arena.laneBridgeX(x)
-        return if (lane == Arena.CENTER_BRIDGE_X) towers.firstOrNull { it.type == TowerType.KING }
-        else towers.filter { it.type == TowerType.PRINCESS }.minByOrNull { abs(it.x - lane) }?.takeIf { abs(it.x - lane) < Arena.TILE }
+        return if (lane == Arena.CENTER_BRIDGE_X) towers.firstOrNull { it.type == TowerType.CASTLE }
+        else towers.filter { it.type == TowerType.TOWER }.minByOrNull { abs(it.x - lane) }?.takeIf { abs(it.x - lane) < Arena.TILE }
     }
 
-    private fun inTowerRange(tower: TowerData, u: UnitData) = dist(tower.x, tower.y, u.x, u.y) - u.radius <= tower.range
+    private fun inTowerRange(tower: TowerData, gun: TowerData.Gun, u: UnitData) = dist(gun.x, gun.y, u.x, u.y) - u.radius <= tower.range
 
-    /** The troop a tower shoots: its focus while that is alive and in range, otherwise the nearest enemy troop in range. */
-    private fun towerTarget(tower: TowerData, state: GameState): UnitData? {
-        if (tower.focusUnit != 0) {
-            val f = state.units.firstOrNull { it.id == tower.focusUnit && it.owner != tower.owner && it.alive }
-            if (f != null && inTowerRange(tower, f)) return f
-            tower.focusUnit = 0
+    /** A castle wakes up (for good) when a tower of its side has fallen or it has been damaged. */
+    private fun wakeCastles(state: GameState) {
+        for (c in state.towers) {
+            if (c.type != TowerType.CASTLE || c.active || !c.alive) continue
+            if (c.hp < c.maxHp || state.towers.any { it.owner == c.owner && it.type == TowerType.TOWER && !it.alive }) c.active = true
+        }
+    }
+
+    /** The troop a gun shoots: its focus while that is alive and in range, otherwise the nearest enemy troop in range. */
+    private fun towerTarget(tower: TowerData, gun: TowerData.Gun, state: GameState): UnitData? {
+        if (gun.focusUnit != 0) {
+            val f = state.units.firstOrNull { it.id == gun.focusUnit && it.owner != tower.owner && it.alive }
+            if (f != null && inTowerRange(tower, gun, f)) return f
+            gun.focusUnit = 0
         }
         return state.units
-            .filter { it.owner != tower.owner && it.alive && inTowerRange(tower, it) }
-            .minByOrNull { distSq(tower.x, tower.y, it.x, it.y) }
+            .filter { it.owner != tower.owner && it.alive && inTowerRange(tower, gun, it) }
+            .minByOrNull { distSq(gun.x, gun.y, it.x, it.y) }
     }
 
     private fun dealDamage(target: Any, damage: Int) {
@@ -263,17 +273,17 @@ object GameLogic {
             it.hp = max(0, it.hp - damage); if (stunTicks > 0) { it.attackCooldown = max(it.attackCooldown, stunTicks); it.focusUnit = 0; it.focusTower = -1 }
         }
         state.towers.filter { it.owner == victim && it.distTo(cx, cy) <= radius }.forEach {
-            it.hp = max(0, it.hp - damage); if (stunTicks > 0) { it.attackCooldown = max(it.attackCooldown, stunTicks); it.focusUnit = 0 }
+            it.hp = max(0, it.hp - damage); if (stunTicks > 0) { it.guns.forEach { g -> g.cooldown = max(g.cooldown, stunTicks); g.focusUnit = 0 } }
         }
     }
 
     private fun checkWin(state: GameState) {
-        val p0KingDead = state.towers.any { it.owner == 0 && it.type == TowerType.KING && !it.alive }
-        val p1KingDead = state.towers.any { it.owner == 1 && it.type == TowerType.KING && !it.alive }
+        val p0CastleDead = state.towers.any { it.owner == 0 && it.type == TowerType.CASTLE && !it.alive }
+        val p1CastleDead = state.towers.any { it.owner == 1 && it.type == TowerType.CASTLE && !it.alive }
         when {
-            p0KingDead && p1KingDead -> state.winner = DRAW
-            p1KingDead -> state.winner = 0
-            p0KingDead -> state.winner = 1
+            p0CastleDead && p1CastleDead -> state.winner = DRAW
+            p1CastleDead -> state.winner = 0
+            p0CastleDead -> state.winner = 1
         }
     }
 

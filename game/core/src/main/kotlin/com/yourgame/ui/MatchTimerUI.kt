@@ -34,7 +34,7 @@ class MatchTimerUI(private val font: BitmapFont) {
         unit = maxOf(28f, screenH * 0.036f)
         pillH = unit * 1.6f                 // clock on the top line, the phase label under it
         pillW = unit * 4.6f
-        pillX = screenW - pillW - screenW * 0.015f     // top right corner: leaves the king tower and its HP bar visible
+        pillX = screenW - pillW - screenW * 0.015f     // top right corner: leaves the castle and its HP bar visible
         pillY = screenH - pillH - screenH * 0.008f
     }
 

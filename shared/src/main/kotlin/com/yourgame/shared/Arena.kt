@@ -7,13 +7,13 @@ import kotlin.math.abs
  * (drawing, tap validation). World units; one tile is [TILE] units.
  *
  * Player 0 is at the low-y end, player 1 at the high-y end. A river crosses the middle; ground units can only get
- * over it on one of the three [BRIDGES] (the middle one leads straight to the king towers).
+ * over it on one of the three [BRIDGES] (the middle one leads straight to the castles).
  */
 object Arena {
     const val TILE = 100f
 
-    // The field is 19 x 30 tiles. Across: 2 pad, princess tower (3), 2 pad, king tower (5), 2 pad, princess tower (3), 2 pad.
-    // Along (per side, from the back edge): 1 pad, king tower (3), princess tower (3), 7 tiles to the bridge; then the two-tile river.
+    // The field is 19 x 30 tiles. Across: 2 pad, tower (3), 2 pad, castle (5), 2 pad, tower (3), 2 pad.
+    // Along (per side, from the back edge): 1 pad, castle (3), tower (3), 7 tiles to the bridge; then the two-tile river.
     const val MIN_X = 0f
     const val MAX_X = 1900f
     const val MIN_Y = 0f
@@ -27,18 +27,25 @@ object Arena {
     /** Bridge centres; each bridge is one tile wide and lines up with the centre of a tower (x 300-400, 900-1000, 1500-1600). */
     val BRIDGES = floatArrayOf(350f, 950f, 1550f)
     const val BRIDGE_HALF = 50f
-    /** The middle bridge: troops that take it go straight for the king tower. */
+    /** The middle bridge: troops that take it go straight for the castle. */
     const val CENTER_BRIDGE_X = 950f
 
-    // Towers: the princess towers are 3 x 3 tiles, the king tower 5 wide x 3 deep; each bridge ends at the centre of a tower.
-    const val KING_X = 950f
-    const val PRINCESS_LEFT_X = 350f
-    const val PRINCESS_RIGHT_X = 1550f
-    fun kingY(player: Int) = if (player == 0) 250f else 2750f
-    fun princessY(player: Int) = if (player == 0) 550f else 2450f
+    // Towers: the towers are 3 x 3 tiles, the castle 5 wide x 3 deep; each bridge ends at the centre of a tower.
+    const val CASTLE_X = 950f
+    const val TOWER_LEFT_X = 350f
+    const val TOWER_RIGHT_X = 1550f
+    fun castleY(player: Int) = if (player == 0) 250f else 2750f
+    fun towerY(player: Int) = if (player == 0) 550f else 2450f
+
+    /**
+     * The castle's two cannons stand [CANNON_DX] to the left and right of its centre, on the castle's front edge line.
+     * Each covers the tower on its own side but just misses the tower on the other side (`CASTLE_RANGE` in the server).
+     */
+    const val CANNON_DX = 240f
+    fun cannonX(gun: Int) = if (gun == 0) CASTLE_X - CANNON_DX else CASTLE_X + CANNON_DX
 
     /** Half the width (x) and half the depth (y) of a tower's footprint. */
-    fun towerHalfW(type: TowerType) = if (type == TowerType.KING) 250f else 150f
+    fun towerHalfW(type: TowerType) = if (type == TowerType.CASTLE) 250f else 150f
     fun towerHalfH(@Suppress("UNUSED_PARAMETER") type: TowerType) = 150f
 
     /** Distance from the point ([px], [py]) to the footprint of a tower of [type] centred at ([tx], [ty]); 0 inside it. */
@@ -48,7 +55,7 @@ object Arena {
         return Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
     }
 
-    // Troop placement: whole tiles, the entire own bank (including behind the king tower).
+    // Troop placement: whole tiles, the entire own bank (including behind the castle).
     const val PLACE_MIN_X = MIN_X
     const val PLACE_MAX_X = MAX_X
     fun placementYRange(player: Int): ClosedFloatingPointRange<Float> =

@@ -10,7 +10,7 @@ class FocusTest {
         UnitData(s.nextUnitId(), card, x, y, CardDefs[card].hp, hp, owner, CardDefs[card].isFlying).also { s.units += it }
 
     private fun lonelyTower(s: GameState): TowerData {
-        val t = s.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
+        val t = s.towers.first { it.owner == 1 && it.type == TowerType.TOWER }
         s.towers.filter { it !== t }.forEach { it.attackCooldown = 1_000_000 }
         return t
     }
@@ -91,7 +91,7 @@ class FocusTest {
 
     @Test fun `a troop hitting a tower is not distracted by a passing enemy`() {
         val s = GameState(); s.towers.forEach { it.attackCooldown = 1_000_000 }
-        val tower = s.towers.first { it.owner == 1 && it.type == TowerType.KING }
+        val tower = s.towers.first { it.owner == 1 && it.type == TowerType.CASTLE }
         val knight = add(s, 0, tower.x, tower.y - 150f - 60f, CardType.KNIGHT)
         repeat(30) { GameLogic.tick(s) }
         val idx = s.towers.indexOf(tower)

@@ -9,8 +9,8 @@ import kotlin.test.*
 
 class PlacementPreviewTest {
     private val towers = listOf(
-        TowerState(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X, Arena.princessY(0), 1400, 1400, 0, true),
-        TowerState(TowerType.KING, Arena.KING_X, Arena.kingY(0), 2400, 2400, 0, true),
+        TowerState(TowerType.TOWER, Arena.TOWER_LEFT_X, Arena.towerY(0), 1400, 1400, 0, true),
+        TowerState(TowerType.CASTLE, Arena.CASTLE_X, Arena.castleY(0), 2400, 2400, 0, true),
     )
 
     private fun troop(x: Float, y: Float) = PlacementPreview.of(CardType.KNIGHT, 0, x, y, towers)
@@ -26,7 +26,7 @@ class PlacementPreviewTest {
     }
 
     @Test fun `a tile under a tower suggests the nearest allowed tile`() {
-        val p = assertNotNull(troop(360f, 560f))            // the middle tile of the own 3 x 3 princess tower
+        val p = assertNotNull(troop(360f, 560f))            // the middle tile of the own 3 x 3 tower
         assertTrue(p.suggested)
         assertEquals(350f to 550f, p.aimX to p.aimY)
         assertTrue(Arena.isFreeTroopTile(0, p.x, p.y, towers))
@@ -47,7 +47,7 @@ class PlacementPreviewTest {
         assertNull(troop(550f, 1650f))      // first enemy row: the nearest own row is 3 tiles away
     }
 
-    @Test fun `behind the king tower is allowed`() {
+    @Test fun `behind the castle is allowed`() {
         val p = assertNotNull(troop(950f, 40f))
         assertEquals(50f, p.y); assertFalse(p.suggested)
     }
@@ -62,7 +62,7 @@ class PlacementPreviewTest {
     }
 
     @Test fun `a destroyed tower no longer blocks`() {
-        val rubble = towers.map { if (it.type == TowerType.PRINCESS) it.copy(alive = false) else it }
+        val rubble = towers.map { if (it.type == TowerType.TOWER) it.copy(alive = false) else it }
         val p = assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 360f, 560f, rubble))
         assertFalse(p.suggested)
     }

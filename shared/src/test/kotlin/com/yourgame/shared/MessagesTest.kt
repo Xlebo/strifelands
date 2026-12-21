@@ -95,7 +95,7 @@ class MessagesTest {
 
     @Test
     fun `GameEnded serializes correctly`() {
-        val msg: ServerMessage = GameEnded(winner = 0, reason = GameEndReason.KING_DESTROYED)
+        val msg: ServerMessage = GameEnded(winner = 0, reason = GameEndReason.CASTLE_DESTROYED)
         val json = GameJson.encodeToString(msg)
         assertEquals("""{"type":"GAME_ENDED","winner":0,"reason":"KING_DESTROYED"}""", json)
     }

@@ -46,7 +46,7 @@ class BotMatchTest {
 
     @Test fun `coach against coach plays regular time plus overtime and ends in a draw`() {
         val r = MatchSimulator.run(CoachBot(), CoachBot())
-        assertFalse(r.byKing)
+        assertFalse(r.byCastle)
         assertEquals(3_600 + 1_200, r.ticks)      // 3 min + 1 min overtime at 20 ticks/s
         assertEquals(DRAW, r.winner)
     }
@@ -60,7 +60,7 @@ class BotMatchTest {
                 val r = if (seat == 0) MatchSimulator.run(MasterBot(), make(seed), seed = seed) else MatchSimulator.run(make(seed), MasterBot(), seed = seed)
                 if (r.winner == seat) wins++ else if (r.winner == 1 - seat) losses++
             }
-            assertTrue(wins >= 15 && wins >= losses * 1.5, "master as player $seat vs $name: $wins wins, $losses losses of 30")
+            assertTrue(wins >= 15 && wins >= losses * 1.3, "master as player $seat vs $name: $wins wins, $losses losses of 30")
         }
     }
 

@@ -33,12 +33,13 @@ object Decks {
     )
     fun isValid(deck: List<CardType>?): Boolean = deck != null && deck.size == SIZE && deck.toSet().size == SIZE
 }
-enum class TowerType { KING, PRINCESS }
+/** The castle (5 x 3 tiles, two cannons) and the small towers (3 x 3). The wire names are the old ones, so old clients still parse them. */
+enum class TowerType { @SerialName("KING") CASTLE, @SerialName("PRINCESS") TOWER }
 enum class RejectionReason { NOT_ENOUGH_ELIXIR, INVALID_PLACEMENT, INVALID_CARD }
 enum class GameEndReason {
-    KING_DESTROYED, TIMER_EXPIRED,
+    @SerialName("KING_DESTROYED") CASTLE_DESTROYED, TIMER_EXPIRED,
     FORFEIT,     // a player left, or stayed disconnected past the grace period
-    DRAW,        // nobody won (equal towers at the timer, or both kings fell together); winner = -1
+    DRAW,        // nobody won (equal towers at the timer, or both castles fell together); winner = -1
     ABANDONED,   // the match no longer exists (e.g. server restarted); winner = -1
 }
 
@@ -65,6 +66,8 @@ data class TowerState(
     val maxHp: Int,
     val owner: Int,
     val alive: Boolean,
+    /** A castle sleeps (does not shoot) until one of its towers has fallen or it has taken damage; towers are always active. */
+    val active: Boolean = true,
 )
 
 /** A single attack that landed this tick. Purely cosmetic for the client (damage is already applied). */
@@ -79,6 +82,7 @@ data class AttackEvent(
     val toX: Float,
     val toY: Float,
     val ranged: Boolean = false,    // true -> client launches a projectile
+    val gun: Int = 0,               // which cannon of the castle fired (0 = left, 1 = right as seen from player 0's seat)
 )
 
 /** A spell that detonated this tick. */

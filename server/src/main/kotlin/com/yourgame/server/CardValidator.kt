@@ -24,7 +24,7 @@ object CardValidator {
     // Spells may be cast anywhere in the arena, including the opponent's half.
     fun validSpellTarget(x: Float, y: Float): Boolean = Arena.isSpellTarget(x, y)
 
-    // Troop cards go on the player's own bank, anywhere between the river and the back edge (also behind the king tower),
+    // Troop cards go on the player's own bank, anywhere between the river and the back edge (also behind the castle),
     // always on the centre of a tile, and not on a tile that a standing tower occupies.
     fun validPlacement(state: GameState, playerIndex: Int, x: Float, y: Float): Boolean {
         if (!Arena.isTroopPlacement(playerIndex, x, y)) return false

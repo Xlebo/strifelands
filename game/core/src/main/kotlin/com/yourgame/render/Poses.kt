@@ -137,16 +137,27 @@ object Poses {
         rig.commit()
     }
 
-    /** Princess and king towers. [sinceAttack] is seconds since the last shot (large when idle). */
-    fun poseTower(king: Boolean, rig: Rig, turretYaw: Float, sinceAttack: Float, time: Float) {
+    /**
+     * Towers and the castle. [sinceAttack] is seconds since the last shot of each gun (large when idle); the castle has two cannons
+     * (nodes `turret_<side>` / `cannon_<side>` / `flash_<side>`, [sides] names the side of gun 0 and gun 1) which are stowed
+     * while it sleeps and rise as [awake] goes from 0 to 1.
+     */
+    fun poseTower(castle: Boolean, rig: Rig, turretYaw: FloatArray, sinceAttack: FloatArray, sides: Array<String>, awake: Float, time: Float) {
         rig.reset()
-        rig.yaw("turret", turretYaw)
-        val kick = max(0f, 1f - sinceAttack / 0.35f)
-        if (king) {
-            rig.move("cannon", 0f, 0f, -9f * kick)
-            rig.move("king", 0f, 0.8f * sin(time * 2f) + 3f * kick, 0f)
-            rig.scale("flash", if (sinceAttack < 0.12f) 1f else 0.0001f)
+        if (castle) {
+            for (g in 0..1) {
+                val n = sides[g]
+                val kick = max(0f, 1f - sinceAttack[g] / 0.35f)
+                rig.yaw("turret_$n", turretYaw[g])
+                rig.scale("turret_$n", 0.0001f + 0.9999f * awake)
+                rig.move("cannon_$n", 0f, 0f, -9f * kick)
+                rig.scale("flash_$n", if (sinceAttack[g] < 0.12f) 1f else 0.0001f)
+            }
+            rig.move("flag", 0f, 0.8f * sin(time * 2f), 0f)
+            rig.yaw("flag", 0.12f * sin(time * 1.3f))
         } else {
+            val kick = max(0f, 1f - sinceAttack[0] / 0.35f)
+            rig.yaw("turret", turretYaw[0])
             rig.move("crossbow", 0f, 0f, -4f * kick)
             rig.move("turret", 0f, 0.5f * sin(time * 2.5f), 0f)
         }

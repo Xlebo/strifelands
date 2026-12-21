@@ -6,7 +6,7 @@ import com.yourgame.shared.RejectionReason
 
 data class MatchResult(
     val winner: Int,                              // 0, 1 or DRAW
-    val byKing: Boolean,
+    val byCastle: Boolean,
     val ticks: Int,
     val plays: IntArray,                          // accepted plays per player
     val rejected: Map<RejectionReason, Int>,
@@ -45,10 +45,10 @@ object MatchSimulator {
         }
         if (!state.isOver()) violations += "match did not finish within $MAX_TICKS ticks"
 
-        val byKing = state.winner >= 0
+        val byCastle = state.winner >= 0
         return MatchResult(
-            winner = if (byKing) state.winner else state.timerWinner(),   // 0, 1 or DRAW
-            byKing = byKing,
+            winner = if (byCastle) state.winner else state.timerWinner(),   // 0, 1 or DRAW
+            byCastle = byCastle,
             ticks = state.tick,
             plays = plays,
             rejected = rejected,

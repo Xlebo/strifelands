@@ -100,7 +100,7 @@ class CardValidatorTest {
         assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 1, CardType.KNIGHT, 950f, Arena.RIVER_MID))
     }
 
-    @Test fun `troops can be placed behind the own king tower but not past the back edge`() {
+    @Test fun `troops can be placed behind the own castle but not past the back edge`() {
         assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 0, CardType.KNIGHT, 950f, 50f))
         assertIs<CardValidator.Result.Ok>(CardValidator.validate(state(), 1, CardType.KNIGHT, 950f, Arena.MAX_Y - 50f))
         assertIs<CardValidator.Result.Rejected>(CardValidator.validate(state(), 0, CardType.KNIGHT, 950f, -10f))
@@ -123,9 +123,9 @@ class CardValidatorTest {
 
     @Test fun `tiles under a standing tower are rejected`() {
         val s = GameState().also { it.elixir[0] = MAX_ELIXIR }
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 360f, 560f))   // own princess tower
-        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 960f, 260f))   // own king tower
-        s.towers.first { it.owner == 0 && it.type == TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }.hp = 0
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 360f, 560f))   // own tower
+        assertIs<CardValidator.Result.Rejected>(CardValidator.validate(s, 0, CardType.KNIGHT, 960f, 260f))   // own castle
+        s.towers.first { it.owner == 0 && it.type == TowerType.TOWER && it.x == Arena.TOWER_LEFT_X }.hp = 0
         assertIs<CardValidator.Result.Ok>(CardValidator.validate(s, 0, CardType.KNIGHT, 360f, 560f))        // rubble does not block
     }
 

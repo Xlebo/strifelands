@@ -2,8 +2,8 @@ package com.yourgame.server.bots
 
 import com.yourgame.server.CardDefs
 import com.yourgame.server.GameState
-import com.yourgame.server.KING_RANGE
-import com.yourgame.server.PRINCESS_RANGE
+import com.yourgame.server.CASTLE_RANGE
+import com.yourgame.server.TOWER_RANGE
 import com.yourgame.shared.*
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -185,7 +185,7 @@ class MasterBot : Bot {
         CardType.MUSKETEER, CardType.MINIONS, CardType.ZAP, CardType.FIREBALL,
     )
 
-    private var pushLane = Arena.PRINCESS_LEFT_X
+    private var pushLane = Arena.TOWER_LEFT_X
     private var lastSpellMs = Long.MAX_VALUE
 
     private fun value(u: UnitState): Float = CardDefs[u.card].elixirCost.toFloat() / Footprints.spawnCount(u.card) * (u.hp.toFloat() / u.maxHp).coerceAtLeast(0.3f)
@@ -195,7 +195,7 @@ class MasterBot : Bot {
         val enemies = view.enemyUnits
         // 1. Finish a tower with a fireball.
         if (canPlay(view, CardType.FIREBALL)) {
-            view.enemyTowers.filter { it.hp <= CardDefs[CardType.FIREBALL].damage && (it.type == TowerType.PRINCESS || view.enemyTowers.size == 1) }
+            view.enemyTowers.filter { it.hp <= CardDefs[CardType.FIREBALL].damage && (it.type == TowerType.TOWER || view.enemyTowers.size == 1) }
                 .minByOrNull { it.hp }?.let { return Play(CardType.FIREBALL, it.x, it.y) }
         }
         // 2. Spells where they trade well: what the spell kills counts in full, what it only hurts or stuns counts a little.
@@ -221,7 +221,7 @@ class MasterBot : Bot {
             val group = danger.filter { dist(it.x, it.y, lead.x, lead.y) < 400f }
             val threat = group.sumOf { value(it).toDouble() }.toFloat()
             val mine = view.myUnits.filter { dist(it.x, it.y, lead.x, lead.y) < 450f }.sumOf { value(it).toDouble() }.toFloat()
-            val towerHelp = if (view.myTowers.any { dist(it.x, it.y, lead.x, lead.y) < (if (it.type == TowerType.KING) KING_RANGE else PRINCESS_RANGE) }) 2.5f else 0f   // a tower in range does part of the work
+            val towerHelp = if (view.myTowers.any { it.alive && it.active && (if (it.type == TowerType.CASTLE) (0..1).any { g -> dist(Arena.cannonX(g), it.y, lead.x, lead.y) < CASTLE_RANGE } else dist(it.x, it.y, lead.x, lead.y) < TOWER_RANGE) }) 2.5f else 0f   // a tower in range does part of the work
             val held = mine + towerHelp
             if (held < threat * 0.9f) {
                 val air = group.count { it.isFlying }
@@ -255,13 +255,13 @@ class MasterBot : Bot {
             }
         }
         if (view.elixir >= 6.0f && canPlay(view, CardType.GIANT) && view.myUnits.none { it.card == CardType.GIANT }) {
-            val target = view.enemyTowers.filter { it.type == TowerType.PRINCESS }.minByOrNull { it.hp }
-            pushLane = if (target != null && target.x > Arena.CENTER_BRIDGE_X) Arena.PRINCESS_RIGHT_X else Arena.PRINCESS_LEFT_X
+            val target = view.enemyTowers.filter { it.type == TowerType.TOWER }.minByOrNull { it.hp }
+            pushLane = if (target != null && target.x > Arena.CENTER_BRIDGE_X) Arena.TOWER_RIGHT_X else Arena.TOWER_LEFT_X
             return view.troop(CardType.GIANT, pushLane, view.myY(1000f))
         }
-        // Nothing else to do and the bar is full: chip the weakest enemy princess tower with a fireball (it cannot be defended).
+        // Nothing else to do and the bar is full: chip the weakest enemy tower with a fireball (it cannot be defended).
         if (view.elixir >= 9f && canPlay(view, CardType.FIREBALL)) {
-            view.enemyTowers.filter { it.type == TowerType.PRINCESS }.minByOrNull { it.hp }?.let { return Play(CardType.FIREBALL, it.x, it.y) }
+            view.enemyTowers.filter { it.type == TowerType.TOWER }.minByOrNull { it.hp }?.let { return Play(CardType.FIREBALL, it.x, it.y) }
         }
         overflowTroop(view)?.let { return view.troop(it, pushLane, view.myY(1000f)) }
         return null

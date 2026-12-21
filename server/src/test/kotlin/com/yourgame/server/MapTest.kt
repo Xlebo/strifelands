@@ -52,37 +52,37 @@ class MapTest {
         return null
     }
 
-    @Test fun `a troop that takes the middle bridge goes for the king tower`() {
+    @Test fun `a troop that takes the middle bridge goes for the castle`() {
         val s = quiet()
         val u = knight(s, 0, 950f, 1000f)
         val hit = firstTowerHit(s, 4000)
-        assertEquals(com.yourgame.shared.TowerType.KING, hit?.type, "the knight should go for the king tower")
+        assertEquals(com.yourgame.shared.TowerType.CASTLE, hit?.type, "the knight should go for the castle")
         assertTrue(abs(u.x - Arena.CENTER_BRIDGE_X) < 80f, "stayed in the middle lane, x=${u.x}")
     }
 
-    @Test fun `a troop in a side lane goes for that sides princess tower`() {
-        for ((x, towerX) in listOf(Arena.PRINCESS_LEFT_X to Arena.PRINCESS_LEFT_X, Arena.PRINCESS_RIGHT_X to Arena.PRINCESS_RIGHT_X)) {
+    @Test fun `a troop in a side lane goes for that sides tower`() {
+        for ((x, towerX) in listOf(Arena.TOWER_LEFT_X to Arena.TOWER_LEFT_X, Arena.TOWER_RIGHT_X to Arena.TOWER_RIGHT_X)) {
             val s = quiet()
             knight(s, 0, x, 1000f)
             val hit = firstTowerHit(s, 4000)
-            assertTrue(hit != null && hit.type == com.yourgame.shared.TowerType.PRINCESS && hit.x == towerX, "lane x=$x hit ${hit?.type} at x=${hit?.x}")
+            assertTrue(hit != null && hit.type == com.yourgame.shared.TowerType.TOWER && hit.x == towerX, "lane x=$x hit ${hit?.type} at x=${hit?.x}")
         }
     }
 
     @Test fun `when the lane tower is down the troop goes for another one`() {
         val s = quiet()
-        s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }.hp = 0
-        knight(s, 0, Arena.PRINCESS_LEFT_X, 1000f)
+        s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.TOWER && it.x == Arena.TOWER_LEFT_X }.hp = 0
+        knight(s, 0, Arena.TOWER_LEFT_X, 1000f)
         val hit = firstTowerHit(s, 4000)
         assertNotNull(hit, "should attack a remaining tower")
         assertTrue(hit.alive || hit.hp == 0)
-        assertFalse(hit.type == com.yourgame.shared.TowerType.PRINCESS && hit.x == Arena.PRINCESS_LEFT_X)
+        assertFalse(hit.type == com.yourgame.shared.TowerType.TOWER && hit.x == Arena.TOWER_LEFT_X)
     }
 
     @Test fun `the route stays on the lane's bridge when the lane's tower has fallen`() {
-        for (laneX in listOf(Arena.PRINCESS_LEFT_X, Arena.PRINCESS_RIGHT_X)) {
+        for (laneX in listOf(Arena.TOWER_LEFT_X, Arena.TOWER_RIGHT_X)) {
             val s = quiet()
-            s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == laneX }.hp = 0
+            s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.TOWER && it.x == laneX }.hp = 0
             val u = knight(s, 0, laneX, 1000f)
             var xAtRiver = Float.NaN; var maxDrift = 0f
             repeat(1500) {
@@ -97,20 +97,20 @@ class MapTest {
 
     @Test fun `the route also stays when the tower falls while the troop is on its way`() {
         val s = quiet()
-        val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }
-        val u = knight(s, 0, Arena.PRINCESS_LEFT_X, 700f)
+        val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.TOWER && it.x == Arena.TOWER_LEFT_X }
+        val u = knight(s, 0, Arena.TOWER_LEFT_X, 700f)
         repeat(200) { GameLogic.tick(s) }
         tower.hp = 0
         var xAtRiver = Float.NaN
         repeat(1200) { GameLogic.tick(s); if (Arena.side(u.y) == Arena.ON_RIVER && xAtRiver.isNaN()) xAtRiver = u.x }
-        assertTrue(abs(xAtRiver - Arena.PRINCESS_LEFT_X) <= Arena.BRIDGE_HALF, "crossed at x=$xAtRiver")
+        assertTrue(abs(xAtRiver - Arena.TOWER_LEFT_X) <= Arena.BRIDGE_HALF, "crossed at x=$xAtRiver")
     }
 
-    @Test fun `the princess towers stand beside the side bridges`() {
+    @Test fun `the towers stand beside the side bridges`() {
         val s = GameState()
-        assertEquals(Arena.princessY(0), s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
-        assertEquals(Arena.princessY(1), s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS }.y)
-        for (t in s.towers.filter { it.type == com.yourgame.shared.TowerType.PRINCESS }) assertTrue(t.x in Arena.BRIDGES.toList(), "tower x=${t.x} is on a bridge axis")
+        assertEquals(Arena.towerY(0), s.towers.first { it.owner == 0 && it.type == com.yourgame.shared.TowerType.TOWER }.y)
+        assertEquals(Arena.towerY(1), s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.TOWER }.y)
+        for (t in s.towers.filter { it.type == com.yourgame.shared.TowerType.TOWER }) assertTrue(t.x in Arena.BRIDGES.toList(), "tower x=${t.x} is on a bridge axis")
     }
 
     @Test fun `a troop on the left takes the left bridge`() {
@@ -206,20 +206,20 @@ class MapTest {
             knight(s, 0, x, 1000f)
             return firstTowerHit(s, 4000)
         }
-        // 90 from the middle bridge's centre: middle lane -> king tower
-        assertEquals(com.yourgame.shared.TowerType.KING, firstTower(860f)?.type)
-        assertEquals(com.yourgame.shared.TowerType.KING, firstTower(1040f)?.type)
-        // 160 away: side lane -> that side's princess tower
-        val left = firstTower(790f); assertEquals(com.yourgame.shared.TowerType.PRINCESS, left?.type); assertEquals(Arena.PRINCESS_LEFT_X, left?.x)
-        val right = firstTower(1110f); assertEquals(com.yourgame.shared.TowerType.PRINCESS, right?.type); assertEquals(Arena.PRINCESS_RIGHT_X, right?.x)
+        // 90 from the middle bridge's centre: middle lane -> castle
+        assertEquals(com.yourgame.shared.TowerType.CASTLE, firstTower(860f)?.type)
+        assertEquals(com.yourgame.shared.TowerType.CASTLE, firstTower(1040f)?.type)
+        // 160 away: side lane -> that side's tower
+        val left = firstTower(790f); assertEquals(com.yourgame.shared.TowerType.TOWER, left?.type); assertEquals(Arena.TOWER_LEFT_X, left?.x)
+        val right = firstTower(1110f); assertEquals(com.yourgame.shared.TowerType.TOWER, right?.type); assertEquals(Arena.TOWER_RIGHT_X, right?.x)
     }
 
     @Test fun `lane bridge rule`() {
         assertEquals(950f, Arena.laneBridgeX(950f)); assertEquals(950f, Arena.laneBridgeX(800f)); assertEquals(950f, Arena.laneBridgeX(1100f))
         assertEquals(350f, Arena.laneBridgeX(799f)); assertEquals(1550f, Arena.laneBridgeX(1101f))
         assertEquals(350f, Arena.laneBridgeX(0f)); assertEquals(1550f, Arena.laneBridgeX(1900f))
-        // however close to the king tower a troop stands, 1.5 tiles away from the middle bridge it takes a side bridge
-        assertEquals(350f, Arena.laneBridgeX(Arena.KING_X - 200f)); assertEquals(1550f, Arena.laneBridgeX(Arena.KING_X + 200f))
+        // however close to the castle a troop stands, 1.5 tiles away from the middle bridge it takes a side bridge
+        assertEquals(350f, Arena.laneBridgeX(Arena.CASTLE_X - 200f)); assertEquals(1550f, Arena.laneBridgeX(Arena.CASTLE_X + 200f))
     }
 
     @Test fun `troops placed next to the river do not start inside it`() {
@@ -256,19 +256,19 @@ class MapTest {
     }
 
     @Test fun `tower layout across and along the field`() {
-        // across: 2 pad, princess 3, 2 pad, king 5, 2 pad, princess 3, 2 pad = 19 tiles
-        assertEquals(200f, Arena.PRINCESS_LEFT_X - Arena.towerHalfW(com.yourgame.shared.TowerType.PRINCESS) - Arena.MIN_X)
-        assertEquals(200f, (Arena.KING_X - Arena.towerHalfW(com.yourgame.shared.TowerType.KING)) - (Arena.PRINCESS_LEFT_X + Arena.towerHalfW(com.yourgame.shared.TowerType.PRINCESS)))
-        assertEquals(200f, (Arena.PRINCESS_RIGHT_X - Arena.towerHalfW(com.yourgame.shared.TowerType.PRINCESS)) - (Arena.KING_X + Arena.towerHalfW(com.yourgame.shared.TowerType.KING)))
-        assertEquals(200f, Arena.MAX_X - (Arena.PRINCESS_RIGHT_X + Arena.towerHalfW(com.yourgame.shared.TowerType.PRINCESS)))
-        // along: 1 pad, king 3, princess 3, 7 tiles to the bridge, 2 tiles river (per side)
+        // across: 2 pad, tower 3, 2 pad, castle 5, 2 pad, tower 3, 2 pad = 19 tiles
+        assertEquals(200f, Arena.TOWER_LEFT_X - Arena.towerHalfW(com.yourgame.shared.TowerType.TOWER) - Arena.MIN_X)
+        assertEquals(200f, (Arena.CASTLE_X - Arena.towerHalfW(com.yourgame.shared.TowerType.CASTLE)) - (Arena.TOWER_LEFT_X + Arena.towerHalfW(com.yourgame.shared.TowerType.TOWER)))
+        assertEquals(200f, (Arena.TOWER_RIGHT_X - Arena.towerHalfW(com.yourgame.shared.TowerType.TOWER)) - (Arena.CASTLE_X + Arena.towerHalfW(com.yourgame.shared.TowerType.CASTLE)))
+        assertEquals(200f, Arena.MAX_X - (Arena.TOWER_RIGHT_X + Arena.towerHalfW(com.yourgame.shared.TowerType.TOWER)))
+        // along: 1 pad, castle 3, tower 3, 7 tiles to the bridge, 2 tiles river (per side)
         for (p in 0..1) {
             val back = if (p == 0) Arena.MIN_Y else Arena.MAX_Y
             val dir = if (p == 0) 1f else -1f
-            assertEquals(100f, (Arena.kingY(p) - dir * 150f - back) * dir)                        // one tile behind the king
-            assertEquals(300f, (Arena.princessY(p) - Arena.kingY(p)) * dir)                       // princess rows follow the king rows
+            assertEquals(100f, (Arena.castleY(p) - dir * 150f - back) * dir)                        // one tile behind the castle
+            assertEquals(300f, (Arena.towerY(p) - Arena.castleY(p)) * dir)                       // tower rows follow the castle rows
             val riverEdge = if (p == 0) Arena.RIVER_Y0 else Arena.RIVER_Y1
-            assertEquals(700f, (riverEdge - (Arena.princessY(p) + dir * 150f)) * dir)             // 7 tiles to the bridge
+            assertEquals(700f, (riverEdge - (Arena.towerY(p) + dir * 150f)) * dir)             // 7 tiles to the bridge
         }
         assertEquals(200f, Arena.RIVER_Y1 - Arena.RIVER_Y0)
     }
@@ -279,9 +279,9 @@ class MapTest {
         assertEquals(3, Arena.BRIDGES.size)
         assertTrue(Arena.CENTER_BRIDGE_X in Arena.BRIDGES.toList(), "a bridge in the middle")
         assertEquals((Arena.MIN_X + Arena.MAX_X) / 2, Arena.CENTER_BRIDGE_X)
-        // the king towers stand 1 tile+ from the back edge, so there is room behind them
-        val kings = GameState().towers.filter { it.type == com.yourgame.shared.TowerType.KING }
-        for (k in kings) assertTrue(minOf(k.y - Arena.MIN_Y, Arena.MAX_Y - k.y) >= Arena.TILE, "room behind the king at y=${k.y}")
+        // the castles stand 1 tile+ from the back edge, so there is room behind them
+        val castles = GameState().towers.filter { it.type == com.yourgame.shared.TowerType.CASTLE }
+        for (k in castles) assertTrue(minOf(k.y - Arena.MIN_Y, Arena.MAX_Y - k.y) >= Arena.TILE, "room behind the castle at y=${k.y}")
         assertTrue(Arena.isTroopPlacement(0, 950f, 0f))
         assertFalse(Arena.isTroopPlacement(0, 950f, Arena.RIVER_MID))
         assertFalse(Arena.isTroopPlacement(1, 950f, 400f))

@@ -140,12 +140,12 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         // The scripted scene was written for a smaller field; everything is moved by (OX, OY) onto the current one.
         private val OX = 450f; private val OY = 500f
         val towers = listOf(
-            TowerState(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X, Arena.princessY(0), 1400, 1400, 0, true),
-            TowerState(TowerType.KING, Arena.KING_X, Arena.kingY(0), 2400, 1900, 0, true),
-            TowerState(TowerType.PRINCESS, Arena.PRINCESS_RIGHT_X, Arena.princessY(0), 1400, 900, 0, true),
-            TowerState(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X, Arena.princessY(1), 1400, 1400, 1, true),
-            TowerState(TowerType.KING, Arena.KING_X, Arena.kingY(1), 2400, 2400, 1, true),
-            TowerState(TowerType.PRINCESS, Arena.PRINCESS_RIGHT_X, Arena.princessY(1), 1400, 0, 1, false),
+            TowerState(TowerType.TOWER, Arena.TOWER_LEFT_X, Arena.towerY(0), 1400, 1400, 0, true),
+            TowerState(TowerType.CASTLE, Arena.CASTLE_X, Arena.castleY(0), 2400, 1900, 0, true),
+            TowerState(TowerType.TOWER, Arena.TOWER_RIGHT_X, Arena.towerY(0), 1400, 900, 0, true),
+            TowerState(TowerType.TOWER, Arena.TOWER_LEFT_X, Arena.towerY(1), 1400, 1400, 1, true),
+            TowerState(TowerType.CASTLE, Arena.CASTLE_X, Arena.castleY(1), 2400, 2400, 1, true),
+            TowerState(TowerType.TOWER, Arena.TOWER_RIGHT_X, Arena.towerY(1), 1400, 0, 1, false),
         )
         var nextId = 1
 

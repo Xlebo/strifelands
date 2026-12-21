@@ -17,7 +17,7 @@ Conventions
     - team : geometry the client tints with the owner's team colour
     - glow : emissive geometry (colour given per model)
 * Animated nodes use fixed ids that the Kotlin side drives
-  (root, body, head, arm_l/r, hand_l/r, leg_l/r, wing_l/r, turret, cannon, crossbow, king ...).
+  (root, body, head, arm_l/r, hand_l/r, leg_l/r, wing_l/r, turret, cannon, crossbow, castle ...).
   Nodes named "muzzle*" are empty marker nodes (projectile spawn points).
   Nodes named "flash*" are muzzle flashes, hidden by the client until an attack.
 * Limbs hang down from their pivot at rest. Rotating a hanging limb about +X by a NEGATIVE angle swings it
@@ -555,7 +555,7 @@ def crenellations(node, y, half, size, h, color):
                 node.box((size, h, size), (x, y + h / 2, z), color)
 
 
-def make_princess_tower():
+def make_tower():
     root = Node('root')
     root.frustum((68, 68), (56, 56), 26, (0, 0, 0), STONE_DARK)
     root.frustum((54, 54), (48, 48), 64, (0, 26, 0), STONE)
@@ -566,21 +566,22 @@ def make_princess_tower():
     root.box((62, 3, 62), (0, 98.5, 0), STONE_LIGHT)
     crenellations(root, 100, 27, 10, 9, STONE)
     turret = root.child(Node('turret', (0, 100, 0)))
-    turret.cyl(8, 4, 15, (0, 0, 0), TEAM, sides=8)                              # dress
-    turret.cyl(4.2, 4.2, 1.8, (0, 11, 0), GOLD, sides=8)                        # belt
+    turret.cyl(8, 5.5, 15, (0, 0, 0), TEAM, sides=8)                            # tabard
+    turret.cyl(5.8, 5.8, 1.8, (0, 11, 0), IRON, sides=8)                        # belt
     turret.ball(4.6, (0, 19, 0), SKIN)
-    turret.ball(5.3, (0, 20.2, -1.6), PINK)
-    turret.cyl(3.4, 3.8, 2.4, (0, 23.2, 0), GOLD, sides=6)                      # crown
+    turret.cyl(5.2, 5.6, 4.4, (0, 19.6, 0), IRON, sides=8)                      # helmet
+    turret.ball(5.0, (0, 23.4, 0), IRON, detail=1)
+    turret.box((1.2, 3.4, 5), (0, 27, 0), TEAM)                                 # crest
     xbow = turret.child(Node('crossbow', (0, 13, 5)))
     xbow.box((2.6, 2.6, 17), (0, 0, 5), BROWN)
     for sx in (-1, 1):
         xbow.box((13, 1.8, 2.2), (sx * 6, 0.4, 12.5), IRON, rot=(0, -sx * 14, 0))
     xbow.box((24, 0.5, 0.5), (0, 0.4, 8.8), WHITE)
     xbow.child(Node('muzzle', (0, 1.5, 17)))
-    write_model('tower_princess', root)
+    write_model('tower_small', root)
 
 
-def make_king_tower():
+def make_castle():
     root = Node('root')
     root.frustum((104, 104), (90, 90), 30, (0, 0, 0), STONE_DARK)
     root.frustum((88, 88), (78, 78), 72, (0, 30, 0), STONE)
@@ -594,28 +595,28 @@ def make_king_tower():
         for sz in (-1, 1):
             root.box((13, 38, 1), (sx * 24, 74, sz * 40), TEAM)
             root.box((15, 3, 2), (sx * 24, 94, sz * 40), GOLD)
-    turret = root.child(Node('turret', (0, 115, 4)))
-    turret.box((26, 6, 26), (0, 3, 0), IRON)
-    cannon = turret.child(Node('cannon', (0, 14, 0)))
-    cannon.cyl(9, 7, 38, (0, 0, -8), IRON, sides=10, rot=(90, 0, 0))
-    cannon.cyl(8.6, 8.6, 4, (0, 0, 24), GOLD, sides=10, rot=(90, 0, 0))
-    cannon.ball(9.5, (0, 0, -8), IRON)
-    for sx in (-1, 1):
-        cannon.cyl(8, 8, 4, (sx * 12.5, -6, 0), BROWN, sides=8, rot=(0, 0, 90))
-    cannon.child(Node('muzzle', (0, 0, 32)))
-    flash = cannon.child(Node('flash', (0, 0, 31)))
-    flash.ball(9, (0, 0, 3), GLOW, detail=1)
-    flash.cyl(5.5, 0, 22, (0, 0, 3), GLOW, sides=6, rot=(90, 0, 0))
-    king = root.child(Node('king', (0, 115, -27)))
-    king.cyl(11, 7.5, 20, (0, 0, 0), TEAM, sides=8)                              # robe
-    king.cyl(8.6, 8.6, 3.4, (0, 18, 0), WHITE, sides=8)                          # ermine collar
-    king.ball(6.2, (0, 26, 0), SKIN)
-    king.ball(4.8, (0, 22.4, 3.2), WHITE, detail=0)                              # beard
-    king.cyl(5.4, 6.2, 4.4, (0, 30, 0), GOLD, sides=8)                           # crown
-    for i in range(5):
-        a = 2 * math.pi * i / 5
-        king.cyl(1.5, 0, 4.5, (math.cos(a) * 5.4, 34, math.sin(a) * 5.4), GOLD, sides=4)
-    write_model('tower_king', root)
+    for sx, side in ((-1, 'l'), (1, 'r')):                                       # wings with one cannon each
+        root.box((32, 52, 70), (sx * 90, 26, 0), STONE)
+        root.box((36, 4, 74), (sx * 90, 54, 0), STONE_DARK)
+        root.box((36, 2.4, 74), (sx * 90, 58, 0), STONE_LIGHT)
+        turret = root.child(Node('turret_' + side, (sx * 96, 59.5, 4)))
+        turret.box((22, 6, 22), (0, 3, 0), IRON)
+        cannon = turret.child(Node('cannon_' + side, (0, 14, 0)))
+        cannon.cyl(8, 6.2, 34, (0, 0, -8), IRON, sides=10, rot=(90, 0, 0))
+        cannon.cyl(7.7, 7.7, 3.6, (0, 0, 21), GOLD, sides=10, rot=(90, 0, 0))
+        cannon.ball(8.4, (0, 0, -8), IRON)
+        for k in (-1, 1):
+            cannon.cyl(7, 7, 3.6, (k * 11, -5, 0), BROWN, sides=8, rot=(0, 0, 90))
+        cannon.child(Node('muzzle_' + side, (0, 0, 28)))
+        flash = cannon.child(Node('flash_' + side, (0, 0, 27)))
+        flash.ball(8, (0, 0, 3), GLOW, detail=1)
+        flash.cyl(5, 0, 20, (0, 0, 3), GLOW, sides=6, rot=(90, 0, 0))
+    flag = root.child(Node('flag', (0, 115, 0)))                                 # banner on the keep
+    flag.box((2.4, 52, 2.4), (0, 26, 0), IRON)
+    flag.ball(3.4, (0, 53, 0), GOLD, detail=1)
+    flag.box((26, 16, 1.2), (14, 40, 0), TEAM)
+    flag.box((26, 3, 1.6), (14, 48.5, 0), GOLD)
+    write_model('tower_castle', root)
 
 
 def make_ruins():
@@ -677,6 +678,6 @@ def make_blast():
 if __name__ == '__main__':
     for fn in (make_knight, make_barbarian, make_archer, make_giant, make_musketeer, make_mini_pekka, make_minion,
                make_goblin, make_spear_goblin, make_sharpshooter, make_bolt,
-               make_princess_tower, make_king_tower, make_ruins,
+               make_tower, make_castle, make_ruins,
                make_arrow, make_bullet, make_cannonball, make_orb, make_fireball, make_blast):
         fn()

@@ -75,7 +75,7 @@ class ArenaRenderer {
     }
 
     /**
-     * Shows where a card may go. Troops: bright tiles on the player's own bank (including behind the king tower),
+     * Shows where a card may go. Troops: bright tiles on the player's own bank (including behind the castle),
      * red everywhere else (enemy bank, river, edge margin). Spells may go anywhere, so the whole field is tinted.
      */
     fun renderSelectionOverlay(playerIndex: Int, proj: Matrix4, spell: Boolean = false, towers: List<TowerState> = emptyList()) {

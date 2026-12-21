@@ -58,7 +58,7 @@ object Collisions {
                             x += nx * pen; y += ny * pen
                             // Slide along the face instead of stalling head-on: nudge sideways, away from the tower's axis
                             // (towards the middle of the field when exactly lined up).
-                            if (abs(ny) > abs(nx)) x += (if (abs(x - t.x) > 1f) sign(x - t.x) else if (t.x < Arena.KING_X) 1f else -1f) * pen
+                            if (abs(ny) > abs(nx)) x += (if (abs(x - t.x) > 1f) sign(x - t.x) else if (t.x < Arena.CASTLE_X) 1f else -1f) * pen
                             else y += (if (abs(y - t.y) > 1f) sign(y - t.y) else if (u.owner == 0) 1f else -1f) * pen
                         } else {
                             // The centre is inside the footprint: leave through the nearest face.

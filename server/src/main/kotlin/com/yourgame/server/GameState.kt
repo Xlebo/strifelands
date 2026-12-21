@@ -10,15 +10,19 @@ const val DOUBLE_ELIXIR_REMAINING_MS = 60_000L   // final minute of regular time
 const val ELIXIR_DOUBLE_RATE = 2f
 const val OVERTIME_MS = 60_000L                   // sudden death when the towers are level at the end of regular time
 
-/** Value of [GameState.winner] / timerWinner() for a draw (both kings fell together, or equal towers at the timer). */
+/** Value of [GameState.winner] / timerWinner() for a draw (both castles fell together, or equal towers at the timer). */
 const val DRAW = 2
 
-/** A princess tower reaches half a tile less than the walk to the nearest end of the bridge in front of it (so not onto the bridge itself). */
-val PRINCESS_RANGE: Float = Arena.RIVER_Y0 - Arena.princessY(0) - Arena.TILE / 2
-/** The king tower reaches one tile less than a princess tower. */
-val KING_RANGE: Float = PRINCESS_RANGE - Arena.TILE
-const val PRINCESS_DAMAGE = 75
-const val KING_DAMAGE     = 60
+/** A tower reaches half a tile less than the walk to the nearest end of the bridge in front of it (so not onto the bridge itself). */
+val TOWER_RANGE: Float = Arena.RIVER_Y0 - Arena.towerY(0) - Arena.TILE / 2
+/**
+ * A castle cannon reaches the whole tower on its own side, but stops 10 units short of the footprint of the tower on the
+ * other side (the cannon on the left of the castle against the right tower), measured to the edge of the target's hitbox.
+ */
+val CASTLE_RANGE: Float =
+    Arena.distToTower(TowerType.TOWER, Arena.TOWER_RIGHT_X, Arena.towerY(0), Arena.cannonX(0), Arena.castleY(0)) - 10f
+const val TOWER_DAMAGE = 75
+const val CASTLE_DAMAGE     = 60
 const val TOWER_ATTACK_TICKS = 20       // 1 attack / sec
 
 data class UnitData(
@@ -47,16 +51,25 @@ data class TowerData(
     val maxHp: Int,
     var hp: Int,
     val owner: Int,
-    var attackCooldown: Int = 0,
 ) {
     val alive: Boolean get() = hp > 0
-    /** Focus: id of the troop this tower keeps shooting until it dies, leaves the range or the tower is stunned (0 = none). */
-    var focusUnit: Int = 0
-    val range:  Float get() = if (type == TowerType.KING) KING_RANGE  else PRINCESS_RANGE
-    val damage: Int   get() = if (type == TowerType.KING) KING_DAMAGE else PRINCESS_DAMAGE
-    /** Distance from ([px], [py]) to this tower's footprint (3 x 3 tiles, the king 5 x 3); ground troops cannot walk through it. */
+
+    /** One barrel: a tower has one (at its centre), the castle two ([Arena.cannonX]). Focus: the troop it keeps shooting until it dies, leaves the range or the gun is stunned (0 = none). */
+    class Gun(val x: Float, val y: Float) { var cooldown = 0; var focusUnit = 0 }
+    val guns: List<Gun> = if (type == TowerType.CASTLE) listOf(Gun(Arena.cannonX(0), y), Gun(Arena.cannonX(1), y)) else listOf(Gun(x, y))
+    var attackCooldown: Int
+        get() = guns.maxOf { it.cooldown }
+        set(v) { guns.forEach { it.cooldown = v } }
+    var focusUnit: Int
+        get() = guns.first().focusUnit
+        set(v) { guns.forEach { it.focusUnit = v } }
+    /** A castle sleeps until a tower of its side has fallen or it has taken damage (then it stays awake); towers are always awake. */
+    var active: Boolean = type != TowerType.CASTLE
+    val range:  Float get() = if (type == TowerType.CASTLE) CASTLE_RANGE  else TOWER_RANGE
+    val damage: Int   get() = if (type == TowerType.CASTLE) CASTLE_DAMAGE else TOWER_DAMAGE
+    /** Distance from ([px], [py]) to this tower's footprint (3 x 3 tiles, the castle 5 x 3); ground troops cannot walk through it. */
     fun distTo(px: Float, py: Float): Float = Arena.distToTower(type, x, y, px, py)
-    fun toState() = TowerState(type, x, y, hp, maxHp, owner, alive)
+    fun toState() = TowerState(type, x, y, hp, maxHp, owner, alive, active)
 }
 
 /** A spell in flight: its damage lands when [ticksLeft] reaches 0. */
@@ -96,12 +109,12 @@ class GameState {
     init {
         // Tower layout from CLAUDE.md (Y=0 = player 0 side)
         towers += listOf(
-            TowerData(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X,  Arena.princessY(0), 1400, 1400, owner = 0),
-            TowerData(TowerType.KING,     Arena.KING_X,  Arena.kingY(0), 2400, 2400, owner = 0),
-            TowerData(TowerType.PRINCESS, Arena.PRINCESS_RIGHT_X,  Arena.princessY(0), 1400, 1400, owner = 0),
-            TowerData(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X, Arena.princessY(1), 1400, 1400, owner = 1),
-            TowerData(TowerType.KING,     Arena.KING_X, Arena.kingY(1), 2400, 2400, owner = 1),
-            TowerData(TowerType.PRINCESS, Arena.PRINCESS_RIGHT_X, Arena.princessY(1), 1400, 1400, owner = 1),
+            TowerData(TowerType.TOWER, Arena.TOWER_LEFT_X,  Arena.towerY(0), 1400, 1400, owner = 0),
+            TowerData(TowerType.CASTLE,     Arena.CASTLE_X,  Arena.castleY(0), 2400, 2400, owner = 0),
+            TowerData(TowerType.TOWER, Arena.TOWER_RIGHT_X,  Arena.towerY(0), 1400, 1400, owner = 0),
+            TowerData(TowerType.TOWER, Arena.TOWER_LEFT_X, Arena.towerY(1), 1400, 1400, owner = 1),
+            TowerData(TowerType.CASTLE,     Arena.CASTLE_X, Arena.castleY(1), 2400, 2400, owner = 1),
+            TowerData(TowerType.TOWER, Arena.TOWER_RIGHT_X, Arena.towerY(1), 1400, 1400, owner = 1),
         )
     }
 

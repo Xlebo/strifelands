@@ -227,7 +227,7 @@ class GameRoom(
         val decided = if (state.winner >= 0) state.winner else state.timerWinner()
         val (winner, reason) = when {
             decided == DRAW -> -1 to GameEndReason.DRAW
-            state.winner >= 0 -> decided to (endedBy ?: GameEndReason.KING_DESTROYED)
+            state.winner >= 0 -> decided to (endedBy ?: GameEndReason.CASTLE_DESTROYED)
             else -> decided to GameEndReason.TIMER_EXPIRED
         }
         log.info("[$roomId] Game over — winner=$winner reason=$reason")
