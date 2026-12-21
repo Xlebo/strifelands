@@ -90,11 +90,13 @@ object GameLogic {
             }
         }
         val before = moves.map { floatArrayOf(it.unit.x, it.unit.y) }
+        val start = state.units.filter { it.alive }.associate { it.id to floatArrayOf(it.x, it.y) }      // for the placement check below
         for (m in moves) {
             val p = if (m.unit.isFlying) Pathing.clampFlying(m.x, m.y) else Pathing.clampGround(m.x, m.y, m.unit.radius)
             m.unit.x = p.x; m.unit.y = p.y
         }
         Collisions.resolve(state)
+        keepValid(state, start)
         trackStuck(state, moves, before)
 
         // Tower auto-attack — targets nearest enemy unit in range
@@ -230,11 +232,45 @@ object GameLogic {
         }
     }
 
+    /**
+     * A troop that cannot be pushed to a valid place does not move: when, after the collisions of this tick, two troops of one layer
+     * overlap more than they did when the tick began, both go back to where they stood (a giant on a bridge with a crowd of
+     * skeletons pressing on it from behind, and more troops behind them: the crowd waits instead of stacking up). A pair that already overlapped at
+     * the start (a freshly played crowd) is left to the collisions as long as it does not get worse.
+     */
+    private fun keepValid(state: GameState, start: Map<Int, FloatArray>) {
+        val units = state.units.filter { it.alive && it.id in start }
+        repeat(4) {
+            val revert = LinkedHashMap<Int, UnitData>()
+            for (i in units.indices) for (j in i + 1 until units.size) {
+                val a = units[i]; val b = units[j]
+                if (a.isFlying != b.isFlying) continue
+                val min = a.radius + b.radius
+                val now = min - dist(a.x, a.y, b.x, b.y)
+                if (now <= OVERLAP_TOLERANCE) continue
+                val sa = start.getValue(a.id); val sb = start.getValue(b.id)
+                if (now <= min - dist(sa[0], sa[1], sb[0], sb[1]) + 0.3f) continue   // it did not get worse (a crowd that is being separated)
+                // Only the one that moved into the other goes back (the leader of a column that walks away is not held up by the follower).
+                val d = dist(a.x, a.y, b.x, b.y).coerceAtLeast(0.001f)
+                val ux = (b.x - a.x) / d; val uy = (b.y - a.y) / d
+                val intoB = (a.x - sa[0]) * ux + (a.y - sa[1]) * uy            // how far a moved towards b
+                val intoA = -((b.x - sb[0]) * ux + (b.y - sb[1]) * uy)         // how far b moved towards a
+                if (intoB >= intoA) revert[a.id] = a
+                if (intoA >= intoB) revert[b.id] = b
+            }
+            if (revert.isEmpty()) return
+            for (u in revert.values) {
+                val p = start.getValue(u.id); u.x = p[0]; u.y = p[1]
+                if (u.pushTicks > 0) u.wiggleFlip = !u.wiggleFlip      // its veer ran into somebody: try the other side next tick
+            }
+        }
+    }
+
     /** Unstick, second part: a troop that is shoving (see [trackStuck]) also veers 35 degrees off its course, to the side its id picks, so two that meet head-on slip past each other on open ground. */
     private fun wiggle(unit: UnitData, m: Move): Move {
         if (unit.pushTicks <= 0) return m
         val dx = m.x - unit.x; val dy = m.y - unit.y
-        val a = if (unit.id % 2 == 0) 0.6f else -0.6f
+        val a = if ((unit.id % 2 == 0) != unit.wiggleFlip) 0.6f else -0.6f
         val c = kotlin.math.cos(a); val sn = kotlin.math.sin(a)
         return Move(unit, unit.x + dx * c - dy * sn, unit.y + dx * sn + dy * c)
     }

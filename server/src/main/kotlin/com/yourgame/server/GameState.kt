@@ -34,6 +34,7 @@ const val TOWER_ATTACK_TICKS = 20       // 1 attack / sec
 const val STUCK_TICKS = 10               // a troop that wanted to move but did not get anywhere for this long (0.5 s) ...
 const val PUSH_TICKS = 30                // ... shoulders the others aside for this long (1.5 s): its weight counts ...
 const val PUSH_BOOST = 2.5f              // ... this many times
+const val OVERLAP_TOLERANCE = 3f         // an overlap bigger than this that got worse during a tick sends both troops back to where they stood (GameLogic.keepValid)
 
 data class UnitData(
     val id: Int,
@@ -51,6 +52,8 @@ data class UnitData(
     var stuckTicks: Int = 0
     /** While > 0 this troop counts [PUSH_BOOST] times heavier in collisions (see [Collisions]), so it shoulders others aside; set when it has been stuck for [STUCK_TICKS]. */
     var pushTicks: Int = 0
+    /** Flips the side this troop veers to while shoving (see GameLogic.wiggle) when the veer ran into somebody. */
+    var wiggleFlip: Boolean = false
     /** The weight in collisions: the class weight ([Footprints.WeightClass]) times a random factor picked at spawn (the hitbox does not change). */
     var mass: Float = Footprints.unitMass(card)
     /** Focus: the target this troop is locked on until it dies, leaves its sight or the troop is stunned (0 / -1 = none). */

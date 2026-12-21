@@ -148,4 +148,26 @@ class HordeTest {
         assertEquals(925f, wp(800f, 25f), 0.01f)                 // left of the bridge: left edge to the bridge's left edge
         assertEquals(950f, wp(1010f, 65f), 0.01f)                // giant: wider than the bridge, the middle line
     }
+
+    @Test fun `a giant on the bridge with skeletons, raiders and archers queued behind it, nobody stacks and everybody gets across`() {
+        for (seed in 1..20) {
+            val s = GameState(Random(seed)).also { it.elixir[0] = 10f }
+            s.towers.forEach { it.attackCooldown = 1_000_000 }
+            for ((card, y) in listOf(CardType.GIANT to 1350f, CardType.SKELETONS to 1150f, CardType.RAIDERS to 950f, CardType.ARCHER to 750f)) {
+                s.elixir[0] = 10f; GameLogic.tryPlay(s, 0, card, 950f, y)
+            }
+            val us = s.units.toList()
+            var worst = 0.0; var done = -1
+            for (t in 0 until 900) {
+                GameLogic.tick(s)
+                if (t >= 15) for (i in us.indices) for (j in i + 1 until us.size) {
+                    val ov = us[i].radius + us[j].radius - Math.hypot((us[i].x - us[j].x).toDouble(), (us[i].y - us[j].y).toDouble())
+                    if (ov > worst) worst = ov
+                }
+                if (us.all { it.y > Arena.RIVER_Y1 }) { done = t; break }
+            }
+            assertTrue(worst < 16.0, "seed $seed: troops stacked up, overlap $worst")
+            assertTrue(done >= 0, "seed $seed: the queue never got across (a unit that cannot be placed must wait, not freeze for good)")
+        }
+    }
 }
