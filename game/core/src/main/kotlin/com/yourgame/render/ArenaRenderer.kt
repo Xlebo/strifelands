@@ -41,13 +41,15 @@ class ArenaRenderer {
     private var arenaLeft = 0f
 
     fun resize(screenW: Int, screenH: Int, trayH: Float) {
-        scale = (screenH - trayH) / (Arena.MAX_Y - Arena.MIN_Y)
-        arenaLeft = (screenW - (Arena.MAX_X - Arena.MIN_X) * scale) / 2f
         // The gold meter sits just above the card tray, with a numbered coin on its left end.
         val barH = max(22f, screenH * 0.034f)
         bar.set(screenW * 0.19f, trayH + 8f, screenW * 0.64f, barH)
         badgeR = barH * 1.05f
-        scene.resize(screenW, screenH, trayH)
+        // The battlefield gets what is left above the meter (its coin sticks out a little above the bar), so the two never overlap.
+        val reserved = bar.y + bar.height + (badgeR - barH / 2f) + 6f
+        scale = (screenH - reserved) / (Arena.MAX_Y - Arena.MIN_Y)
+        arenaLeft = (screenW - (Arena.MAX_X - Arena.MIN_X) * scale) / 2f
+        scene.resize(screenW, screenH, reserved)
     }
 
     private fun ws(s: Float) = s * scale
