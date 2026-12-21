@@ -32,7 +32,7 @@ class GameScreen(private val game: StrifelandsGame) : ScreenAdapter() {
     }
 
     private fun doResize(w: Int, h: Int) {
-        cardUI.resize(w.toFloat())
+        cardUI.resize(w.toFloat(), h.toFloat())
         timer.resize(w.toFloat(), h.toFloat())
         arena.resize(w, h, cardUI.trayH)
     }
@@ -47,6 +47,7 @@ class GameScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         Gdx.gl.glClearColor(0.05f, 0.05f, 0.05f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
+        cardUI.update(gs.lastUpdate?.hand ?: emptyList(), gs.lastUpdate?.nextCard)
         val elixir = gs.lastUpdate?.myElixir ?: 0f
         val sel = controller.selectedCardIndex
         val w = Gdx.graphics.width.toFloat()

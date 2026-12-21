@@ -11,7 +11,7 @@ class BotMatchTest {
     @Test fun `every pairing finishes without breaking an invariant`() {
         val names = allBots(0).map { it.name }
         for (a in names.indices) for (b in names.indices) for (seed in seeds) {
-            val r = MatchSimulator.run(allBots(seed)[a], allBots(seed + 1000)[b])
+            val r = MatchSimulator.run(allBots(seed)[a], allBots(seed + 1000)[b], seed = seed)
             assertTrue(r.violations.isEmpty(), "${names[a]} vs ${names[b]} seed $seed: ${r.violations.take(5)}")
             assertTrue(r.ticks <= 4_800 + 1, "${names[a]} vs ${names[b]} seed $seed ran ${r.ticks} ticks")
         }
@@ -19,8 +19,8 @@ class BotMatchTest {
 
     @Test fun `matches are deterministic for a given seed`() {
         repeat(5) { seed ->
-            val a = MatchSimulator.run(ChaosBot(seed), ChaosBot(seed + 1))
-            val b = MatchSimulator.run(ChaosBot(seed), ChaosBot(seed + 1))
+            val a = MatchSimulator.run(ChaosBot(seed), ChaosBot(seed + 1), seed = seed)
+            val b = MatchSimulator.run(ChaosBot(seed), ChaosBot(seed + 1), seed = seed)
             assertEquals(a.winner, b.winner); assertEquals(a.ticks, b.ticks)
             assertContentEquals(a.plays, b.plays); assertContentEquals(a.towersAlive, b.towersAlive)
         }
@@ -29,7 +29,7 @@ class BotMatchTest {
     @Test fun `bots never make illegal plays`() {
         // They check affordability and place legally, so the server must not reject anything they send.
         for (seed in seeds) for (bot in listOf(RusherBot(), DefenderBot(), ChaosBot(seed))) {
-            val r = MatchSimulator.run(bot, ChaosBot(seed))
+            val r = MatchSimulator.run(bot, ChaosBot(seed), seed = seed)
             assertEquals(0, r.rejected[RejectionReason.INVALID_PLACEMENT] ?: 0, "${bot.name} seed $seed placed illegally")
             assertEquals(0, r.rejected[RejectionReason.INVALID_CARD] ?: 0)
         }
@@ -37,8 +37,8 @@ class BotMatchTest {
 
     @Test fun `an active bot beats the idle bot from either side`() {
         for (maker in listOf({ RusherBot() as Bot }, { DefenderBot() as Bot }, { MasterBot() as Bot })) for (seed in seeds) {
-            val asP0 = MatchSimulator.run(maker(), CoachBot())
-            val asP1 = MatchSimulator.run(CoachBot(), maker())
+            val asP0 = MatchSimulator.run(maker(), CoachBot(), seed = seed)
+            val asP1 = MatchSimulator.run(CoachBot(), maker(), seed = seed)
             assertEquals(0, asP0.winner, "${maker().name} as player 0 should beat the coach (seed $seed)")
             assertEquals(1, asP1.winner, "${maker().name} as player 1 should beat the coach (seed $seed)")
         }
@@ -52,22 +52,20 @@ class BotMatchTest {
     }
 
     @Test fun `the master beats every other bot from either seat`() {
-        for (other in listOf({ RusherBot() as Bot }, { DefenderBot() as Bot })) {
-            val asP0 = MatchSimulator.run(MasterBot(), other()); val asP1 = MatchSimulator.run(other(), MasterBot())
-            assertEquals(0, asP0.winner, "master as player 0 vs ${other().name}")
-            assertEquals(1, asP1.winner, "master as player 1 vs ${other().name}")
+        // The hand order is random per match, so this is a statistic: clearly more wins than losses against every bot, in both seats.
+        val others = listOf<Pair<String, (Int) -> Bot>>("rusher" to { RusherBot(it) }, "defender" to { DefenderBot() }, "chaos" to { ChaosBot(it) })
+        for ((name, make) in others) for (seat in 0..1) {
+            var wins = 0; var losses = 0
+            for (seed in 0 until 30) {
+                val r = if (seat == 0) MatchSimulator.run(MasterBot(), make(seed), seed = seed) else MatchSimulator.run(make(seed), MasterBot(), seed = seed)
+                if (r.winner == seat) wins++ else if (r.winner == 1 - seat) losses++
+            }
+            assertTrue(wins >= 15 && wins >= losses * 1.5, "master as player $seat vs $name: $wins wins, $losses losses of 30")
         }
-        var wins = 0; var games = 0
-        for (seed in seeds) {
-            if (MatchSimulator.run(MasterBot(), ChaosBot(seed)).winner == 0) wins++
-            if (MatchSimulator.run(ChaosBot(seed), MasterBot()).winner == 1) wins++
-            games += 2
-        }
-        assertTrue(wins >= games * 0.9, "master won only $wins of $games against chaos")
     }
 
     @Test fun `the coach never plays and a bot match against it is won by whoever plays`() {
-        val r = MatchSimulator.run(CoachBot(), MasterBot())
+        val r = MatchSimulator.run(CoachBot(), MasterBot(), seed = 1)
         assertEquals(0, r.plays[0]); assertEquals(1, r.winner)
     }
 }

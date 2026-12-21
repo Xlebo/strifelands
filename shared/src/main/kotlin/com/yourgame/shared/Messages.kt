@@ -142,6 +142,8 @@ data class GameStateUpdate(
     val spells: List<SpellEvent> = emptyList(),
     val opponentConnected: Boolean = true,
     val opponentGraceMs: Long = 0,     // time left before a disconnected opponent forfeits
+    val hand: List<CardType> = emptyList(),   // the 4 cards this player can play now (slot order is stable); empty on old servers
+    val nextCard: CardType? = null,           // the card that takes the slot of the next card played
 ) : ServerMessage()
 
 @Serializable

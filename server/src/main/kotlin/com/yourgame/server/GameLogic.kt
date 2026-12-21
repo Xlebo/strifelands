@@ -135,6 +135,7 @@ object GameLogic {
             state.elixir[playerIndex] -= CardDefs[card].elixirCost
             val (px, py) = CardValidator.landingPoint(card, playerIndex, x, y)
             applyCardPlay(state, playerIndex, card, px, py)
+            state.cycles[playerIndex]?.play(card)
         }
         return result
     }

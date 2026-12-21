@@ -31,7 +31,7 @@ class GameRoom(
     private val bots = seats.map { it.bot }
     private val vsBot = bots.any { it != null }
     private val log = LoggerFactory.getLogger(GameRoom::class.java)
-    private val state = GameState().also { s -> seats.forEachIndexed { i, seat -> s.decks[i] = seat.deck.toSet() } }
+    private val state = GameState().also { s -> seats.forEachIndexed { i, seat -> s.setDeck(i, seat.deck) } }
     private val scope = CoroutineScope(Dispatchers.Default)
 
     // Current socket per player; null while disconnected.
@@ -196,6 +196,8 @@ class GameRoom(
                 spells            = spells,
                 opponentConnected = tracker.isConnected(1 - p),
                 opponentGraceMs   = tracker.graceLeftMs(1 - p, now),
+                hand              = state.cycles[p]?.hand?.toList() ?: emptyList(),
+                nextCard          = state.cycles[p]?.next,
             ))
         }
     }

@@ -12,14 +12,26 @@ import com.badlogic.gdx.math.Matrix4
 import com.yourgame.shared.CardType
 import com.yourgame.shared.Decks
 
-class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFAULT) {
+/**
+ * The card tray: the four cards that can be played now, and a small preview of the one that comes next (the server
+ * cycles the deck: a played card goes to the back of the queue, the first queued card takes its slot).
+ */
+class CardHandUI(private val font: BitmapFont, private val deck: List<CardType> = Decks.DEFAULT) {
 
     private val sr = ShapeRenderer()
-    private val cards = deck.toList()
     private val layout = GlyphLayout()
 
+    /** The four playable cards (slot order is stable: a played card's slot gets the next card) and the next one in the queue. */
+    private var hand: List<CardType> = deck.take(SLOTS)
+    var next: CardType? = deck.getOrNull(SLOTS); private set
+
+    /** A slot that was just played and has not been refreshed by the server yet (greyed out, not selectable). */
+    private var pendingSlot = -1
+    private var pendingCard: CardType? = null
+    private var pendingSince = 0L
+
     // Card art rendered from the 3D models (see CardArtScreen); mip-mapped because it is drawn far smaller than its source.
-    private val art: Map<CardType, Texture> = cards.associateWith {
+    private val art: Map<CardType, Texture> = deck.associateWith {
         Texture(Gdx.files.internal("cards/${it.name.lowercase()}.png"), true).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
         }
@@ -29,33 +41,44 @@ class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFA
     var trayH   = 100f; private set
     private var cardW     = 56f
     private var cardH     = 84f
+    private var nextW     = 34f
     private var gap       = 4f
     private var slotY     = 8f
     private var fontScale = 0.9f
 
     /** Call whenever the screen size changes (before ArenaRenderer.resize). */
-    fun resize(screenW: Float) {
+    fun resize(screenW: Float, screenH: Float = Float.MAX_VALUE) {
         gap       = maxOf(3f, screenW * 0.007f)
-        cardW     = (screenW - (cards.size + 1) * gap) / cards.size
+        cardW     = minOf((screenW - (SLOTS + 2) * gap) / (SLOTS + NEXT_RATIO), screenH * 0.105f)
         cardH     = cardW * 1.45f
+        nextW     = cardW * NEXT_RATIO
         slotY     = gap
         trayH     = cardH + slotY * 2f
-        fontScale = (cardW / 52f).coerceIn(0.75f, 3f)
+        fontScale = (cardW / 78f).coerceIn(0.75f, 3f)
     }
+
+    /** Takes the hand from the latest server update (an empty hand = an old server: the first four cards of the deck). */
+    fun update(newHand: List<CardType>, newNext: CardType?) {
+        if (newHand.size == SLOTS) { hand = newHand; next = newNext } else { hand = deck.take(SLOTS); next = deck.getOrNull(SLOTS) }
+        if (pendingSlot >= 0 && (hand.getOrNull(pendingSlot) != pendingCard || System.currentTimeMillis() - pendingSince > 1500)) pendingSlot = -1
+    }
+
+    /** Called when a card was sent to the server: its slot is greyed out until the server's new hand arrives. */
+    fun markPlayed(index: Int) { pendingSlot = index; pendingCard = hand.getOrNull(index); pendingSince = System.currentTimeMillis() }
+    fun isPending(index: Int) = index == pendingSlot
 
     fun costOf(card: CardType): Int = COSTS.getValue(card)
-    fun cardAt(index: Int): CardType = cards[index]
+    fun cardAt(index: Int): CardType = hand[index]
 
-    private fun slotX(screenW: Float, i: Int): Float {
-        val totalW = cards.size * cardW + (cards.size - 1) * gap
-        return (screenW - totalW) / 2f + i * (cardW + gap)
-    }
+    private fun totalW() = nextW + gap + SLOTS * cardW + (SLOTS - 1) * gap
+    private fun nextX(screenW: Float) = (screenW - totalW()) / 2f
+    private fun slotX(screenW: Float, i: Int) = nextX(screenW) + nextW + gap + i * (cardW + gap)
 
     fun hitTest(touchX: Float, flippedY: Float, screenW: Float): Int? {
         if (flippedY > trayH) return null
-        for (i in cards.indices) {
+        for (i in 0 until SLOTS) {
             val x = slotX(screenW, i)
-            if (touchX >= x && touchX <= x + cardW) return i
+            if (touchX >= x - gap / 2 && touchX <= x + cardW + gap / 2) return i
         }
         return null
     }
@@ -67,16 +90,22 @@ class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFA
         sr.color = Color(0.08f, 0.08f, 0.10f, 1f)
         sr.rect(0f, 0f, screenW, trayH)
 
-        for (i in cards.indices) {
-            val cost = COSTS.getValue(cards[i])
+        // The next card: a smaller, dimmer card on the left
+        val nh = nextW * 1.45f
+        sr.color = Color(0.14f, 0.20f, 0.34f, 1f)
+        sr.rect(nextX(screenW), slotY + (cardH - nh) / 2f - gap, nextW, nh)
+
+        for (i in 0 until SLOTS) {
+            val cost = COSTS.getValue(hand[i])
             sr.color = when {
+                i == pendingSlot   -> Color(0.12f, 0.12f, 0.15f, 1f)
                 i == selectedIndex -> Color(0.95f, 0.82f, 0.08f, 1f)
                 elixir < cost      -> Color(0.18f, 0.18f, 0.22f, 1f)
                 else               -> Color(0.18f, 0.38f, 0.72f, 1f)
             }
             sr.rect(slotX(screenW, i), slotY, cardW, cardH)
             // Elixir cost badge, bottom centre
-            sr.color = if (elixir < cost) Color(0.30f, 0.12f, 0.36f, 1f) else ELIXIR_COLOR
+            sr.color = if (elixir < cost || i == pendingSlot) Color(0.30f, 0.12f, 0.36f, 1f) else ELIXIR_COLOR
             sr.circle(slotX(screenW, i) + cardW / 2f, badgeCy(), badgeR(), 18)
         }
 
@@ -96,11 +125,11 @@ class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFA
         val artTop = slotY + cardH - lineH - gap * 0.6f
         val artSize = minOf(cardW - gap, artTop - artBottom)
 
-        for (i in cards.indices) {
-            val card = cards[i]
+        for (i in 0 until SLOTS) {
+            val card = hand[i]
             val cost = COSTS.getValue(card)
             val x = slotX(screenW, i)
-            val affordable = elixir >= cost
+            val affordable = elixir >= cost && i != pendingSlot
 
             // Art, tinted down when the card can't be afforded
             val tint = if (affordable) 1f else 0.4f
@@ -121,6 +150,25 @@ class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFA
             font.setUiScale(fontScale)
         }
 
+        // The next card: small art, its cost and a "NEXT" caption
+        next?.let { card ->
+            val nx = nextX(screenW)
+            val nh = nextW * 1.45f
+            val ny = slotY + (cardH - nh) / 2f - gap
+            val size = nextW - gap
+            batch.setColor(0.8f, 0.8f, 0.8f, 1f)
+            batch.draw(art.getValue(card), nx + (nextW - size) / 2f, ny + nh * 0.30f, size, size)
+            batch.setColor(Color.WHITE)
+            font.setUiScale(fontScale * 0.62f)
+            font.color = Color(0.75f, 0.85f, 1f, 1f)
+            layout.setText(font, "NEXT")
+            font.draw(batch, layout, nx + nextW / 2f - layout.width / 2f, ny + nh - gap * 0.5f)
+            font.color = Color.WHITE
+            layout.setText(font, COSTS.getValue(card).toString())
+            font.draw(batch, layout, nx + nextW / 2f - layout.width / 2f, ny + nh * 0.27f)
+            font.setUiScale(fontScale)
+        }
+
         font.data.setScale(prevX, prevY)
     }
 
@@ -130,6 +178,9 @@ class CardHandUI(private val font: BitmapFont, deck: List<CardType> = Decks.DEFA
     }
 
     companion object {
+        /** Cards that can be played at a time, and the width of the "next" preview relative to a card. */
+        const val SLOTS = 4
+        private const val NEXT_RATIO = 0.62f
         private val ELIXIR_COLOR = Color(0.65f, 0.10f, 0.85f, 1f)
 
         val COSTS = mapOf(

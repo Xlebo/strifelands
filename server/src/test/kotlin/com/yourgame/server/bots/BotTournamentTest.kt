@@ -22,7 +22,7 @@ class BotTournamentTest {
             for (b in names.indices) {
                 var wins = 0; var kings = 0
                 for (seed in seeds) {
-                    val r = MatchSimulator.run(allBots(seed)[a], allBots(seed + 1000)[b])
+                    val r = MatchSimulator.run(allBots(seed)[a], allBots(seed + 1000)[b], seed = seed)
                     if (r.winner == 0) wins++
                     if (r.byKing) kings++
                     seat[0][1]++; seat[0][0] += if (r.winner == 0) 1 else 0
@@ -47,7 +47,7 @@ class BotTournamentTest {
             var p0 = 0; var p1 = 0; var draws = 0
             val n = (System.getProperty("mirror.n") ?: "400").toInt()
             for (seed in 0 until n) {
-                when (MatchSimulator.run(make(seed), make(seed + 7919)).winner) { 0 -> p0++; 1 -> p1++; else -> draws++ }
+                when (MatchSimulator.run(make(seed), make(seed + 7919), seed = seed).winner) { 0 -> p0++; 1 -> p1++; else -> draws++ }
             }
             println("mirror $name: player0=$p0 player1=$p1 draws=$draws")
             // Binomial noise: with p=0.5 over p0+p1 decided games, 4 sigma is a very safe margin.

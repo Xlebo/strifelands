@@ -16,6 +16,8 @@ data class BotView(
     val timeRemainingMs: Long,
     val units: List<UnitState>,
     val towers: List<TowerState>,
+    /** The four cards that can be played now (empty = unknown, e.g. an old server: then every card of the bot's deck counts). */
+    val hand: List<CardType> = emptyList(),
 ) {
     val enemy get() = 1 - me
     val myUnits get() = units.filter { it.owner == me }
@@ -40,8 +42,8 @@ data class BotView(
     }
 
     companion object {
-        fun of(state: GameState, me: Int) = BotView(me, state.elixir[me], state.timeRemainingMs, state.unitStates(), state.towerStates())
-        fun of(update: GameStateUpdate, me: Int) = BotView(me, update.myElixir, update.timeRemainingMs, update.units, update.towers)
+        fun of(state: GameState, me: Int) = BotView(me, state.elixir[me], state.timeRemainingMs, state.unitStates(), state.towerStates(), state.cycles[me]?.hand?.toList() ?: emptyList())
+        fun of(update: GameStateUpdate, me: Int) = BotView(me, update.myElixir, update.timeRemainingMs, update.units, update.towers, update.hand)
     }
 }
 
@@ -67,8 +69,15 @@ object BotFactory {
     }
 }
 
+/** A card the bot may play right now: in its deck, in the current hand (when the hand is known) and affordable. */
+private fun Bot.canPlay(view: BotView, card: CardType): Boolean = card in deck && (view.hand.isEmpty() || card in view.hand) && view.canAfford(card)
+
+/** With the bar about to overflow: the dearest troop in the hand (so the hand keeps cycling even when the wanted card is not in it). */
+private fun Bot.overflowTroop(view: BotView): CardType? =
+    if (view.elixir < 9.5f) null else deck.filter { canPlay(view, it) && !CardDefs[it].isSpell }.maxByOrNull { CardDefs[it].elixirCost }
+
 private fun Bot.firstAffordable(view: BotView, vararg preferred: CardType): CardType? =
-    preferred.firstOrNull { it in deck && view.canAfford(it) }
+    preferred.firstOrNull { canPlay(view, it) }
 
 /** Plays a random affordable card from a random deck at a random legal spot, now and then. Unpredictable. */
 class ChaosBot(seed: Int) : Bot {
@@ -77,7 +86,7 @@ class ChaosBot(seed: Int) : Bot {
     override val deck: List<CardType> = CardType.entries.shuffled(rnd).take(Decks.SIZE)
     override fun decide(view: BotView): Play? {
         if (rnd.nextFloat() > 0.35f) return null
-        val card = deck.filter { view.canAfford(it) }.randomOrNull(rnd) ?: return null
+        val card = deck.filter { canPlay(view, it) }.randomOrNull(rnd) ?: return null
         val x = rnd.nextFloat() * 1800f + 50f
         return if (CardDefs[card].isSpell) Play(card, x, rnd.nextFloat() * (Arena.MAX_Y - Arena.MIN_Y) + Arena.MIN_Y)
         else view.troop(card, rnd.nextFloat() * 1900f, view.myY(rnd.nextFloat() * 1100f))
@@ -102,12 +111,13 @@ class RusherBot(jitterSeed: Int? = null) : Bot {
     override fun decide(view: BotView): Play? {
         if (rnd != null && rnd.nextFloat() < 0.25f) return null
         // Finish off a damaged enemy tower with a fireball.
-        if (view.canAfford(CardType.FIREBALL)) {
+        if (canPlay(view, CardType.FIREBALL)) {
             view.enemyTowers.firstOrNull { it.hp <= CardDefs[CardType.FIREBALL].damage }?.let {
                 return Play(CardType.FIREBALL, it.x, it.y)
             }
         }
-        val card = order[step % order.size]
+        // The next card of its rotation that is in the hand (waits for the elixir if it is too expensive right now).
+        val card = (0 until order.size).map { order[(step + it) % order.size] }.firstOrNull { view.hand.isEmpty() || it in view.hand } ?: return null
         if (!view.canAfford(card)) return null
         val lane = LANES[(step / order.size) % LANES.size]
         step++
@@ -129,7 +139,7 @@ class DefenderBot : Bot {
     override fun decide(view: BotView): Play? {
         // Spells on clusters of three or more enemy units.
         for (spell in listOf(CardType.ZAP, CardType.FIREBALL)) {
-            if (spell !in deck || !view.canAfford(spell)) continue
+            if (!canPlay(view, spell)) continue
             val r = CardDefs[spell].aoeRadius * 0.7f
             val target = view.enemyUnits.firstOrNull { c -> view.enemyUnits.count { dist(it.x, it.y, c.x, c.y) < r } >= 3 }
             if (target != null) return Play(spell, target.x, target.y)
@@ -145,7 +155,7 @@ class DefenderBot : Bot {
         }
         // Nothing to defend: counter push once the elixir bar is full.
         if (view.elixir >= 9f) {
-            val tank = firstAffordable(view, CardType.GIANT, CardType.MINI_PEKKA, CardType.KNIGHT) ?: return null
+            val tank = firstAffordable(view, CardType.GIANT, CardType.MINI_PEKKA, CardType.KNIGHT) ?: overflowTroop(view) ?: return null
             return view.troop(tank, 850f, view.myY(850f))
         }
         return null
@@ -184,14 +194,14 @@ class MasterBot : Bot {
     override fun decide(view: BotView): Play? {
         val enemies = view.enemyUnits
         // 1. Finish a tower with a fireball.
-        if (view.canAfford(CardType.FIREBALL)) {
+        if (canPlay(view, CardType.FIREBALL)) {
             view.enemyTowers.filter { it.hp <= CardDefs[CardType.FIREBALL].damage && (it.type == TowerType.PRINCESS || view.enemyTowers.size == 1) }
                 .minByOrNull { it.hp }?.let { return Play(CardType.FIREBALL, it.x, it.y) }
         }
         // 2. Spells where they trade well: what the spell kills counts in full, what it only hurts or stuns counts a little.
         if (lastSpellMs - view.timeRemainingMs > 1_500L || lastSpellMs < view.timeRemainingMs) {
             for ((spell, minValue) in listOf(CardType.FIREBALL to 5.5f, CardType.ZAP to 3.2f)) {
-                if (!view.canAfford(spell)) continue
+                if (!canPlay(view, spell)) continue
                 val r = Footprints.spellRadius(spell) * 0.8f
                 val dmg = CardDefs[spell].damage
                 fun worth(c: UnitState): Float = enemies.filter { dist(it.x, it.y, c.x, c.y) < r }
@@ -244,11 +254,16 @@ class MasterBot : Bot {
                 return view.troop(sup, pusher.x, py.coerceIn(ys.start, ys.endInclusive))
             }
         }
-        if (view.elixir >= 6.0f && CardType.GIANT in deck && view.canAfford(CardType.GIANT) && view.myUnits.none { it.card == CardType.GIANT }) {
+        if (view.elixir >= 6.0f && canPlay(view, CardType.GIANT) && view.myUnits.none { it.card == CardType.GIANT }) {
             val target = view.enemyTowers.filter { it.type == TowerType.PRINCESS }.minByOrNull { it.hp }
             pushLane = if (target != null && target.x > Arena.CENTER_BRIDGE_X) Arena.PRINCESS_RIGHT_X else Arena.PRINCESS_LEFT_X
             return view.troop(CardType.GIANT, pushLane, view.myY(1000f))
         }
+        // Nothing else to do and the bar is full: chip the weakest enemy princess tower with a fireball (it cannot be defended).
+        if (view.elixir >= 9f && canPlay(view, CardType.FIREBALL)) {
+            view.enemyTowers.filter { it.type == TowerType.PRINCESS }.minByOrNull { it.hp }?.let { return Play(CardType.FIREBALL, it.x, it.y) }
+        }
+        overflowTroop(view)?.let { return view.troop(it, pushLane, view.myY(1000f)) }
         return null
     }
 }

@@ -77,6 +77,15 @@ class GameState {
     /** Cards each player may play. Defaults to every card so simulations and old tests need no setup. */
     val decks: Array<Set<CardType>> = arrayOf(CardType.entries.toSet(), CardType.entries.toSet())
 
+    /** The hand/queue cycle of each player; null (tests, simulations without a deck) = every card of [decks] is playable at any time. */
+    val cycles: Array<CardCycle?> = arrayOfNulls(2)
+
+    /** Gives [player] this deck of 8 in a random order: the first four are the hand, the other four wait in the queue. */
+    fun setDeck(player: Int, deck: List<CardType>, rnd: kotlin.random.Random = kotlin.random.Random.Default) {
+        decks[player] = deck.toSet()
+        cycles[player] = CardCycle(deck, rnd)
+    }
+
     // Cosmetic events produced since the last broadcast; GameRoom drains them after each send.
     val attackEvents = mutableListOf<AttackEvent>()
     val spellEvents  = mutableListOf<SpellEvent>()
@@ -107,4 +116,36 @@ class GameState {
         val a1 = towers.count { it.owner == 1 && it.alive }
         return when { a0 > a1 -> 0; a1 > a0 -> 1; else -> DRAW }
     }
+}
+
+/**
+ * A player's cards in play, as in Clash Royale: four in the [hand], the rest waiting in the [queue]. Playing a card
+ * puts it at the back of the queue and the first queued card takes its slot in the hand.
+ */
+class CardCycle(deck: List<CardType>, rnd: kotlin.random.Random = kotlin.random.Random.Default) {
+    val hand: MutableList<CardType>
+    val queue: ArrayDeque<CardType>
+
+    init {
+        require(deck.size > HAND_SIZE) { "a deck needs more than $HAND_SIZE cards" }
+        val order = deck.shuffled(rnd)
+        hand = order.take(HAND_SIZE).toMutableList()
+        queue = ArrayDeque(order.drop(HAND_SIZE))
+    }
+
+    /** The card that will enter the hand next. */
+    val next: CardType get() = queue.first()
+
+    fun canPlay(card: CardType) = card in hand
+
+    /** Plays [card] from the hand; false (and nothing changes) when it is not in the hand. */
+    fun play(card: CardType): Boolean {
+        val slot = hand.indexOf(card)
+        if (slot < 0) return false
+        hand[slot] = queue.removeFirst()
+        queue.addLast(card)
+        return true
+    }
+
+    companion object { const val HAND_SIZE = 4 }
 }

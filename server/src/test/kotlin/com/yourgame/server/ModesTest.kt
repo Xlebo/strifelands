@@ -78,8 +78,12 @@ class ModesTest {
         val bad = listOf(CardType.KNIGHT, CardType.KNIGHT, CardType.KNIGHT)   // wrong size and duplicates
         botMatch(deck = bad) { s ->
             s.nextOf<MatchFound>()
-            s.sendMsg(PlayCard(CardType.GIANT, 500f, 400f))               // GIANT is in the default deck
-            s.nextOf<GameStateUpdate> { u -> u.units.any { it.owner == 0 && it.card == CardType.GIANT } }
+            val first = s.nextOf<GameStateUpdate>()
+            assertEquals(4, first.hand.size); assertTrue(Decks.DEFAULT.containsAll(first.hand), "the hand comes from the default deck: ${first.hand}")
+            val card = first.hand.first { !CardDefs[it].isSpell }
+            s.sendMsg(PlayCard(card, 950f, 1000f))
+            val after = s.nextOf<GameStateUpdate> { u -> u.units.any { it.owner == 0 && it.card == card } }
+            assertFalse(card in after.hand, "the played card left the hand")
             s.sendMsg(LeaveMatch)
         }
     }

@@ -57,6 +57,7 @@ class CardPlacementController(
 
         // Card tray press: select (a second tap on the selected card deselects it when released without dragging)
         val tapped = ui.hitTest(screenX.toFloat(), flippedY, w)
+        if (tapped != null && ui.isPending(tapped)) return true            // that card was just played: wait for the new one
         if (tapped != null) {
             pressedOnSelectedCard = selectedCardIndex == tapped
             if (!pressedOnSelectedCard) { selectedCardIndex = tapped; SoundManager.sfx("click", 0.7f, 0f) }
@@ -98,6 +99,7 @@ class CardPlacementController(
         if (elixir < ui.costOf(card)) { UiFeedback.elixirDenied(); return true }     // stay selected
 
         GameWebSocketClient.enqueue(PlayCard(card, p.x, p.y))
+        ui.markPlayed(sel)
         SoundManager.sfx("place")
         selectedCardIndex = null
         return true
