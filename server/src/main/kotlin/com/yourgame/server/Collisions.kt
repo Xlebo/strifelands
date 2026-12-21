@@ -13,7 +13,8 @@ import kotlin.math.sqrt
 object Collisions {
     private const val ITERATIONS = 4
 
-    private fun pushWeight(u: UnitData, other: UnitData) = if (u.pushTicks > 0 && (other.pushTicks == 0 || u.id < other.id)) PUSH_MASS else 1f
+    /** A troop that has been stuck counts heavier by its pseudo-random [UnitData.pushMass]; between two such troops the heavier one wins (the lower id when exactly equal). */
+    private fun pushWeight(u: UnitData, other: UnitData) = if (u.pushTicks > 0) u.pushMass else 1f
 
     fun resolve(state: GameState) {
         val units = state.units.filter { it.alive }
@@ -36,7 +37,7 @@ object Collisions {
                     if (a.id > b.id) { ex = -ex; ey = -ey }
                 }
                 val overlap = min - d
-                // Unstick: a troop that has been stuck counts heavier, so it shoulders the other one aside (the lower id wins when both are).
+                // Unstick: a troop that has been stuck counts heavier, so it shoulders the other one aside.
                 val ma = a.radius * a.radius * pushWeight(a, b); val mb = b.radius * b.radius * pushWeight(b, a)
                 val shareA = mb / (ma + mb); val shareB = ma / (ma + mb)   // the lighter one moves more
                 val nx = ex / d; val ny = ey / d

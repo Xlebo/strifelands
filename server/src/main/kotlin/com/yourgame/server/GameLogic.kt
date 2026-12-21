@@ -84,7 +84,7 @@ object GameLogic {
                 else {
                     // Marching on a tower: keep to the lane's bridge, also when the tower of that lane has fallen.
                     val wp = Pathing.waypoint(unit.x, unit.y, tx, ty, if (target is TowerData) Arena.laneBridgeX(unit.x) else null)
-                    moves += stepToward(unit, wp.x, wp.y, def.speed / 20f)
+                    moves += wiggle(unit, stepToward(unit, wp.x, wp.y, def.speed / 20f))
                 }
             }
         }
@@ -232,8 +232,25 @@ object GameLogic {
     /**
      * Unstick: a ground troop that wants to walk but ends the tick (after collisions) hardly anywhere closer to where it
      * went for [STUCK_TICKS] ticks in a row (two archers locked side by side in front of a one-tile bridge, a crowd at its mouth)
-     * gets heavier for [PUSH_TICKS] ([PUSH_MASS] x, see [Collisions]), so it shoulders the others aside and breaks the symmetric lock.
+     * gets heavier for [PUSH_TICKS] (by a pseudo-random factor [PUSH_MASS_MIN]..[PUSH_MASS_MAX] that depends on its id and the tick, so two stuck troops almost never get the same one, see [Collisions]), so it shoulders the others aside and breaks the symmetric lock.
      */
+    /** Unstick, second part: a troop that is shoving (see [trackStuck]) also veers 35 degrees off its course, to the side its id picks, so two that meet head-on slip past each other on open ground. */
+    private fun wiggle(unit: UnitData, m: Move): Move {
+        if (unit.pushTicks <= 0) return m
+        val dx = m.x - unit.x; val dy = m.y - unit.y
+        val a = if (unit.id % 2 == 0) 0.6f else -0.6f
+        val c = kotlin.math.cos(a); val sn = kotlin.math.sin(a)
+        return Move(unit, unit.x + dx * c - dy * sn, unit.y + dx * sn + dy * c)
+    }
+
+    /** Deterministic pseudo-random factor in [PUSH_MASS_MIN]..[PUSH_MASS_MAX] for troop [id] at [tick] (no shared random state, so matches replay the same). */
+    internal fun pushFactor(id: Int, tick: Int): Float {
+        var h = id * -1640531527 + (tick / 1200) * 668265263      // changes once a minute: within a push-and-shove the same troop keeps winning
+        h = (h xor (h ushr 15)) * -2048144789; h = h xor (h ushr 13)
+        val frac = (h and 0xFFFF) / 65535f
+        return PUSH_MASS_MIN + (PUSH_MASS_MAX - PUSH_MASS_MIN) * frac + (id % 1000) * 1e-5f   // the id term: never exactly equal for two troops
+    }
+
     private fun trackStuck(state: GameState, moves: List<Move>, before: List<FloatArray>) {
         val moving = HashSet<UnitData>()
         for ((i, m) in moves.withIndex()) {
@@ -243,7 +260,7 @@ object GameLogic {
             val intended = dist(before[i][0], before[i][1], m.x, m.y)
             val moved = dist(before[i][0], before[i][1], u.x, u.y)
             if (intended > 0.5f && moved < 0.35f * intended) {
-                if (++u.stuckTicks >= STUCK_TICKS) { u.pushTicks = PUSH_TICKS; u.stuckTicks = 0 }
+                if (++u.stuckTicks >= STUCK_TICKS) { u.pushTicks = PUSH_TICKS; u.pushMass = pushFactor(u.id, state.tick); u.stuckTicks = 0 }
             } else u.stuckTicks = 0
         }
         for (u in state.units) if (u !in moving) u.stuckTicks = 0

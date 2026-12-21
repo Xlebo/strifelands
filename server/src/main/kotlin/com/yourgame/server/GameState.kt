@@ -32,8 +32,9 @@ const val TOWER_DAMAGE = 75
 const val CASTLE_DAMAGE     = 60
 const val TOWER_ATTACK_TICKS = 20       // 1 attack / sec
 const val STUCK_TICKS = 10               // a troop that wanted to move but did not get anywhere for this long (0.5 s) ...
-const val PUSH_TICKS = 30                // ... shoulders the others aside for this long (1.5 s): it counts ...
-const val PUSH_MASS = 6f                 // ... this many times heavier in the collision (the weight is the hitbox area times this)
+const val PUSH_TICKS = 30                // ... shoulders the others aside for this long (1.5 s): its weight (the hitbox area) is multiplied ...
+const val PUSH_MASS_MIN = 1.5f           // ... by a pseudo-random factor between these two
+const val PUSH_MASS_MAX = 3.0f
 
 data class UnitData(
     val id: Int,
@@ -49,8 +50,10 @@ data class UnitData(
     val alive: Boolean get() = hp > 0
     /** Unstick: ticks in a row this troop wanted to move but hardly got anywhere (crowded at a bridge, locked in a symmetric push). */
     var stuckTicks: Int = 0
-    /** While > 0 this troop counts [PUSH_MASS] times heavier in collisions (see [Collisions]), so it shoulders others aside; set when it has been stuck for [STUCK_TICKS]. */
+    /** While > 0 this troop counts [pushMass] times heavier in collisions (see [Collisions]), so it shoulders others aside; set when it has been stuck for [STUCK_TICKS]. */
     var pushTicks: Int = 0
+    /** The pseudo-random factor ([PUSH_MASS_MIN]..[PUSH_MASS_MAX], from the troop's id and the tick) of the current push; two stuck troops get different ones, which breaks the tie. */
+    var pushMass: Float = 1f
     /** Focus: the target this troop is locked on until it dies, leaves its sight or the troop is stunned (0 / -1 = none). */
     var focusUnit: Int = 0
     var focusTower: Int = -1

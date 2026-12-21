@@ -30,7 +30,7 @@ class UnstickTest {
     @Test fun `a stuck troop shoulders the other one aside, nobody passes through anybody`() {
         val s = GameState()
         val a = UnitData(1, CardType.ARCHER, 940f, 1350f, 1000, 1000, 0); val b = UnitData(2, CardType.ARCHER, 960f, 1350f, 1000, 1000, 0)
-        a.pushTicks = PUSH_TICKS
+        a.pushTicks = PUSH_TICKS; a.pushMass = 2f
         s.units += a; s.units += b
         Collisions.resolve(s)
         val gap = Math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()).toFloat()
@@ -41,9 +41,28 @@ class UnstickTest {
     @Test fun `an enemy does not give way either, a heavy troop does not walk through a blocking enemy`() {
         val s = GameState()
         val a = UnitData(1, CardType.ARCHER, 950f, 1500f, 1000, 1000, 0); val b = UnitData(2, CardType.GIANT, 950f, 1530f, 1000, 1000, 1)
-        a.pushTicks = PUSH_TICKS
+        a.pushTicks = PUSH_TICKS; a.pushMass = PUSH_MASS_MAX
         s.units += a; s.units += b
         Collisions.resolve(s)
         assertTrue(Math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) >= a.radius + b.radius - 1.0, "still no overlap")
+    }
+
+    @Test fun `the push factor is pseudo-random, within its bounds and the same every time`() {
+        val f = (1..200).map { GameLogic.pushFactor(it, 1000 + it * 7) }
+        assertTrue(f.all { it in PUSH_MASS_MIN..(PUSH_MASS_MAX + 0.02f) })
+        assertTrue(f.toSet().size > 150, "varied")
+        assertEquals(GameLogic.pushFactor(5, 123), GameLogic.pushFactor(5, 123))
+        assertNotEquals(GameLogic.pushFactor(5, 123), GameLogic.pushFactor(6, 123), "two troops stuck at the same tick differ")
+    }
+
+    @Test fun `two enemy giants that only want buildings meet head-on on the middle bridge and get past each other`() {
+        val s = GameState().also { it.elixir[0] = 10f; it.elixir[1] = 10f }
+        s.towers.forEach { it.attackCooldown = 1_000_000 }
+        GameLogic.tryPlay(s, 0, CardType.GIANT, 950f, 1350f)
+        GameLogic.tryPlay(s, 1, CardType.GIANT, 950f, 1650f)
+        val g0 = s.units.first { it.owner == 0 }; val g1 = s.units.first { it.owner == 1 }
+        var done = -1
+        for (t in 0 until 1500) { GameLogic.tick(s); if (g0.y > Arena.RIVER_Y1 + 100 && g1.y < Arena.RIVER_Y0 - 100) { done = t; break } }
+        assertTrue(done >= 0, "giants ended at y=${g0.y.toInt()} / ${g1.y.toInt()}")
     }
 }
