@@ -15,7 +15,7 @@ object MessageHandler {
             }
             is GameStateUpdate -> {
                 if (msg.tick % 20 == 0) {
-                    println("[Network] tick=${msg.tick} timeMs=${msg.timeRemainingMs} elixir=${"%.1f".format(msg.myElixir)} units=${msg.units.size}")
+                    println("[Network] tick=${msg.tick} timeMs=${msg.timeRemainingMs} gold=${"%.1f".format(msg.myElixir)} units=${msg.units.size}")
                 }
                 BattleEvents.attacks.addAll(msg.attacks)
                 BattleEvents.spells.addAll(msg.spells)
