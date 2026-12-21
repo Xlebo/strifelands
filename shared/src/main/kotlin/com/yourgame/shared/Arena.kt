@@ -38,10 +38,13 @@ object Arena {
     fun towerY(player: Int) = if (player == 0) 550f else 2450f
 
     /**
-     * The castle's two cannons stand [CANNON_DX] to the left and right of its centre, on the castle's front edge line.
-     * Each covers the tower on its own side but just misses the tower on the other side (`CASTLE_RANGE` in the server).
+     * The castle's two cannons stand [CANNON_DX] to the left and right of its centre, in its front half.
+     * Each covers the tower on its own side but misses the tower on the other side (`CASTLE_RANGE` in the server).
      */
     const val CANNON_DX = 240f
+    /** ... and [CANNON_DY] towards the enemy (the front half of the castle). */
+    const val CANNON_DY = 100f
+    fun cannonY(player: Int) = castleY(player) + (if (player == 0) CANNON_DY else -CANNON_DY)
     fun cannonX(gun: Int) = if (gun == 0) CASTLE_X - CANNON_DX else CASTLE_X + CANNON_DX
 
     /** Half the width (x) and half the depth (y) of a tower's footprint. */

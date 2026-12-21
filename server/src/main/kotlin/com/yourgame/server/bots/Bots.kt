@@ -221,7 +221,7 @@ class MasterBot : Bot {
             val group = danger.filter { dist(it.x, it.y, lead.x, lead.y) < 400f }
             val threat = group.sumOf { value(it).toDouble() }.toFloat()
             val mine = view.myUnits.filter { dist(it.x, it.y, lead.x, lead.y) < 450f }.sumOf { value(it).toDouble() }.toFloat()
-            val towerHelp = if (view.myTowers.any { it.alive && it.active && (if (it.type == TowerType.CASTLE) (0..1).any { g -> dist(Arena.cannonX(g), it.y, lead.x, lead.y) < CASTLE_RANGE } else dist(it.x, it.y, lead.x, lead.y) < TOWER_RANGE) }) 2.5f else 0f   // a tower in range does part of the work
+            val towerHelp = if (view.myTowers.any { it.alive && it.active && (if (it.type == TowerType.CASTLE) (0..1).any { g -> dist(Arena.cannonX(g), Arena.cannonY(it.owner), lead.x, lead.y) < CASTLE_RANGE } else dist(it.x, it.y, lead.x, lead.y) < TOWER_RANGE) }) 2.5f else 0f   // a tower in range does part of the work
             val held = mine + towerHelp
             if (held < threat * 0.9f) {
                 val air = group.count { it.isFlying }

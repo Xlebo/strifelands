@@ -32,7 +32,7 @@ object CardDefs {
         CardType.FIREBALL   to CardDef(elixirCost=4, damage=600, range=0f, isSpell=true, aoeRadius=350f, flightTicks=24),   // flies 1.2 s from cast to impact,
         CardType.BATS    to CardDef(elixirCost=3, hp=240,  damage=55,  speed=80f,  range=200f, targets=TargetType.ALL,       attackSpeedTicks=20, spawnCount=3, isFlying=true),
         CardType.RAIDERS to CardDef(elixirCost=5, hp=900,  damage=100, speed=60f,  range=40f, targets=TargetType.GROUND,    attackSpeedTicks=20, spawnCount=4),
-        CardType.RIFLEMAN  to CardDef(elixirCost=4, hp=580,  damage=180, speed=60f,  range=TOWER_RANGE - 1.5f * Arena.TILE, targets=TargetType.ALL,       attackSpeedTicks=22),
+        CardType.RIFLEMAN  to CardDef(elixirCost=4, hp=580,  damage=180, speed=60f,  range=CASTLE_RANGE, targets=TargetType.ALL,       attackSpeedTicks=22),
         CardType.SHOCK          to CardDef(elixirCost=2, damage=160, range=0f, isSpell=true, aoeRadius=250f, flightTicks=2, stunTicks=10),
         CardType.SCAMPS      to CardDef(elixirCost=2, hp=200, damage=80,  speed=110f, range=40f, targets=TargetType.GROUND, attackSpeedTicks=14, spawnCount=3),
         CardType.SLINGERS to CardDef(elixirCost=2, hp=110, damage=50, speed=100f, range=TOWER_RANGE - 2 * Arena.TILE, targets=TargetType.ALL,    attackSpeedTicks=20, spawnCount=3),

@@ -60,6 +60,7 @@ class CastleTest {
         assertTrue(farCorner(right, Arena.TOWER_RIGHT_X) <= CASTLE_RANGE, "right cannon covers the right tower")
         assertTrue(reach(left, Arena.TOWER_RIGHT_X) > CASTLE_RANGE, "left cannon does not reach the right tower")
         assertTrue(reach(right, Arena.TOWER_LEFT_X) > CASTLE_RANGE, "right cannon does not reach the left tower")
-        assertTrue(reach(left, Arena.TOWER_RIGHT_X) - CASTLE_RANGE < 20f, "it misses only narrowly")
+        assertTrue(reach(left, Arena.TOWER_RIGHT_X) - CASTLE_RANGE < 60f, "it misses only narrowly")
+        assertEquals(CardDefs[CardType.RIFLEMAN].range, CASTLE_RANGE, "same reach as a Rifleman")
     }
 }

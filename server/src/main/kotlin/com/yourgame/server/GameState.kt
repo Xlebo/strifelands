@@ -15,12 +15,8 @@ const val DRAW = 2
 
 /** A tower reaches half a tile less than the walk to the nearest end of the bridge in front of it (so not onto the bridge itself). */
 val TOWER_RANGE: Float = Arena.RIVER_Y0 - Arena.towerY(0) - Arena.TILE / 2
-/**
- * A castle cannon reaches the whole tower on its own side, but stops 10 units short of the footprint of the tower on the
- * other side (the cannon on the left of the castle against the right tower), measured to the edge of the target's hitbox.
- */
-val CASTLE_RANGE: Float =
-    Arena.distToTower(TowerType.TOWER, Arena.TOWER_RIGHT_X, Arena.towerY(0), Arena.cannonX(0), Arena.castleY(0)) - 10f
+/** A castle cannon reaches as far as a Rifleman (a tower reach minus one and a half tiles), to the edge of the target's hitbox. */
+val CASTLE_RANGE: Float = TOWER_RANGE - 1.5f * Arena.TILE
 const val TOWER_DAMAGE = 75
 const val CASTLE_DAMAGE     = 60
 const val TOWER_ATTACK_TICKS = 20       // 1 attack / sec
@@ -56,7 +52,7 @@ data class TowerData(
 
     /** One barrel: a tower has one (at its centre), the castle two ([Arena.cannonX]). Focus: the troop it keeps shooting until it dies, leaves the range or the gun is stunned (0 = none). */
     class Gun(val x: Float, val y: Float) { var cooldown = 0; var focusUnit = 0 }
-    val guns: List<Gun> = if (type == TowerType.CASTLE) listOf(Gun(Arena.cannonX(0), y), Gun(Arena.cannonX(1), y)) else listOf(Gun(x, y))
+    val guns: List<Gun> = if (type == TowerType.CASTLE) listOf(Gun(Arena.cannonX(0), Arena.cannonY(owner)), Gun(Arena.cannonX(1), Arena.cannonY(owner))) else listOf(Gun(x, y))
     var attackCooldown: Int
         get() = guns.maxOf { it.cooldown }
         set(v) { guns.forEach { it.cooldown = v } }
