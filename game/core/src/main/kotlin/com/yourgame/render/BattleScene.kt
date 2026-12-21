@@ -657,7 +657,7 @@ class BattleScene {
         const val PITCH_DEG = 62f
         const val DEATH_TIME = 0.5f
         /** Units are modelled at roughly collision size; this enlarges them so they read well on a phone screen. */
-        const val UNIT_SCALE = 1.5f
+        const val UNIT_SCALE = 2.25f
         /** Tower models are scaled up to fill their footprint (3 x 3 tiles; the castle 5 x 3 on a platform). */
         const val TOWER_SCALE = 2.3f
         const val CASTLE_SCALE = 2.5f
