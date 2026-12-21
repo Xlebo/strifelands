@@ -148,7 +148,13 @@ object GameWebSocketClient {
                             continue
                         }
                         MessageHandler.handle(msg, _state)
-                        if (msg is GameEnded) wantsToQueue.set(false)
+                        if (msg is GameEnded) {
+                            wantsToQueue.set(false)
+                            // Do not wait for the server to close the socket: behind Render's proxy that takes ~20 s, and PLAY AGAIN
+                            // could not start before. Close from our side and reconnect at once.
+                            runCatching { close() }
+                            break
+                        }
                     }
 
                     senderJob.cancel()
