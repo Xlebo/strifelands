@@ -65,7 +65,7 @@ Tower positions (towers are rectangles, `Arena.towerHalfW/towerHalfH`: tower 3 x
 | Ironclad | 4 | 1200 | 380 | 60 | melee | Ground | Slow, high DMG |
 | Shock | 2 | — | 160 | — | AoE r=2.5 | Enemy only | Spell, lands after 2 ticks, stuns (no attacks for 0.5 s) |
 | Scamps | 2 | 200 | 80 | 110 | melee | Ground | Fast, spawns 3 |
-| Slingers | 2 | 110 | 50 | 100 | 6.0 | All | Ranged, spawns 3 |
+| Slingers | 2 | 110 | 50 | 100 | 5.0 | All | Ranged, spawns 3 |
 | Sharpshooter | 5 | 320 | 260 | 45 | 9.0 | All | Archer with the longest troop range, slow shots |
 
 ## Server Architecture
@@ -84,7 +84,7 @@ Tower positions (towers are rectangles, `Arena.towerHalfW/towerHalfH`: tower 3 x
 
 **Castle cannons:** two cannons (`TowerData.guns`, `Arena.cannonX/cannonY`: `CANNON_DX` = 240 left and right of the castle's centre, `CANNON_DY` = 100 towards the enemy), each with its own cooldown and focus, `AttackEvent.gun` says which one fired. `CASTLE_RANGE` = 740, measured from the cannon: derived as the distance needed to hit a Rifleman (`RIFLEMAN_RANGE` = 650) that stands in front of the middle of the castle and shoots at it, so the castle never fails to answer such a Rifleman (`CastleTest`). It is fine that this also reaches troops that attack the tower on the other side from the inside. Bots count the castle's help in defence only when it is awake and a cannon reaches.
 
-**Tower range:** a tower reaches half a tile less than its distance to the near end of the bridge in front of it (`TOWER_RANGE` = 800, derived from `Arena`, measured from the tower's centre), the castle's cannons 740 (`CASTLE_RANGE`, see Castle cannons), to the edge of the target's hitbox. Ranged troops are tuned against it in `CardDefs` (not hard-coded): Sharpshooter 9 tiles (a tile more than a tower), Archer 6 (half a tile less than the Rifleman), Rifleman 6.5 (1.5 less), Slingers 6 (2 less).
+**Tower range:** a tower reaches half a tile less than its distance to the near end of the bridge in front of it (`TOWER_RANGE` = 800, derived from `Arena`, measured from the tower's centre), the castle's cannons 740 (`CASTLE_RANGE`, see Castle cannons), to the edge of the target's hitbox. Ranged troops are tuned against it in `CardDefs` (not hard-coded): Sharpshooter 9 tiles (a tile more than a tower), Archer 6 (half a tile less than the Rifleman), Rifleman 6.5 (1.5 less), Slingers 5 (a tile less than the Archer).
 
 **Focus:** towers and troops lock on their first target (`focusUnit` on `UnitData`/`TowerData`, `focusTower` for troops) and keep it until it dies, leaves the tower's range / the troop's sight, or the shooter is stunned by Shock. A tower locks only onto troops that are in range (nearest first). A troop locks onto a tower once it starts hitting it, so passing enemies do not distract it; before that it still switches to troops that come into sight.
 

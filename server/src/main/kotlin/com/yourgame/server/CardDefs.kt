@@ -35,7 +35,7 @@ object CardDefs {
         CardType.RIFLEMAN  to CardDef(elixirCost=4, hp=580,  damage=180, speed=60f,  range=RIFLEMAN_RANGE, targets=TargetType.ALL,       attackSpeedTicks=22),
         CardType.SHOCK          to CardDef(elixirCost=2, damage=160, range=0f, isSpell=true, aoeRadius=250f, flightTicks=2, stunTicks=10),
         CardType.SCAMPS      to CardDef(elixirCost=2, hp=200, damage=80,  speed=110f, range=40f, targets=TargetType.GROUND, attackSpeedTicks=14, spawnCount=3),
-        CardType.SLINGERS to CardDef(elixirCost=2, hp=110, damage=50, speed=100f, range=TOWER_RANGE - 2 * Arena.TILE, targets=TargetType.ALL,    attackSpeedTicks=20, spawnCount=3),
+        CardType.SLINGERS to CardDef(elixirCost=2, hp=110, damage=50, speed=100f, range=RIFLEMAN_RANGE - 1.5f * Arena.TILE, targets=TargetType.ALL,    attackSpeedTicks=20, spawnCount=3),
         CardType.SHARPSHOOTER to CardDef(elixirCost=5, hp=320, damage=260, speed=45f,  range=TOWER_RANGE + Arena.TILE, targets=TargetType.ALL,    attackSpeedTicks=40),
         CardType.IRONCLAD to CardDef(elixirCost=4, hp=1200, damage=380, speed=60f,  range=40f, targets=TargetType.GROUND,    attackSpeedTicks=36),
     )

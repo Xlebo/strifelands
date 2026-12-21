@@ -499,7 +499,8 @@ class GameLogicTest {
         assertEquals(RIFLEMAN_RANGE - Arena.TILE / 2, CardDefs[CardType.ARCHER].range)
         assertEquals(600f, CardDefs[CardType.ARCHER].range)
         assertEquals(TOWER_RANGE - 1.5f * Arena.TILE, CardDefs[CardType.RIFLEMAN].range)
-        assertEquals(TOWER_RANGE - 2 * Arena.TILE, CardDefs[CardType.SLINGERS].range)
+        assertEquals(CardDefs[CardType.ARCHER].range - Arena.TILE, CardDefs[CardType.SLINGERS].range)
+        assertEquals(500f, CardDefs[CardType.SLINGERS].range)
     }
 
     @Test fun `scamps are fast and cheap, spear scamps shoot from range`() {
