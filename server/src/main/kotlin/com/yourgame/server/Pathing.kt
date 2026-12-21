@@ -74,7 +74,7 @@ object Pathing {
             // bank beside the mouth just stops at the bank, it must not be teleported sideways onto the bridge.
             val depth = minOf(cy - Arena.RIVER_Y0, Arena.RIVER_Y1 - cy)
             val lane = maxOf(0f, Arena.BRIDGE_HALF - radius)
-            val onIt = if (depth > EDGE_DEPTH) abs(cx - bx) <= Arena.BRIDGE_HALF + EDGE_SLIDE else abs(cx - bx) <= lane + ENTRY_SLACK
+            val onIt = if (depth > EDGE_DEPTH) abs(cx - bx) <= Arena.BRIDGE_HALF + EDGE_SLIDE else abs(cx - bx) <= lane + maxOf(ENTRY_SLACK, 0.7f * radius)
             if (onIt) {
                 // On (or shoved off the side of) a bridge: the whole hitbox stays on it, so the centre stays within the bridge's
                 // half width minus the troop's radius (a troop wider than the bridge walks down its middle line). Keeps the progress made.

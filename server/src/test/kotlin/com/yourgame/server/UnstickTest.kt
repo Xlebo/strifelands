@@ -5,8 +5,8 @@ import kotlin.test.*
 
 /** Troops that lock each other in front of a one-tile bridge squeeze through after a moment. */
 class UnstickTest {
-    private fun crossingTick(cards: List<CardType>, x: Float): Int {
-        val s = GameState().also { it.elixir[0] = 10f }
+    private fun crossingTick(cards: List<CardType>, x: Float, seed: Int = 0): Int {
+        val s = GameState(kotlin.random.Random(seed)).also { it.elixir[0] = 10f }
         s.towers.forEach { it.attackCooldown = 1_000_000 }
         for (c in cards) GameLogic.tryPlay(s, 0, c, x, 1350f)
         val us = s.units.toList()
@@ -20,7 +20,7 @@ class UnstickTest {
 
     @Test fun `every group crosses the middle and the side bridges`() {
         for (card in listOf(CardType.RAIDERS, CardType.SLINGERS, CardType.SCAMPS, CardType.ARCHER, CardType.KNIGHT, CardType.GIANT))
-            for (x in listOf(350f, 950f, 1550f)) assertTrue(crossingTick(listOf(card), x) >= 0, "$card at x=$x did not cross")
+            for (x in listOf(350f, 950f, 1550f)) for (seed in 1..12) assertTrue(crossingTick(listOf(card), x, seed) >= 0, "$card at x=$x seed=$seed did not cross")
     }
 
     @Test fun `a crowd of different troops on one tile crosses too`() {
