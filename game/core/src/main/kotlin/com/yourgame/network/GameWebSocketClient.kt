@@ -160,9 +160,12 @@ object GameWebSocketClient {
             }
             // Flag the loss right away (not after the retry delay) so the UI can show "reconnecting".
             _state.get().let { if (it.phase == Phase.IN_GAME) _state.set(it.copy(connected = false)) }
-            val retryMs = if (_state.get().phase == Phase.IN_GAME) 1_000L else 3_000L
-            println("[Network] Disconnected. Reconnecting in ${retryMs / 1000}s...")
-            delay(retryMs)
+            // The server closes the socket after every finished match: that is normal, so reconnect at once (PLAY AGAIN
+            // then finds an open connection). A dropped connection retries after 1 s in a match, 3 s otherwise. Pressing
+            // PLAY / PLAY AGAIN while waiting skips the rest of the delay.
+            val retryMs = when (_state.get().phase) { Phase.IN_GAME -> 1_000L; Phase.GAME_OVER -> 150L; else -> 3_000L }
+            println("[Network] Disconnected. Reconnecting in ${retryMs} ms...")
+            withTimeoutOrNull(retryMs) { joinSignal.receive() }
         }
     }
 }
