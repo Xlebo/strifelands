@@ -60,10 +60,9 @@ object GameLogic {
             if (!unit.alive) continue
             val target = findUnitTarget(unit, state) ?: continue
             val tx = tx(target); val ty = ty(target)
-            val dist = dist(unit.x, unit.y, tx, ty)
             val def  = CardDefs[unit.card]
             // Melee cannot hit across the river even when the other bank is within reach; ranged attacks can.
-            val inReach = dist - unit.radius - radiusOf(target) <= def.range && (unit.isFlying || def.range > RANGED_THRESHOLD || Pathing.canMeleeReach(unit.y, ty))
+            val inReach = edgeDist(unit, target) <= def.range && (unit.isFlying || def.range > RANGED_THRESHOLD || Pathing.canMeleeReach(unit.y, ty))
             // Focus: lock on the first troop chosen, and on a tower once the troop starts hitting it.
             if (target is UnitData) { unit.focusUnit = target.id; unit.focusTower = -1 }
             else if (inReach && target is TowerData) unit.focusTower = state.towers.indexOf(target)
@@ -233,7 +232,12 @@ object GameLogic {
         }
     }
 
-    private fun radiusOf(target: Any): Float = when (target) { is UnitData -> target.radius; is TowerData -> target.radius; else -> 0f }
+    /** Gap between the hitbox of [unit] and its [target] (a troop's circle or a tower's footprint); 0 or less when touching. */
+    private fun edgeDist(unit: UnitData, target: Any): Float = when (target) {
+        is UnitData  -> dist(unit.x, unit.y, target.x, target.y) - unit.radius - target.radius
+        is TowerData -> target.distTo(unit.x, unit.y) - unit.radius
+        else -> Float.MAX_VALUE
+    }
 
     private fun tx(target: Any): Float = when (target) { is UnitData -> target.x; is TowerData -> target.x; else -> 0f }
     private fun ty(target: Any): Float = when (target) { is UnitData -> target.y; is TowerData -> target.y; else -> 0f }
@@ -254,7 +258,7 @@ object GameLogic {
         state.units.filter  { it.owner == victim && within(cx, cy, it.x, it.y, radius + it.radius) }.forEach {
             it.hp = max(0, it.hp - damage); if (stunTicks > 0) { it.attackCooldown = max(it.attackCooldown, stunTicks); it.focusUnit = 0; it.focusTower = -1 }
         }
-        state.towers.filter { it.owner == victim && within(cx, cy, it.x, it.y, radius + it.radius) }.forEach {
+        state.towers.filter { it.owner == victim && it.distTo(cx, cy) <= radius }.forEach {
             it.hp = max(0, it.hp - damage); if (stunTicks > 0) { it.attackCooldown = max(it.attackCooldown, stunTicks); it.focusUnit = 0 }
         }
     }

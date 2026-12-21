@@ -2,6 +2,8 @@ package com.yourgame.server.bots
 
 import com.yourgame.server.CardDefs
 import com.yourgame.server.GameState
+import com.yourgame.server.KING_RANGE
+import com.yourgame.server.PRINCESS_RANGE
 import com.yourgame.shared.*
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -26,24 +28,15 @@ data class BotView(
 
     fun canAfford(card: CardType) = elixir >= CardDefs[card].elixirCost
 
-    /** Y for a troop placed `depth` world units from my back edge, always inside my own half. */
-    fun myY(depth: Float) = if (me == 0) 100f + depth else Arena.kingY(1) - depth
+    /** Y of the centre of the tile `depth` world units (rounded to whole tiles) in front of my back edge, mirrored for both seats. */
+    fun myY(depth: Float): Float { val d = Math.round(depth / Arena.TILE) * Arena.TILE; return if (me == 0) Arena.MIN_Y + Arena.TILE / 2 + d else Arena.MAX_Y - Arena.TILE / 2 - d }
 
-    private fun blocked(x: Float, y: Float) = towers.any {
-        it.alive && hypot(x - it.x, y - it.y) < (if (it.type == TowerType.KING) Arena.KING_RADIUS else Arena.PRINCESS_RADIUS)
-    }
+    private fun blocked(x: Float, y: Float) = Arena.underTower(x, y, towers)
 
     /** A troop play on the tile nearest to ([x], [y]) that is legal: whole tile, on my bank, not under a tower. */
     fun troop(card: CardType, x: Float, y: Float): Play {
-        val (cx, cy) = Arena.snapTroop(me, x, y)
-        val f = if (me == 0) 1f else -1f   // towards the river
-        val tries = listOf(0f to 0f, 0f to 100f, 0f to -100f, 100f to 0f, -100f to 0f, 100f to 100f, -100f to 100f, 100f to -100f, -100f to -100f, 0f to 200f, 0f to -200f)
-        for ((dx, rawDy) in tries) {
-            val dy = rawDy * f
-            val (px, py) = Arena.snapTroop(me, cx + dx, cy + dy)
-            if (!blocked(px, py)) return Play(card, px, py)
-        }
-        return Play(card, cx, cy)
+        val (px, py) = Arena.suggestTroopTile(me, x, y, towers, 500f) ?: Arena.snapTroop(me, x, y)
+        return Play(card, px, py)
     }
 
     companion object {
@@ -85,9 +78,9 @@ class ChaosBot(seed: Int) : Bot {
     override fun decide(view: BotView): Play? {
         if (rnd.nextFloat() > 0.35f) return null
         val card = deck.filter { view.canAfford(it) }.randomOrNull(rnd) ?: return null
-        val x = rnd.nextFloat() * 900f + 50f
+        val x = rnd.nextFloat() * 1800f + 50f
         return if (CardDefs[card].isSpell) Play(card, x, rnd.nextFloat() * (Arena.MAX_Y - Arena.MIN_Y) + Arena.MIN_Y)
-        else view.troop(card, rnd.nextFloat() * 1200f - 100f, view.myY(rnd.nextFloat() * 650f))
+        else view.troop(card, rnd.nextFloat() * 1900f, view.myY(rnd.nextFloat() * 1100f))
     }
 }
 
@@ -103,7 +96,7 @@ class RusherBot(jitterSeed: Int? = null) : Bot {
     private var step = 0
     private val order = listOf(CardType.GIANT, CardType.MUSKETEER, CardType.KNIGHT, CardType.BARBARIANS, CardType.GOBLINS, CardType.MINI_PEKKA, CardType.MINIONS)
     // tile centres, mirror-symmetric about the middle of the field (so both seats play the same lanes)
-    private val LANES = floatArrayOf(150f, 450f, 850f, 550f)
+    private val LANES = floatArrayOf(350f, 850f, 1550f, 1050f)
     private val tanks = setOf(CardType.GIANT, CardType.KNIGHT, CardType.BARBARIANS, CardType.MINI_PEKKA)
 
     override fun decide(view: BotView): Play? {
@@ -118,7 +111,7 @@ class RusherBot(jitterSeed: Int? = null) : Bot {
         if (!view.canAfford(card)) return null
         val lane = LANES[(step / order.size) % LANES.size]
         step++
-        return view.troop(card, lane, view.myY(if (card in tanks) 650f else 450f))
+        return view.troop(card, lane, view.myY(if (card in tanks) 1000f else 850f))
     }
 }
 
@@ -153,7 +146,7 @@ class DefenderBot : Bot {
         // Nothing to defend: counter push once the elixir bar is full.
         if (view.elixir >= 9f) {
             val tank = firstAffordable(view, CardType.GIANT, CardType.MINI_PEKKA, CardType.KNIGHT) ?: return null
-            return view.troop(tank, 450f, view.myY(450f))
+            return view.troop(tank, 850f, view.myY(850f))
         }
         return null
     }
@@ -182,7 +175,7 @@ class MasterBot : Bot {
         CardType.MUSKETEER, CardType.MINIONS, CardType.ZAP, CardType.FIREBALL,
     )
 
-    private var pushLane = 150f
+    private var pushLane = Arena.PRINCESS_LEFT_X
     private var lastSpellMs = Long.MAX_VALUE
 
     private fun value(u: UnitState): Float = CardDefs[u.card].elixirCost.toFloat() / Footprints.spawnCount(u.card) * (u.hp.toFloat() / u.maxHp).coerceAtLeast(0.3f)
@@ -212,13 +205,15 @@ class MasterBot : Bot {
         }
         // 3. Defence: the most dangerous enemy group on my side, or about to reach it.
         val ys = Arena.placementYRange(view.me)
-        val danger = enemies.filter { view.inMyHalf(it.y) || abs(it.y - Arena.RIVER_MID) < 300f }
+        val danger = enemies.filter { view.inMyHalf(it.y) }
         if (danger.isNotEmpty()) {
             val lead = danger.minByOrNull { u -> view.myTowers.minOfOrNull { dist(u.x, u.y, it.x, it.y) } ?: 0f }!!
             val group = danger.filter { dist(it.x, it.y, lead.x, lead.y) < 400f }
             val threat = group.sumOf { value(it).toDouble() }.toFloat()
             val mine = view.myUnits.filter { dist(it.x, it.y, lead.x, lead.y) < 450f }.sumOf { value(it).toDouble() }.toFloat()
-            if (mine < threat * 0.9f) {
+            val towerHelp = if (view.myTowers.any { dist(it.x, it.y, lead.x, lead.y) < (if (it.type == TowerType.KING) KING_RANGE else PRINCESS_RANGE) }) 2.5f else 0f   // a tower in range does part of the work
+            val held = mine + towerHelp
+            if (held < threat * 0.9f) {
                 val air = group.count { it.isFlying }
                 val tanky = group.any { it.card == CardType.GIANT }
                 val order = when {
@@ -231,11 +226,13 @@ class MasterBot : Bot {
                 if (card != null) {
                     // ranged units stand back, melee units meet the enemy in front of the tower
                     val back = if (card == CardType.KNIGHT || card == CardType.MINI_PEKKA) 100f else 250f
-                    val py = if (view.me == 0) lead.y - back else lead.y + back
+                    // stand between the enemy and my tower, but no further forward than the defence line (so my tower helps)
+                    val line = view.myY(1000f)
+                    val py = if (view.me == 0) minOf(lead.y - back, line) else maxOf(lead.y + back, line)
                     return view.troop(card, lead.x, py.coerceIn(ys.start, ys.endInclusive))
                 }
             }
-            if (mine >= threat * 0.9f && enemies.size > 0 && view.elixir < 9f) return null    // our troops have it covered: save elixir
+            if (held >= threat * 0.9f && view.elixir < 9f) return null    // our troops have it covered: save elixir
         }
         // 4. Attack with a full bar. Support a pushing troop of mine first, otherwise start a new push.
         val pusher = view.myUnits.filter { it.card == CardType.GIANT || it.card == CardType.MINI_PEKKA || it.card == CardType.KNIGHT }
@@ -247,11 +244,10 @@ class MasterBot : Bot {
                 return view.troop(sup, pusher.x, py.coerceIn(ys.start, ys.endInclusive))
             }
         }
-        if (view.elixir >= 9f) {
+        if (view.elixir >= 6.0f && CardType.GIANT in deck && view.canAfford(CardType.GIANT) && view.myUnits.none { it.card == CardType.GIANT }) {
             val target = view.enemyTowers.filter { it.type == TowerType.PRINCESS }.minByOrNull { it.hp }
-            pushLane = if (target != null && target.x > Arena.CENTER_BRIDGE_X) 850f else 150f
-            val tank = firstAffordable(view, CardType.GIANT, CardType.MINI_PEKKA, CardType.KNIGHT) ?: return null
-            return view.troop(tank, pushLane, view.myY(if (tank == CardType.GIANT) 500f else 600f))
+            pushLane = if (target != null && target.x > Arena.CENTER_BRIDGE_X) Arena.PRINCESS_RIGHT_X else Arena.PRINCESS_LEFT_X
+            return view.troop(CardType.GIANT, pushLane, view.myY(1000f))
         }
         return null
     }

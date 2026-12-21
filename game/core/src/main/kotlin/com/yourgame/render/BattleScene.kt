@@ -131,7 +131,7 @@ class BattleScene {
         // Fit the arena's bounding box (with some height for towers) into the viewport.
         var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
         var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
-        for (x in floatArrayOf(Arena.MIN_X - 24f, Arena.MAX_X + 24f)) for (y in floatArrayOf(0f, 155f)) for (z in floatArrayOf(-Arena.MAX_Y - 24f, -Arena.MIN_Y + 24f)) {
+        for (x in floatArrayOf(Arena.MIN_X - 24f, Arena.MAX_X + 24f)) for (y in floatArrayOf(0f, 330f)) for (z in floatArrayOf(-Arena.MAX_Y - 24f, -Arena.MIN_Y + 24f)) {
             val rx = x * right.x + y * right.y + z * right.z
             val ry = x * up.x + y * up.y + z * up.z
             minX = min(minX, rx); maxX = max(maxX, rx)
@@ -216,7 +216,7 @@ class BattleScene {
         if (towers.isEmpty()) u.towers.forEachIndexed { i, t -> towers += TowerView(i, t.type, t.owner, t.x, t.y) }
         u.towers.forEachIndexed { i, t ->
             val tv = towers.getOrNull(i) ?: return@forEachIndexed
-            if (tv.alive && !t.alive) blasts += Blast(lib.rig("blast"), t.x, t.y, 20f, if (t.type == TowerType.KING) 170f else 120f, 0.7f, Color(0.9f, 0.75f, 0.5f, 1f), 70f)
+            if (tv.alive && !t.alive) blasts += Blast(lib.rig("blast"), t.x, t.y, 20f, if (t.type == TowerType.KING) 330f else 230f, 0.7f, Color(0.9f, 0.75f, 0.5f, 1f), 70f)
             if (tv.alive && !t.alive) SoundManager.sfx("tower_destroyed")
             tv.alive = t.alive; tv.hp = t.hp; tv.maxHp = t.maxHp
         }
@@ -267,11 +267,11 @@ class BattleScene {
         // A server that delays the damage tells us how long the flight is: lob it from the caster's king
         // tower in a high arc that lands exactly when the damage does. (flightMs == 0: old instant dash.)
         val lobbed = e.flightMs > 0
-        val kingY = if (e.owner == 0) 100f else 1700f
+        val kingY = Arena.kingY(e.owner)
         projectiles += Projectile(
             rig = lib.rig("fireball"), sourceRig = null, muzzle = "", owner = e.owner, delay = 0f,
             speed = 2300f, arc = if (lobbed) 0.3f else 0f, toX = e.x, toY = e.y, toH = 8f, scale = 1.4f,
-            fromOverride = if (lobbed) Vector3(500f, 110f, -kingY) else Vector3(e.x - 260f, 620f, -(e.y - 260f)),
+            fromOverride = if (lobbed) Vector3(Arena.KING_X, 110f * KING_SCALE, -kingY) else Vector3(e.x - 260f, 620f, -(e.y - 260f)),
             duration = e.flightMs / 1000f,
             onHit = {
                 SoundManager.sfx("explosion")
@@ -296,7 +296,7 @@ class BattleScene {
     /** Best-guess height of whatever is at (x, y), so projectiles aim at chests / wings rather than the floor. */
     private fun targetHeight(x: Float, y: Float): Float {
         for (u in units.values) if (hypot(u.x - x, u.y - y) < 40f) return u.centerHeight()
-        for (t in towers) if (hypot(t.x - x, t.y - y) < 80f) return 48f
+        for (t in towers) if (Arena.distToTower(t.type, t.x, t.y, x, y) < 20f) return 48f * (if (t.king) KING_SCALE else PRINCESS_SCALE)
         return 24f
     }
 
@@ -329,8 +329,8 @@ class BattleScene {
         for (t in towers) {
             if (!t.alive) continue
             val king = t.type == TowerType.KING
-            val p = project(t.x, t.y, if (king) 150f else 132f, v1)
-            cb(p.x, p.y + 4f, (if (king) 110f else 84f) * s, max(4f, 11f * s), t.hp, t.maxHp)
+            val p = project(t.x, t.y, if (king) 150f * KING_SCALE else 132f * PRINCESS_SCALE, v1)
+            cb(p.x, p.y + 4f, (if (king) 110f * KING_SCALE else 84f * PRINCESS_SCALE) * s, max(4f, 11f * 2f * s), t.hp, t.maxHp)
         }
         for (u in units.values) {
             val p = project(u.x, u.y, u.topHeight(), v1)
@@ -451,10 +451,11 @@ class BattleScene {
 
         fun render(b: ModelBatch, env: Environment) {
             if (alive) {
-                rig.instance.transform.idt().translate(x, 0f, -y).rotateRad(Vector3.Y, rootYaw)
+                val sc = if (king) KING_SCALE else PRINCESS_SCALE
+                rig.instance.transform.idt().translate(x, 0f, -y).rotateRad(Vector3.Y, rootYaw).scale(sc, sc, sc)
                 b.render(rig.instance, env)
             } else {
-                val s = if (king) 1.35f else 1f
+                val s = if (king) 1.35f * KING_SCALE else PRINCESS_SCALE
                 ruins.instance.transform.idt().translate(x, 0f, -y).rotateRad(Vector3.Y, rootYaw).scale(s, s, s)
                 b.render(ruins.instance, env)
             }
@@ -601,20 +602,26 @@ class BattleScene {
         quad(rx0, Arena.RIVER_Y0 + 2f, rx1, Arena.RIVER_Y1 - 2f, 0.5f, Color(0.86f, 0.78f, 0.56f, 1f))
         quad(rx0, Arena.RIVER_Y0 + 16f, rx1, Arena.RIVER_Y1 - 16f, 1.0f, Color(0.24f, 0.50f, 0.86f, 1f))
         quad(rx0, Arena.RIVER_MID - 4f, rx1, Arena.RIVER_MID + 4f, 1.4f, Color(0.45f, 0.70f, 0.95f, 1f))
-        // Dirt roads from each bridge to the tower its lane leads to (middle: the king, sides: the princess tower)
+        // Dirt roads from each bridge to the tower its lane leads to (middle: the king, sides: the princess tower),
+        // one tile wide like the bridges, and a stone platform under every tower.
         val road = Color(0.74f, 0.63f, 0.42f, 1f); val roadEdge = Color(0.62f, 0.52f, 0.34f, 1f)
+        val stone = Color(0.62f, 0.62f, 0.66f, 1f); val stoneDark = Color(0.46f, 0.47f, 0.52f, 1f)
         for (p in 0..1) {
             val bankY = if (p == 0) Arena.RIVER_Y0 + 2f else Arena.RIVER_Y1 - 2f
             for (bx in Arena.BRIDGES) {
-                val towerY = if (bx == Arena.CENTER_BRIDGE_X) Arena.kingY(p) else Arena.princessY(p)
+                val king = bx == Arena.CENTER_BRIDGE_X
+                val towerY = if (king) Arena.kingY(p) else Arena.princessY(p)
                 val ya = minOf(bankY, towerY); val yb = maxOf(bankY, towerY)
-                val half = Arena.BRIDGE_HALF - 8f
+                val half = Arena.BRIDGE_HALF
                 quad(bx - half - 6f, ya, bx + half + 6f, yb, 0.3f, roadEdge)
                 quad(bx - half, ya, bx + half, yb, 0.4f, road)
-                // paved court around the tower
-                val towerX = bx
-                quad(towerX - 106f, towerY - 106f, towerX + 106f, towerY + 106f, 0.45f, roadEdge)
-                quad(towerX - 100f, towerY - 100f, towerX + 100f, towerY + 100f, 0.5f, road)
+            }
+            for (type in listOf(TowerType.PRINCESS, TowerType.KING)) for (tx in if (type == TowerType.KING) floatArrayOf(Arena.KING_X) else floatArrayOf(Arena.PRINCESS_LEFT_X, Arena.PRINCESS_RIGHT_X)) {
+                val ty = if (type == TowerType.KING) Arena.kingY(p) else Arena.princessY(p)
+                val hw = Arena.towerHalfW(type); val hh = Arena.towerHalfH(type)
+                box(tx, ty, 0f, hw * 2 + 12f, hh * 2 + 12f, 10f, stoneDark)
+                box(tx, ty, 10f, hw * 2 - 8f, hh * 2 - 8f, 4f, stone)
+                if (type == TowerType.KING) for (sx in intArrayOf(-1, 1)) box(tx + sx * (hw - 60f), ty, 14f, 110f, hh * 2 - 60f, 46f, stoneDark)   // castle wings beside the keep
             }
         }
         // Bridges: three lanes, the middle one runs straight at the king towers
@@ -638,7 +645,10 @@ class BattleScene {
         const val PITCH_DEG = 62f
         const val DEATH_TIME = 0.5f
         /** Units are modelled at roughly collision size; this enlarges them so they read well on a phone screen. */
-        const val UNIT_SCALE = 1.3f
+        const val UNIT_SCALE = 1.5f
+        /** Tower models are scaled up to fill their footprint (3 x 3 tiles; the king 5 x 3 on a platform). */
+        const val PRINCESS_SCALE = 2.3f
+        const val KING_SCALE = 2.5f
         val TEAM_BLUE = Color(0.22f, 0.45f, 0.98f, 1f)
         val TEAM_RED = Color(0.94f, 0.24f, 0.24f, 1f)
     }

@@ -13,6 +13,7 @@ import com.yourgame.network.ClientGameState
 import com.yourgame.network.Phase
 import com.yourgame.render.ArenaRenderer
 import com.yourgame.render.BattleEvents
+import com.yourgame.shared.Arena
 import com.yourgame.shared.AttackEvent
 import com.yourgame.shared.CardType
 import com.yourgame.shared.GameStateUpdate
@@ -136,13 +137,15 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
     private inner class Sim {
         var tick = 0
         val units = ArrayList<PU>()
+        // The scripted scene was written for a smaller field; everything is moved by (OX, OY) onto the current one.
+        private val OX = 450f; private val OY = 500f
         val towers = listOf(
-            TowerState(TowerType.PRINCESS, 100f, 300f, 1400, 1400, 0, true),
-            TowerState(TowerType.KING, 500f, 100f, 2400, 1900, 0, true),
-            TowerState(TowerType.PRINCESS, 900f, 300f, 1400, 900, 0, true),
-            TowerState(TowerType.PRINCESS, 100f, 1700f, 1400, 1400, 1, true),
-            TowerState(TowerType.KING, 500f, 1900f, 2400, 2400, 1, true),
-            TowerState(TowerType.PRINCESS, 900f, 1700f, 1400, 0, 1, false),
+            TowerState(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X, Arena.princessY(0), 1400, 1400, 0, true),
+            TowerState(TowerType.KING, Arena.KING_X, Arena.kingY(0), 2400, 1900, 0, true),
+            TowerState(TowerType.PRINCESS, Arena.PRINCESS_RIGHT_X, Arena.princessY(0), 1400, 900, 0, true),
+            TowerState(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X, Arena.princessY(1), 1400, 1400, 1, true),
+            TowerState(TowerType.KING, Arena.KING_X, Arena.kingY(1), 2400, 2400, 1, true),
+            TowerState(TowerType.PRINCESS, Arena.PRINCESS_RIGHT_X, Arena.princessY(1), 1400, 0, 1, false),
         )
         var nextId = 1
 
@@ -170,7 +173,7 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         private fun abs(f: Float) = kotlin.math.abs(f)
 
         private fun add(card: CardType, owner: Int, x: Float, y: Float, ax: Float, ay: Float, period: Int, ranged: Boolean, vx: Float = 0f, vy: Float = 0f) {
-            units += PU(nextId++, card, owner, x, y, ax, ay, period, ranged, vx, vy)
+            units += PU(nextId++, card, owner, x + OX, y + OY, ax + OX, ay + OY, period, ranged, vx, vy)
         }
 
         fun step(): GameStateUpdate {
@@ -187,16 +190,17 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
                 }
             }
             // Towers shoot at fixed spots
-            if (tick % 20 == 0) attacks += AttackEvent(towerIndex = 3, owner = 1, fromX = 100f, fromY = 1700f, toX = 160f, toY = 820f, ranged = true)
-            if (tick % 24 == 0) attacks += AttackEvent(towerIndex = 4, owner = 1, fromX = 500f, fromY = 1700f, toX = 600f, toY = 800f, ranged = true)
-            if (tick % 20 == 10) attacks += AttackEvent(towerIndex = 0, owner = 0, fromX = 100f, fromY = 300f, toX = 160f, toY = 900f, ranged = true)
-            if (tick % 24 == 12) attacks += AttackEvent(towerIndex = 1, owner = 0, fromX = 500f, fromY = 100f, toX = 360f, toY = 860f, ranged = true)
+            fun shoot(i: Int, tx: Float, ty: Float) { val t = towers[i]; attacks += AttackEvent(towerIndex = i, owner = t.owner, fromX = t.x, fromY = t.y, toX = tx + OX, toY = ty + OY, ranged = true) }
+            if (tick % 20 == 0) shoot(3, 160f, 820f)
+            if (tick % 24 == 0) shoot(4, 600f, 800f)
+            if (tick % 20 == 10) shoot(0, 160f, 900f)
+            if (tick % 24 == 12) shoot(1, 360f, 860f)
 
             // A death and a respawn, then a fireball
             val victim = units[1]
             if (tick == 100) victim.alive = false
             if (tick == 160) { victim.alive = true; victim.hp = victim.maxHp }
-            if (tick == 200) spells += SpellEvent(CardType.FIREBALL, 0, 560f, 880f, 350f, flightMs = 1200)
+            if (tick == 200) spells += SpellEvent(CardType.FIREBALL, 0, 560f + OX, 880f + OY, 350f, flightMs = 1200)
 
             val remaining = (66_000L - tick * 50L).coerceAtLeast(0L)   // double elixir starts after 6s
             BattleEvents.attacks.addAll(attacks)

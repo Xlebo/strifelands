@@ -34,14 +34,14 @@ Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches (PvP or a
 
 ## Game Design
 
-**Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x −100…1100 (12 tiles), y −100…2100 (22 tiles, one extra tile behind each king). Low y is player 0's side, high y is player 1's. A two-tile river (y 900–1100) splits it; ground units cross only on one of three two-tile-wide bridges at x=100 / 500 / 900 (each side bridge ends at its princess tower) (the middle one leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
+**Arena** (`shared/.../Arena.kt` is the single source of the geometry, 1 tile = 100 units): x 0…1900 (19 tiles), y 0…3000 (30 tiles). Low y is player 0's side, high y is player 1's. Across: 2 pad, princess tower (3 tiles), 2 pad, king tower (5), 2 pad, princess tower (3), 2 pad. Along, per side from the back edge: 1 pad, king tower (3 tiles deep), princess tower (3), 7 tiles to the bridge; the two-tile river (y 1400–1600) splits it. Ground units cross only on one of three one-tile-wide bridges at x=350 / 950 / 1550, each lined up with the centre of a tower (the side bridges with the princess towers, the middle one with the king tower, so it leads straight at the king towers and is covered by both princess towers). Flying units ignore the river.
 
-Tower positions:
-- P1: Princess(100,300), King(500,100), Princess(900,300)
-- P2: Princess(100,1700), King(500,1900), Princess(900,1700)
-(`Arena.princessY/kingY`; the princess towers stand a tile from the side edge, 6 tiles from the river. A troop that is shoved off the side of a bridge slides back onto it (`Pathing.clampGround`).)
+Tower positions (towers are rectangles, `Arena.towerHalfW/towerHalfH`: princess 3 x 3 tiles, king 5 x 3):
+- P1: Princess(350,550), King(950,250), Princess(1550,550)
+- P2: Princess(350,2450), King(950,2750), Princess(1550,2450)
+(`Arena.princessY/kingY`. A troop that is shoved off the side of a bridge slides back onto it (`Pathing.clampGround`).)
 
-**Placement:** troops go on your own bank only, on whole tiles (the whole width, from the river to the back edge including behind the king tower; y −100…900 for P0, 1100…2100 for P1). The server snaps the aimed point to the centre of its tile (`Arena.snapTroop`) and rejects tiles under a standing tower (`INVALID_PLACEMENT`). The client shows a bright tile grid on the allowed tiles and red on everything else, plus a draft (`PlacementPreview`, `ArenaRenderer.renderPlacementPreview`): the target tile and a hitbox circle per troop. If the aimed tile is not allowed the draft is a suggestion: the aimed tile is crossed out in red with a line to the nearest allowed tile within two tiles (`Arena.suggestTroopTile`), and that tile is what gets played; with no allowed tile that close there is no draft and releasing plays nothing. The client sends the already valid tile centre, the server stays strict. Press/drag shows the draft, releasing plays the card (desktop: it follows the mouse, a click plays). Spells (Fireball, Zap) can be cast anywhere, including the opponent's half, are not snapped and show their blast circle.
+**Placement:** troops go on your own bank only, on whole tiles (the whole width, from the river to the back edge including behind the king tower; y 0…1400 for P0, 1600…3000 for P1). The server snaps the aimed point to the centre of its tile (`Arena.snapTroop`) and rejects tiles under (inside the footprint of) a standing tower (`INVALID_PLACEMENT`). The client shows a bright tile grid on the allowed tiles and red on everything else, plus a draft (`PlacementPreview`, `ArenaRenderer.renderPlacementPreview`): the target tile and a hitbox circle per troop. If the aimed tile is not allowed the draft is a suggestion: the aimed tile is crossed out in red with a line to the nearest allowed tile within two tiles (`Arena.suggestTroopTile`), and that tile is what gets played; with no allowed tile that close there is no draft and releasing plays nothing. The client sends the already valid tile centre, the server stays strict. Press/drag shows the draft, releasing plays the card (desktop: it follows the mouse, a click plays). Spells (Fireball, Zap) can be cast anywhere, including the opponent's half, are not snapped and show their blast circle.
 
 **Elixir:** starts 5, max 10, **0.7/sec (`ELIXIR_REGEN`) for the first 2 minutes, double that (1.4/sec) in the 3rd minute and in overtime**; `elixirRate` sent to clients is the multiplier on 0.7 (1 or 2) (`GameLogic.elixirRate`, sent to clients as `elixirRate`). Each card costs elixir; the server rejects plays you can't afford (`NOT_ENOUGH_ELIXIR`) and the client shows a red flash + buzz. The bar sits above the card tray with a number badge.
 
@@ -52,17 +52,17 @@ Tower positions:
 | Card | Elixir | HP | DMG | Speed | Range | Targets | Notes |
 |---|---|---|---|---|---|---|---|
 | Knight | 3 | 1200 | 120 | 60 | melee | Ground | Tanky melee |
-| Archer | 3 | 340 | 60 | 60 | 4.5 | All | Ranged, spawns 2 |
+| Archer | 3 | 340 | 60 | 60 | 7.0 | All | Ranged, spawns 2 |
 | Giant | 5 | 3000 | 140 | 40 | melee | Buildings | Ignores troops |
 | Fireball | 4 | — | 600 | — | AoE r=3.5 | Enemy only | Spell, flies 1.2 s (`flightTicks`) then damages whatever is in the circle |
 | Minions | 3 | 240 | 55 | 80 | 2.0 | All | Flying, spawns 3 |
 | Barbarians | 5 | 900 | 100 | 60 | melee | Ground | Spawns 4 |
-| Musketeer | 4 | 580 | 180 | 60 | 4.0 | All | Hard-hitting ranged |
+| Musketeer | 4 | 580 | 180 | 60 | 6.5 | All | Hard-hitting ranged |
 | Mini PEKKA | 4 | 1200 | 380 | 60 | melee | Ground | Slow, high DMG |
 | Zap | 2 | — | 160 | — | AoE r=2.5 | Enemy only | Spell, lands after 2 ticks, stuns (no attacks for 0.5 s) |
 | Goblins | 2 | 200 | 80 | 110 | melee | Ground | Fast, spawns 3 |
-| Spear Goblins | 2 | 110 | 50 | 100 | 3.5 | All | Ranged, spawns 3 |
-| Sharpshooter | 5 | 320 | 260 | 45 | 6.5 | All | Archer with the longest troop range, slow shots |
+| Spear Goblins | 2 | 110 | 50 | 100 | 6.0 | All | Ranged, spawns 3 |
+| Sharpshooter | 5 | 320 | 260 | 45 | 9.0 | All | Archer with the longest troop range, slow shots |
 
 ## Server Architecture
 
@@ -72,13 +72,13 @@ Tower positions:
 
 **Fairness rule:** unit and tower attacks of one tick are decided from the state at the start of the tick and applied together afterwards, so list order (= player seat) never gives a free hit. Spells never hurt the caster's own side. The bot tournament (`BotTournamentTest`) guards seat fairness.
 
-**Movement & targeting:** ground units path around the river (`Pathing`: walk to the bridge with the shortest trip, cross, continue; `Pathing.clampGround` keeps them out of the river); melee units cannot hit across the river, ranged ones can. Units only notice enemy troops within their sight range, `GameLogic.sightRange`: the larger of 3 tiles and the card's range + half a tile, measured between hitbox edges (so ranged troops see further than melee ones). With nobody in sight a ground troop marches on the towers along its lane (`Arena.laneBridgeX`): only troops within 2 tiles of the middle bridge's centre (x 300–700) take the middle bridge and go for the king tower, all others take the side bridge on their own side and go for that princess tower (another tower if that one is down); flyers take the nearest tower. Giants ignore troops. The client draws dirt roads from each bridge to its tower (`BattleScene.buildArena`).
+**Movement & targeting:** ground units path around the river (`Pathing`: walk to the bridge with the shortest trip, cross, continue; `Pathing.clampGround` keeps them out of the river); melee units cannot hit across the river, ranged ones can. Units only notice enemy troops within their sight range, `GameLogic.sightRange`: the larger of 3 tiles and the card's range + half a tile, measured between hitbox edges (so ranged troops see further than melee ones). With nobody in sight a ground troop marches on the towers along its lane (`Arena.laneBridgeX`): only troops within 1.5 tiles of the middle bridge's centre (x 800–1100) take the middle bridge — however close to the king tower they stand, the middle road does not exist for anyone further out — and go for the king tower (also after crossing, unless they see a troop), all others take the side bridge on their own side and go for that princess tower (another tower if that one is down); flyers take the nearest tower. Giants ignore troops. The client draws dirt roads from each bridge to its tower (`BattleScene.buildArena`).
 
-**Tower range:** a princess tower reaches half a tile less than its distance to the near end of the bridge in front of it (`PRINCESS_RANGE` = 550, derived from `Arena`), the king tower one tile less than that (`KING_RANGE` = 450), measured to the edge of the target's hitbox. Ranged troops are tuned against it: Sharpshooter 6.5 (a tile more than a princess tower), Archer 4.5 (one less), Musketeer 4.0 (1.5 less), Spear Goblins 3.5 (2 less).
+**Tower range:** a princess tower reaches half a tile less than its distance to the near end of the bridge in front of it (`PRINCESS_RANGE` = 800, derived from `Arena`, measured from the tower's centre), the king tower one tile less than that (`KING_RANGE` = 700), to the edge of the target's hitbox. Ranged troops are tuned against it in `CardDefs` (not hard-coded): Sharpshooter 9 tiles (a tile more than a princess tower), Archer 7 (one less), Musketeer 6.5 (1.5 less), Spear Goblins 6 (2 less).
 
 **Focus:** towers and troops lock on their first target (`focusUnit` on `UnitData`/`TowerData`, `focusTower` for troops) and keep it until it dies, leaves the tower's range / the troop's sight, or the shooter is stunned by Zap. A tower locks only onto troops that are in range (nearest first). A troop locks onto a tower once it starts hitting it, so passing enemies do not distract it; before that it still switches to troops that come into sight.
 
-**Collisions:** every troop is a circle (`Footprints.unitRadius`, shared with the client). Ground troops push each other apart and cannot enter a standing tower (`Collisions.resolve`, towers have `Arena.PRINCESS_RADIUS`/`KING_RADIUS`); flyers collide only with other flyers. Bigger circles give way less. Attack ranges are measured from hitbox edge to hitbox edge (melee range 40). Spells hit what their circle touches.
+**Collisions:** every troop is a circle (`Footprints.unitRadius`, shared with the client). Ground troops push each other apart and cannot enter a standing tower (`Collisions.resolve`; towers are solid rectangles, `Arena.distToTower` gives the distance to one); flyers collide only with other flyers. Bigger circles give way less. Attack ranges are measured from hitbox edge to hitbox edge (melee range 40; a tower's edge is its rectangle). Spells hit what their circle touches.
 
 **Tick order:** advance elixir → decrement timer → move/attack units → tower auto-attack → remove dead → check win → broadcast `GAME_STATE_UPDATE`
 

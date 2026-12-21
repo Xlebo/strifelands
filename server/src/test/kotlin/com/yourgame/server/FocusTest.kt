@@ -67,14 +67,14 @@ class FocusTest {
 
     @Test fun `a troop keeps its target when a nearer enemy appears`() {
         val s = GameState(); s.towers.forEach { it.attackCooldown = 1_000_000 }
-        val knight = add(s, 0, 300f, 300f, CardType.KNIGHT)
-        val first = add(s, 1, 300f, 650f, CardType.KNIGHT)             // 350 away (hitbox edges 270), in sight
+        val knight = add(s, 0, 950f, 1000f, CardType.KNIGHT)
+        val first = add(s, 1, 950f, 1350f, CardType.KNIGHT)            // 350 away (hitbox edges 270), in sight
         GameLogic.tick(s)
         assertEquals(first.id, knight.focusUnit)
-        val nearer = add(s, 1, 300f, 450f, CardType.ARCHER)
+        val nearer = add(s, 1, 950f, 1150f, CardType.ARCHER)
         repeat(15) { GameLogic.tick(s) }
         assertEquals(first.id, knight.focusUnit, "not distracted by the newcomer")
-        assertTrue(knight.y > 300f)
+        assertTrue(knight.y > 1000f)
         assertEquals(nearer.maxHp, nearer.hp.coerceAtMost(nearer.maxHp))
     }
 
@@ -92,7 +92,7 @@ class FocusTest {
     @Test fun `a troop hitting a tower is not distracted by a passing enemy`() {
         val s = GameState(); s.towers.forEach { it.attackCooldown = 1_000_000 }
         val tower = s.towers.first { it.owner == 1 && it.type == TowerType.KING }
-        val knight = add(s, 0, tower.x, tower.y - tower.radius - 60f, CardType.KNIGHT)
+        val knight = add(s, 0, tower.x, tower.y - 150f - 60f, CardType.KNIGHT)
         repeat(30) { GameLogic.tick(s) }
         val idx = s.towers.indexOf(tower)
         assertEquals(idx, knight.focusTower)

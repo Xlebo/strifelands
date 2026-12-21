@@ -12,29 +12,41 @@ import kotlin.math.abs
 object Arena {
     const val TILE = 100f
 
-    // The field is 12 x 20 tiles: one tile wider on each side than the tower layout needs, and one tile behind each king.
-    const val MIN_X = -100f
-    const val MAX_X = 1100f
-    const val MIN_Y = -100f
-    const val MAX_Y = 2100f
+    // The field is 19 x 30 tiles. Across: 2 pad, princess tower (3), 2 pad, king tower (5), 2 pad, princess tower (3), 2 pad.
+    // Along (per side, from the back edge): 1 pad, king tower (3), princess tower (3), 7 tiles to the bridge; then the two-tile river.
+    const val MIN_X = 0f
+    const val MAX_X = 1900f
+    const val MIN_Y = 0f
+    const val MAX_Y = 3000f
 
     // River, two tiles wide and on the tile grid (impassable for ground units except on a bridge)
-    const val RIVER_Y0 = 900f
-    const val RIVER_Y1 = 1100f
-    const val RIVER_MID = 1000f
+    const val RIVER_Y0 = 1400f
+    const val RIVER_Y1 = 1600f
+    const val RIVER_MID = 1500f
 
-    /** Bridge centres; each bridge is two tiles wide (x 0-200, 400-600, 800-1000). */
-    val BRIDGES = floatArrayOf(100f, 500f, 900f)
-    const val BRIDGE_HALF = 100f
+    /** Bridge centres; each bridge is one tile wide and lines up with the centre of a tower (x 300-400, 900-1000, 1500-1600). */
+    val BRIDGES = floatArrayOf(350f, 950f, 1550f)
+    const val BRIDGE_HALF = 50f
     /** The middle bridge: troops that take it go straight for the king tower. */
-    const val CENTER_BRIDGE_X = 500f
+    const val CENTER_BRIDGE_X = 950f
 
-    // Towers. The princess towers stand a tile from the side edge, 5 tiles from the river; each side bridge ends at its princess tower.
-    const val KING_X = 500f
-    const val PRINCESS_LEFT_X = 100f
-    const val PRINCESS_RIGHT_X = 900f
-    fun kingY(player: Int) = if (player == 0) 100f else 1900f
-    fun princessY(player: Int) = if (player == 0) 300f else 1700f
+    // Towers: the princess towers are 3 x 3 tiles, the king tower 5 wide x 3 deep; each bridge ends at the centre of a tower.
+    const val KING_X = 950f
+    const val PRINCESS_LEFT_X = 350f
+    const val PRINCESS_RIGHT_X = 1550f
+    fun kingY(player: Int) = if (player == 0) 250f else 2750f
+    fun princessY(player: Int) = if (player == 0) 550f else 2450f
+
+    /** Half the width (x) and half the depth (y) of a tower's footprint. */
+    fun towerHalfW(type: TowerType) = if (type == TowerType.KING) 250f else 150f
+    fun towerHalfH(@Suppress("UNUSED_PARAMETER") type: TowerType) = 150f
+
+    /** Distance from the point ([px], [py]) to the footprint of a tower of [type] centred at ([tx], [ty]); 0 inside it. */
+    fun distToTower(type: TowerType, tx: Float, ty: Float, px: Float, py: Float): Float {
+        val dx = maxOf(abs(px - tx) - towerHalfW(type), 0f)
+        val dy = maxOf(abs(py - ty) - towerHalfH(type), 0f)
+        return Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+    }
 
     // Troop placement: whole tiles, the entire own bank (including behind the king tower).
     const val PLACE_MIN_X = MIN_X
@@ -71,9 +83,9 @@ object Arena {
         return (MIN_X + col * TILE + TILE / 2) to (MIN_Y + row * TILE + TILE / 2)
     }
 
-    /** True when the tile centred at ([cx], [cy]) lies under a standing tower. */
+    /** True when the tile centred at ([cx], [cy]) lies under (inside the footprint of) a standing tower. */
     fun underTower(cx: Float, cy: Float, towers: List<TowerState>): Boolean = towers.any {
-        it.alive && Math.hypot((cx - it.x).toDouble(), (cy - it.y).toDouble()) < (if (it.type == TowerType.KING) KING_RADIUS else PRINCESS_RADIUS)
+        it.alive && abs(cx - it.x) < towerHalfW(it.type) && abs(cy - it.y) < towerHalfH(it.type)
     }
 
     /** True when a troop may be put on the tile centred at ([cx], [cy]): on the player's own bank and not under a standing tower. */
@@ -91,7 +103,8 @@ object Arena {
         val reach = Math.ceil((maxDistance / TILE).toDouble()).toInt()
         var best: Pair<Float, Float>? = null
         var bestKey = Double.MAX_VALUE
-        for (dc in -reach..reach) for (dr in -reach..reach) {
+        val rows = if (player == 0) (reach downTo -reach) else (-reach..reach)       // ties go to the tile towards the river
+        for (dc in -reach..reach) for (dr in rows) {
             val cx = ax + dc * TILE; val cy = ay + dr * TILE
             val d = Math.hypot((cx - ax).toDouble(), (cy - ay).toDouble())
             if (d > maxDistance + 0.01 || !isFreeTroopTile(player, cx, cy, towers)) continue
@@ -101,12 +114,8 @@ object Arena {
         return best
     }
 
-    /** Collision footprint (circle) of a tower: its two-tile base, a bit tighter for the princess towers. */
-    const val PRINCESS_RADIUS = 90f
-    const val KING_RADIUS = 110f
-
-    /** Only troops standing within this distance (2 tiles) of the middle bridge's centre use it when marching on the towers. */
-    const val CENTER_LANE_REACH = 2 * TILE
+    /** Only troops standing within this distance (1.5 tiles) of the middle bridge's centre use it when marching on the towers. */
+    const val CENTER_LANE_REACH = 1.5f * TILE
 
     /**
      * The bridge a troop with nothing to fight marches to from x = [x]: the middle one only when it is close

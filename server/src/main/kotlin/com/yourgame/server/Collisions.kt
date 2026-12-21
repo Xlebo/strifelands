@@ -44,20 +44,32 @@ object Collisions {
                 val u = units[i]
                 var x = u.x + dx[i]; var y = u.y + dy[i]
                 if (!u.isFlying) {
-                    // Towers are solid for ground troops.
+                    // Towers are solid (rectangular footprints) for ground troops.
                     for (t in state.towers) {
                         if (!t.alive) continue
-                        val ex = x - t.x; val ey = y - t.y
+                        val hw = Arena.towerHalfW(t.type); val hh = Arena.towerHalfH(t.type)
+                        val qx = x.coerceIn(t.x - hw, t.x + hw); val qy = y.coerceIn(t.y - hh, t.y + hh)   // nearest point of the footprint
+                        val ex = x - qx; val ey = y - qy
                         val d = sqrt(ex * ex + ey * ey)
-                        val min = t.radius + u.radius
-                        if (d < min) {
-                            if (d < 0.001f) { x = t.x; y = t.y + min * (if (u.owner == 0) 1f else -1f); continue }   // dead centre: step out towards the field
-                            val pen = min - d
-                            x = t.x + ex / d * min; y = t.y + ey / d * min
-                            // Slide round the tower instead of stalling head-on: nudge sideways, away from the tower's axis
+                        if (d >= u.radius) continue
+                        if (d > 0.001f) {
+                            val pen = u.radius - d
+                            val nx = ex / d; val ny = ey / d
+                            x += nx * pen; y += ny * pen
+                            // Slide along the face instead of stalling head-on: nudge sideways, away from the tower's axis
                             // (towards the middle of the field when exactly lined up).
-                            val side = if (abs(ex) > 1f) sign(ex) else if (t.x < Arena.KING_X) 1f else -1f
-                            x += side * pen
+                            if (abs(ny) > abs(nx)) x += (if (abs(x - t.x) > 1f) sign(x - t.x) else if (t.x < Arena.KING_X) 1f else -1f) * pen
+                            else y += (if (abs(y - t.y) > 1f) sign(y - t.y) else if (u.owner == 0) 1f else -1f) * pen
+                        } else {
+                            // The centre is inside the footprint: leave through the nearest face.
+                            val left = x - (t.x - hw); val right = (t.x + hw) - x; val down = y - (t.y - hh); val up = (t.y + hh) - y
+                            val m = minOf(left, right, down, up)
+                            when (m) {
+                                left -> x = t.x - hw - u.radius
+                                right -> x = t.x + hw + u.radius
+                                down -> y = t.y - hh - u.radius
+                                else -> y = t.y + hh + u.radius
+                            }
                         }
                     }
                 }

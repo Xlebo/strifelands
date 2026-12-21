@@ -52,14 +52,14 @@ class CollisionTest {
         val u = unit(s, 0, tower.x, tower.y - 300f, CardType.KNIGHT)
         repeat(300) {
             GameLogic.tick(s)
-            assertTrue(hypot(u.x - tower.x, u.y - tower.y) >= tower.radius + u.radius - 1f, "tick ${s.tick} inside the tower at (${u.x}, ${u.y})")
+            if (tower.alive) assertTrue(tower.distTo(u.x, u.y) >= u.radius - 1f, "tick ${s.tick} inside the tower at (${u.x}, ${u.y})")
         }
     }
 
     @Test fun `a melee troop attacks a tower from its hitbox edge`() {
         val s = quiet()
         val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.KING }
-        s.units += UnitData(s.nextUnitId(), CardType.KNIGHT, tower.x, tower.y - tower.radius - 40f - 5f, 1200, 1200, 0)
+        s.units += UnitData(s.nextUnitId(), CardType.KNIGHT, tower.x, tower.y - 150f - 40f - 5f, 1200, 1200, 0)
         repeat(60) { GameLogic.tick(s) }
         assertTrue(tower.hp < tower.maxHp, "the knight should be hitting the king tower")
     }
@@ -74,7 +74,7 @@ class CollisionTest {
         val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.PRINCESS && it.x == Arena.PRINCESS_LEFT_X }
         val flyer = unit(s, 0, tower.x, tower.y, CardType.MINIONS)
         GameLogic.tick(s)
-        assertTrue(hypot(flyer.x - tower.x, flyer.y - tower.y) < tower.radius, "flyers hover above the tower")
+        assertEquals(0f, tower.distTo(flyer.x, flyer.y), "flyers hover above the tower")
     }
 
     @Test fun `flying troops collide with each other`() {

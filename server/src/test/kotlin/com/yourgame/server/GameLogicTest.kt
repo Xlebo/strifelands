@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class GameLogicTest {
     private fun isolate(state: GameState, tower: TowerData) = state.towers.filter { it !== tower }.forEach { it.attackCooldown = 1_000_000 }
 
-    private companion object { const val ISOLATED_X = 100f; const val ISOLATED_Y = 1200f }
+    private companion object { const val ISOLATED_X = 350f; const val ISOLATED_Y = 1800f }
 
 
     // All towers are disabled so tower auto-attack doesn't interfere with unit-only tests.
@@ -281,7 +281,7 @@ class GameLogicTest {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
         isolate(state, p1Princess)
-        // (100, 1200) is inside the left P1 princess' range (500 wu away); the other towers are switched off by isolate(),
+        // (350, 1800) is inside the left P1 princess' range (650 wu away); the other towers are switched off by isolate(),
         // so only this tower fires.
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, ISOLATED_X, ISOLATED_Y, 1200, 1200, owner = 0)
         val unit = state.units[0]
@@ -296,7 +296,7 @@ class GameLogicTest {
         val state = GameState()
         val p1Princess = state.towers.first { it.owner == 1 && it.type == TowerType.PRINCESS }
         isolate(state, p1Princess)
-        // Place unit outside range (1000 wu > 700 range)
+        // Place unit outside range (1000 wu > 800 range)
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT, p1Princess.x, p1Princess.y - 1000f, 1200, 1200, owner = 0)
 
         GameLogic.tick(state)
@@ -491,7 +491,7 @@ class GameLogicTest {
         // princess: half a tile less than the distance to the bridge; king: a tile less than the princess
         assertEquals(Arena.RIVER_Y0 - Arena.princessY(0) - Arena.TILE / 2, PRINCESS_RANGE)
         assertEquals(PRINCESS_RANGE - Arena.TILE, KING_RANGE)
-        assertEquals(550f, PRINCESS_RANGE); assertEquals(450f, KING_RANGE)
+        assertEquals(800f, PRINCESS_RANGE); assertEquals(700f, KING_RANGE)
     }
 
     @Test fun `ranged troops are tuned against the princess tower range`() {

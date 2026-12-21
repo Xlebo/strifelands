@@ -9,8 +9,8 @@ import kotlin.test.*
 
 class PlacementPreviewTest {
     private val towers = listOf(
-        TowerState(TowerType.PRINCESS, 100f, 300f, 1400, 1400, 0, true),
-        TowerState(TowerType.KING, 500f, 100f, 2400, 2400, 0, true),
+        TowerState(TowerType.PRINCESS, Arena.PRINCESS_LEFT_X, Arena.princessY(0), 1400, 1400, 0, true),
+        TowerState(TowerType.KING, Arena.KING_X, Arena.kingY(0), 2400, 2400, 0, true),
     )
 
     private fun troop(x: Float, y: Float) = PlacementPreview.of(CardType.KNIGHT, 0, x, y, towers)
@@ -26,28 +26,30 @@ class PlacementPreviewTest {
     }
 
     @Test fun `a tile under a tower suggests the nearest allowed tile`() {
-        val p = assertNotNull(troop(110f, 310f))            // tile (150, 350) is part of the own princess tower
+        val p = assertNotNull(troop(360f, 560f))            // the middle tile of the own 3 x 3 princess tower
         assertTrue(p.suggested)
-        assertEquals(150f to 350f, p.aimX to p.aimY)
+        assertEquals(350f to 550f, p.aimX to p.aimY)
         assertTrue(Arena.isFreeTroopTile(0, p.x, p.y, towers))
-        assertTrue(hypot(p.x - p.aimX, p.y - p.aimY) <= 2 * Arena.TILE + 0.01f)
-        assertEquals(Arena.TILE, hypot(p.x - p.aimX, p.y - p.aimY), 0.01f, "the closest free tile is one tile away")
+        assertEquals(2 * Arena.TILE, hypot(p.x - p.aimX, p.y - p.aimY), 0.01f, "the closest free tile is two tiles away")
+        // an edge tile of the tower has a free neighbour one tile away
+        val edge = assertNotNull(troop(260f, 560f))
+        assertTrue(edge.suggested); assertEquals(Arena.TILE, hypot(edge.x - edge.aimX, edge.y - edge.aimY), 0.01f)
     }
 
     @Test fun `the enemy bank near the river suggests the own bank when it is within two tiles`() {
-        // y=1000 is mid river: the aimed tile is 1000-1100 (centre 1050); the own bank's last row has its centre at 850: 200 away
-        val p = assertNotNull(troop(550f, 1000f))
-        assertTrue(p.suggested); assertEquals(550f to 850f, p.x to p.y)
+        // y=1500 is mid river: the aimed tile is 1500-1600 (centre 1550); the own bank's last row has its centre at 1350: 200 away
+        val p = assertNotNull(troop(550f, 1500f))
+        assertTrue(p.suggested); assertEquals(550f to 1350f, p.x to p.y)
     }
 
     @Test fun `no allowed tile within two tiles means no preview`() {
-        assertNull(troop(550f, 1300f))      // deep in the enemy half
-        assertNull(troop(550f, 1100f))      // first enemy row: the nearest own row is 3 tiles away
+        assertNull(troop(550f, 2300f))      // deep in the enemy half
+        assertNull(troop(550f, 1650f))      // first enemy row: the nearest own row is 3 tiles away
     }
 
     @Test fun `behind the king tower is allowed`() {
-        val p = assertNotNull(troop(500f, -60f))
-        assertEquals(-50f, p.y); assertFalse(p.suggested)
+        val p = assertNotNull(troop(950f, 40f))
+        assertEquals(50f, p.y); assertFalse(p.suggested)
     }
 
     @Test fun `a spell follows the pointer anywhere on the field`() {
@@ -56,12 +58,12 @@ class PlacementPreviewTest {
     }
 
     @Test fun `off the field there is no preview`() {
-        assertNull(troop(-500f, 300f))
+        assertNull(troop(-500f, 300f)); assertNull(troop(1950f, 300f))
     }
 
     @Test fun `a destroyed tower no longer blocks`() {
         val rubble = towers.map { if (it.type == TowerType.PRINCESS) it.copy(alive = false) else it }
-        val p = assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 110f, 310f, rubble))
+        val p = assertNotNull(PlacementPreview.of(CardType.KNIGHT, 0, 360f, 560f, rubble))
         assertFalse(p.suggested)
     }
 }

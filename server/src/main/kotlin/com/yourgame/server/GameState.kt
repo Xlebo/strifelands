@@ -54,8 +54,8 @@ data class TowerData(
     var focusUnit: Int = 0
     val range:  Float get() = if (type == TowerType.KING) KING_RANGE  else PRINCESS_RANGE
     val damage: Int   get() = if (type == TowerType.KING) KING_DAMAGE else PRINCESS_DAMAGE
-    /** Hitbox: ground troops cannot walk through a standing tower. */
-    val radius: Float get() = if (type == TowerType.KING) Arena.KING_RADIUS else Arena.PRINCESS_RADIUS
+    /** Distance from ([px], [py]) to this tower's footprint (3 x 3 tiles, the king 5 x 3); ground troops cannot walk through it. */
+    fun distTo(px: Float, py: Float): Float = Arena.distToTower(type, x, y, px, py)
     fun toState() = TowerState(type, x, y, hp, maxHp, owner, alive)
 }
 
