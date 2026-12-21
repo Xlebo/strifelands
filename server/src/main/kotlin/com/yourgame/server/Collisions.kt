@@ -24,6 +24,7 @@ object Collisions {
             for (i in units.indices) for (j in i + 1 until units.size) {
                 val a = units[i]; val b = units[j]
                 if (a.isFlying != b.isFlying) continue
+                if (a.owner == b.owner && (a.ghostTicks > 0 || b.ghostTicks > 0)) continue     // unstick: a stuck troop slips through its own side
                 var ex = b.x - a.x; var ey = b.y - a.y
                 var d = sqrt(ex * ex + ey * ey)
                 val min = a.radius + b.radius

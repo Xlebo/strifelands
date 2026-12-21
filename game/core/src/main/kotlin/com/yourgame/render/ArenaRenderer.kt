@@ -118,6 +118,15 @@ class ArenaRenderer {
             val border = Color(1f, 1f, 0.45f, 0.95f)
             groundLine(x0, ys.start, x1, ys.start, 2.5f, border); groundLine(x0, ys.endInclusive, x1, ys.endInclusive, 2.5f, border)
             groundLine(x0, ys.start, x0, ys.endInclusive, 2.5f, border); groundLine(x1, ys.start, x1, ys.endInclusive, 2.5f, border)
+            // pockets of the enemy bank unlocked by fallen enemy towers: allowed too (grid, border), tiles under standing towers stay red
+            val line2 = Color(1f, 1f, 1f, 0.38f)
+            for (p in Arena.unlockedPockets(playerIndex, towers)) {
+                fillGround(p[0], p[1], p[2], p[3], Color(0.80f, 1f, 0.45f, 0.30f))
+                var gx = Arena.MIN_X + Arena.TILE; while (gx < Arena.MAX_X) { if (gx > p[0] && gx < p[2]) groundLine(gx, p[1], gx, p[3], 1.2f, line2); gx += Arena.TILE }
+                var gy = Arena.MIN_Y + Arena.TILE; while (gy < Arena.MAX_Y) { if (gy > p[1] && gy < p[3]) groundLine(p[0], gy, p[2], gy, 1.2f, line2); gy += Arena.TILE }
+                groundLine(p[0], p[1], p[2], p[1], 2.5f, border); groundLine(p[0], p[3], p[2], p[3], 2.5f, border)
+                groundLine(p[0], p[1], p[0], p[3], 2.5f, border); groundLine(p[2], p[1], p[2], p[3], 2.5f, border)
+            }
         }
         sr.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)

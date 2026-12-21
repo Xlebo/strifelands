@@ -47,7 +47,7 @@ object GameLogic {
 
         // Decrease all cooldowns first so units/towers that just finished
         // their cooldown this tick can act immediately
-        for (u in state.units)  if (u.attackCooldown  > 0) u.attackCooldown--
+        for (u in state.units)  { if (u.attackCooldown > 0) u.attackCooldown--; if (u.ghostTicks > 0) u.ghostTicks-- }
         for (t in state.towers) for (g in t.guns) if (g.cooldown > 0) g.cooldown--
         wakeCastles(state)
 
@@ -88,11 +88,13 @@ object GameLogic {
                 }
             }
         }
+        val before = moves.map { floatArrayOf(it.unit.x, it.unit.y) }
         for (m in moves) {
             val p = if (m.unit.isFlying) Pathing.clampFlying(m.x, m.y) else Pathing.clampGround(m.x, m.y)
             m.unit.x = p.x; m.unit.y = p.y
         }
         Collisions.resolve(state)
+        trackStuck(state, moves, before)
 
         // Tower auto-attack — targets nearest enemy unit in range
         for ((towerIndex, tower) in state.towers.withIndex()) {
@@ -136,7 +138,7 @@ object GameLogic {
         val result = CardValidator.validate(state, playerIndex, card, x, y)
         if (result is CardValidator.Result.Ok) {
             state.elixir[playerIndex] -= CardDefs[card].elixirCost
-            val (px, py) = CardValidator.landingPoint(card, playerIndex, x, y)
+            val (px, py) = CardValidator.landingPoint(card, playerIndex, x, y, state.towerStates())
             applyCardPlay(state, playerIndex, card, px, py)
             state.cycles[playerIndex]?.play(card)
         }
@@ -225,6 +227,26 @@ object GameLogic {
             if (c.type != TowerType.CASTLE || c.active || !c.alive) continue
             if (c.hp < c.maxHp || state.towers.any { it.owner == c.owner && it.type == TowerType.TOWER && !it.alive }) c.active = true
         }
+    }
+
+    /**
+     * Unstick: a ground troop that wants to walk but ends the tick (after collisions) hardly anywhere closer to where it
+     * went for [STUCK_TICKS] ticks in a row (two archers locked side by side in front of a one-tile bridge, a crowd at its mouth)
+     * turns into a ghost for [GHOST_TICKS]: it passes through its own side's troops and squeezes through. Enemies and towers stay solid.
+     */
+    private fun trackStuck(state: GameState, moves: List<Move>, before: List<FloatArray>) {
+        val moving = HashSet<UnitData>()
+        for ((i, m) in moves.withIndex()) {
+            val u = m.unit
+            if (u.isFlying || !u.alive) continue
+            moving += u
+            val intended = dist(before[i][0], before[i][1], m.x, m.y)
+            val moved = dist(before[i][0], before[i][1], u.x, u.y)
+            if (intended > 0.5f && moved < 0.35f * intended) {
+                if (++u.stuckTicks >= STUCK_TICKS) { u.ghostTicks = GHOST_TICKS; u.stuckTicks = 0 }
+            } else u.stuckTicks = 0
+        }
+        for (u in state.units) if (u !in moving) u.stuckTicks = 0
     }
 
     /** The troop a gun shoots: its focus while that is alive and in range, otherwise the nearest enemy troop in range. */

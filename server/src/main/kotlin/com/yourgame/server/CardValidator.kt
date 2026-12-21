@@ -24,15 +24,15 @@ object CardValidator {
     // Spells may be cast anywhere in the arena, including the opponent's half.
     fun validSpellTarget(x: Float, y: Float): Boolean = Arena.isSpellTarget(x, y)
 
-    // Troop cards go on the player's own bank, anywhere between the river and the back edge (also behind the castle),
-    // always on the centre of a tile, and not on a tile that a standing tower occupies.
+    // Troop cards go on the player's own bank, anywhere between the river and the back edge (also behind the castle), or in a pocket
+    // of the enemy bank that a destroyed enemy tower has unlocked; always on the centre of a tile, and not on a tile that a standing tower occupies.
     fun validPlacement(state: GameState, playerIndex: Int, x: Float, y: Float): Boolean {
-        if (!Arena.isTroopPlacement(playerIndex, x, y)) return false
-        val (cx, cy) = Arena.snapTroop(playerIndex, x, y)
-        return !Arena.underTower(cx, cy, state.towerStates())
+        val towers = state.towerStates()
+        val (cx, cy) = Arena.troopTile(playerIndex, x, y, towers) ?: return false     // own bank, or a pocket unlocked by a fallen enemy tower
+        return !Arena.underTower(cx, cy, towers)
     }
 
     /** Where a card actually lands: troops on the centre of the tile that was aimed at, spells exactly where aimed. */
-    fun landingPoint(card: CardType, playerIndex: Int, x: Float, y: Float): Pair<Float, Float> =
-        if (CardDefs[card].isSpell) x to y else Arena.snapTroop(playerIndex, x, y)
+    fun landingPoint(card: CardType, playerIndex: Int, x: Float, y: Float, towers: List<com.yourgame.shared.TowerState>): Pair<Float, Float> =
+        if (CardDefs[card].isSpell) x to y else Arena.troopTile(playerIndex, x, y, towers) ?: Arena.snapTroop(playerIndex, x, y)
 }

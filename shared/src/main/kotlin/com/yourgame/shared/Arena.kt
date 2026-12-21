@@ -98,9 +98,33 @@ object Arena {
         it.alive && abs(cx - it.x) < towerHalfW(it.type) && abs(cy - it.y) < towerHalfH(it.type)
     }
 
-    /** True when a troop may be put on the tile centred at ([cx], [cy]): on the player's own bank and not under a standing tower. */
+    /**
+     * The part of the enemy bank that [player] has unlocked for troops: when an enemy tower falls, the strip on its side
+     * (not the middle column of the castle) from the river back to the far edge of that tower's footprint. Each rectangle is
+     * (x0, y0, x1, y1).
+     */
+    fun unlockedPockets(player: Int, towers: List<TowerState>): List<FloatArray> = towers
+        .filter { it.type == TowerType.TOWER && !it.alive && it.owner != player }
+        .map { t ->
+            val (x0, x1) = if (t.x < CASTLE_X) MIN_X to CASTLE_X - TILE / 2 else CASTLE_X + TILE / 2 to MAX_X
+            val edge = towerHalfH(TowerType.TOWER)
+            if (player == 0) floatArrayOf(x0, RIVER_Y1, x1, t.y + edge) else floatArrayOf(x0, t.y - edge, x1, RIVER_Y0)
+        }
+
+    /** True when the tile centred at ([cx], [cy]) is inside a pocket that [player] has unlocked. */
+    fun isPocketTile(player: Int, cx: Float, cy: Float, towers: List<TowerState>): Boolean =
+        inBounds(cx, cy) && unlockedPockets(player, towers).any { cx > it[0] && cx < it[2] && cy > it[1] && cy < it[3] }
+
+    /** The tile centre a troop aimed at ([x], [y]) lands on, or null when that is neither on the own bank nor in an unlocked pocket (towers are not checked). */
+    fun troopTile(player: Int, x: Float, y: Float, towers: List<TowerState>): Pair<Float, Float>? {
+        if (isTroopPlacement(player, x, y)) return snapTroop(player, x, y)
+        val (tx, ty) = tileCenter(x, y)
+        return if (isPocketTile(player, tx, ty, towers)) tx to ty else null
+    }
+
+    /** True when a troop may be put on the tile centred at ([cx], [cy]): on the player's own bank or an unlocked pocket, and not under a standing tower. */
     fun isFreeTroopTile(player: Int, cx: Float, cy: Float, towers: List<TowerState>): Boolean =
-        isTroopPlacement(player, cx, cy) && !underTower(cx, cy, towers)
+        (isTroopPlacement(player, cx, cy) || isPocketTile(player, cx, cy, towers)) && !underTower(cx, cy, towers)
 
     /**
      * The tile a troop lands on when the player aims at ([x], [y]): that tile if it is allowed, otherwise the nearest
