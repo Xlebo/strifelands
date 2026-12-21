@@ -28,14 +28,16 @@ object Pathing {
      * The next point a ground unit at ([x], [y]) should walk to on its way to ([tx], [ty]). A unit that marches on the towers
      * passes its lane's bridge as [bridgeX], so its route stays the same when the tower it was heading for falls.
      */
-    fun waypoint(x: Float, y: Float, tx: Float, ty: Float, bridgeX: Float? = null): Waypoint {
+    fun waypoint(x: Float, y: Float, tx: Float, ty: Float, bridgeX: Float? = null, radius: Float = 0f): Waypoint {
+        // The lane of a bridge for a troop of this size: where its centre may be so that the whole hitbox stays on the bridge.
+        val lane = maxOf(0f, Arena.BRIDGE_HALF - radius)
         val mine = Arena.side(y)
         val theirs = Arena.side(ty)
 
         if (mine == Arena.ON_RIVER) {
             // On a bridge: keep going to the bank the target is on (the one we came from, if the target is on the river).
             val towardsHigh = ty > Arena.RIVER_MID
-            val cx = Arena.nearestBridgeX(x).let { bx -> x.coerceIn(bx - Arena.BRIDGE_HALF + 10f, bx + Arena.BRIDGE_HALF - 10f) }
+            val cx = Arena.nearestBridgeX(x).let { bx -> x.coerceIn(bx - lane, bx + lane) }
             return Waypoint(cx, if (towardsHigh) Arena.RIVER_Y1 + MARGIN else Arena.RIVER_Y0 - MARGIN)
         }
         if (theirs == mine || theirs == Arena.ON_RIVER) return Waypoint(tx, ty)
@@ -43,7 +45,11 @@ object Pathing {
         val bx = bridgeX ?: bridgeFor(x, tx)
         val entryY = if (mine == 0) Arena.RIVER_Y0 - MARGIN else Arena.RIVER_Y1 + MARGIN
         val exitY = if (mine == 0) Arena.RIVER_Y1 + MARGIN else Arena.RIVER_Y0 - MARGIN
-        return if (abs(x - bx) > ALIGN) Waypoint(bx, entryY) else Waypoint(bx, exitY)
+        // Lined up = anywhere in the lane, not only on the centre line: a troop keeps its own place across the bridge, so two slim
+        // troops that arrive side by side (two archers on one tile) cross side by side instead of both squeezing onto the middle.
+        // Only slim troops (two of them fit in the lane) do that; a wider one lines up on the middle, as before.
+        val laneX = if (radius <= Arena.BRIDGE_HALF / 2f) x.coerceIn(bx - lane, bx + lane) else bx
+        return if (abs(x - laneX) > ALIGN) Waypoint(laneX, entryY) else Waypoint(laneX, exitY)
     }
 
     /** Walking distance from ([x], [y]) to ([tx], [ty]): straight for flyers, around the river via the best bridge for ground units. */

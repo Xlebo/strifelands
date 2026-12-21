@@ -119,4 +119,24 @@ class HordeTest {
             assertTrue(done in 0..400, "seed $seed: the horde crossed in $done ticks")
         }
     }
+
+    @Test fun `two archers or two skeletons placed on one tile cross the bridge side by side`() {
+        for ((card, x) in listOf(CardType.ARCHER to 950f, CardType.SKELETONS to 950f, CardType.ARCHER to 350f, CardType.SCAMPS to 1550f)) {
+            for (seed in 1..4) {
+                val s = GameState(Random(seed)).also { it.elixir[0] = 10f }
+                s.towers.forEach { it.attackCooldown = 1_000_000 }
+                GameLogic.tryPlay(s, 0, card, x, 1250f)
+                val us = s.units.toList()
+                var abreast = 0
+                for (t in 0 until 500) {
+                    GameLogic.tick(s)
+                    val on = us.filter { it.y in 1420f..1580f }
+                    for (i in on.indices) for (j in i + 1 until on.size) if (Math.abs(on[i].y - on[j].y) < 12f && Math.abs(on[i].x - on[j].x) >= on[i].radius + on[j].radius - 2f) abreast++
+                    if (us.all { it.y > Arena.RIVER_Y1 }) break
+                }
+                assertTrue(abreast > 5, "$card at x=$x seed=$seed: crossed abreast for $abreast ticks")
+                assertTrue(us.all { it.y > Arena.RIVER_Y1 }, "$card at x=$x seed=$seed crossed")
+            }
+        }
+    }
 }

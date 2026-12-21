@@ -84,7 +84,7 @@ object GameLogic {
                 if (unit.isFlying) moves += stepToward(unit, tx, ty, def.speed / 20f)
                 else {
                     // Marching on a tower: keep to the lane's bridge, also when the tower of that lane has fallen.
-                    val wp = Pathing.waypoint(unit.x, unit.y, tx, ty, if (target is TowerData) Arena.laneBridgeX(unit.x) else null)
+                    val wp = Pathing.waypoint(unit.x, unit.y, tx, ty, if (target is TowerData) Arena.laneBridgeX(unit.x) else null, unit.radius)
                     moves += wiggle(unit, stepToward(unit, wp.x, wp.y, def.speed / 20f))
                 }
             }
