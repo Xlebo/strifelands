@@ -132,7 +132,7 @@ class GameState {
 }
 
 /**
- * A player's cards in play, as in Clash Royale: four in the [hand], the rest waiting in the [queue]. Playing a card
+ * A player's cards in play: four in the [hand], the rest waiting in the [queue]. Playing a card
  * puts it at the back of the queue and the first queued card takes its slot in the hand.
  */
 class CardCycle(deck: List<CardType>, rnd: kotlin.random.Random = kotlin.random.Random.Default) {

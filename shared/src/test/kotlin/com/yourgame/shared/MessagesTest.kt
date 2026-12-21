@@ -33,10 +33,10 @@ class MessagesTest {
 
     @Test
     fun `PlayCard deserializes correctly`() {
-        val json = """{"type":"PLAY_CARD","card":"MINI_PEKKA","x":300.0,"y":900.0}"""
+        val json = """{"type":"PLAY_CARD","card":"IRONCLAD","x":300.0,"y":900.0}"""
         val msg = GameJson.decodeFromString<ClientMessage>(json)
         assertIs<PlayCard>(msg)
-        assertEquals(CardType.MINI_PEKKA, msg.card)
+        assertEquals(CardType.IRONCLAD, msg.card)
         assertEquals(300f, msg.x)
         assertEquals(900f, msg.y)
     }

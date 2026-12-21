@@ -59,10 +59,10 @@ ORANGE_HAIR = hexc('d9701a')
 STONE = hexc('a9aab3')
 STONE_DARK = hexc('737480')
 STONE_LIGHT = hexc('c4c5cc')
-PEKKA = hexc('3a4570')
-PEKKA_DARK = hexc('262c4a')
-MINION_BLUE = hexc('6a82d2')
-MINION_LIGHT = hexc('c4cdf0')
+IRONCLAD_BLUE = hexc('8c6a45')
+IRONCLAD_DARK = hexc('5a432c')
+BAT_BLUE = hexc('6a82d2')
+BAT_LIGHT = hexc('c4cdf0')
 
 # ── Vector helpers ───────────────────────────────────────────────────────────
 
@@ -346,7 +346,7 @@ def make_knight():
     write_model('knight', n['root'])
 
 
-def make_barbarian():
+def make_raider():
     n = humanoid(SKIN, (19, 16, 11), SKIN, 15, 6, BROWN, BROWN_DARK, 6.8, 13, 5.5, SKIN, 3, -10, -60)
     body, head = n['body'], n['head']
     body.box((19.8, 11, 11.8), (0, 7.5, 0), LEATHER)                # vest
@@ -362,7 +362,7 @@ def make_barbarian():
     hr.box((7, 1.6, 1.6), (0, 0, 3.4), GOLD)
     hr.box((5, 1.2, 19), (0, 0, 14), IRON_LIGHT)
     hr.box((3.4, 1.2, 4), (0, 0, 25), IRON_LIGHT)
-    write_model('barbarian', n['root'])
+    write_model('raider', n['root'])
 
 
 def make_archer():
@@ -386,47 +386,47 @@ def make_archer():
     write_model('archer', n['root'])
 
 
-GOBLIN_SKIN = hexc('72c04c')
-GOBLIN_DARK = hexc('4f9a36')
+SCAMP_SKIN = hexc('72c04c')
+SCAMP_DARK = hexc('4f9a36')
 CLOAK = hexc('2f4f5a')
 CLOAK_DARK = hexc('1f343d')
 
 
-def goblin_base(headband=False):
-    """Small, green, big-eared, fast. Shared by the dagger and the spear goblin."""
-    n = humanoid(GOBLIN_SKIN, (11, 10, 7.5), LEATHER, 10, 3.6, BROWN_DARK, BROWN, 6.2, 9, 3, GOBLIN_SKIN, 2.2, -15, -55)
+def scamp_base(headband=False):
+    """Small, green, big-eared, fast. Shared by the dagger and the spear scamp."""
+    n = humanoid(SCAMP_SKIN, (11, 10, 7.5), LEATHER, 10, 3.6, BROWN_DARK, BROWN, 6.2, 9, 3, SCAMP_SKIN, 2.2, -15, -55)
     body, head = n['body'], n['head']
     body.box((11.8, 2.4, 8.3), (0, 1.5, 0), TEAM)                                   # belt
     body.box((6, 7, 0.8), (0, -3, 4.2), TEAM)                                       # loincloth
     for sx in (-1, 1):
-        head.box((7.5, 1.3, 3.2), (sx * 8.6, 5.6, -0.4), GOBLIN_SKIN, rot=(0, 0, sx * 18))      # ears
+        head.box((7.5, 1.3, 3.2), (sx * 8.6, 5.6, -0.4), SCAMP_SKIN, rot=(0, 0, sx * 18))      # ears
         head.box((1.6, 1.6, 0.8), (sx * 2.3, 5.8, 5.2), hexc('ffe14a'))                          # eyes
-        head.box((3.2, 0.8, 0.8), (sx * 2.5, 7.0, 5.4), GOBLIN_DARK, rot=(0, 0, sx * -14))        # brows
-    head.box((1.8, 2.8, 2.2), (0, 4.0, 6.0), GOBLIN_DARK)                                         # nose
+        head.box((3.2, 0.8, 0.8), (sx * 2.5, 7.0, 5.4), SCAMP_DARK, rot=(0, 0, sx * -14))        # brows
+    head.box((1.8, 2.8, 2.2), (0, 4.0, 6.0), SCAMP_DARK)                                         # nose
     head.box((4.6, 0.9, 0.8), (0, 2.2, 5.2), BROWN_DARK)                                          # grin
     if headband:
         head.cyl(6.5, 6.5, 2.0, (0, 5.4, 0), TEAM, sides=10)
     return n
 
 
-def make_goblin():
-    n = goblin_base()
+def make_scamp():
+    n = scamp_base()
     hr = n['hand_r'].group((-40, 0, 0))                                             # dagger
     hr.box((1.8, 1.8, 4), (0, 0, 0), BROWN_DARK)
     hr.box((5, 1.2, 1.2), (0, 0, 2.2), GOLD)
     hr.box((1.6, 1.0, 11), (0, 0, 8), IRON_LIGHT)
     hr.cyl(1.0, 0, 3, (0, 0, 13.5), IRON_LIGHT, sides=4, rot=(90, 0, 0))
-    write_model('goblin', n['root'])
+    write_model('scamp', n['root'])
 
 
-def make_spear_goblin():
-    n = goblin_base(headband=True)
+def make_slinger():
+    n = scamp_base(headband=True)
     hr = n['hand_r'].group((-40, 0, 0))                                             # spear
     hr.box((1.3, 1.3, 30), (0, 0, 8), BROWN)
     hr.cyl(2.2, 0, 7, (0, 0, 23), IRON_LIGHT, sides=4, rot=(90, 0, 0))
     hr.box((3.4, 0.6, 2.4), (0, 0, 22), TEAM)                                       # pennant
     hr.child(Node('muzzle', (0, 0, 30)))
-    write_model('spear_goblin', n['root'])
+    write_model('slinger', n['root'])
 
 
 def make_sharpshooter():
@@ -450,7 +450,7 @@ def make_sharpshooter():
 
 
 def make_bolt():
-    """Zap's lightning bolt (card art and spell effect)."""
+    """Shock's lightning bolt (card art and spell effect)."""
     root = Node('root')
     pts = [(0, 70), (-9, 52), (8, 36), (-7, 20), (3, 6)]
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
@@ -477,7 +477,7 @@ def make_giant():
     write_model('giant', n['root'])
 
 
-def make_musketeer():
+def make_rifleman():
     n = humanoid(SKIN, (17, 16, 11), TEAM, 16, 5, hexc('2e2a36'), BLACK, 6.6, 13, 4.5, TEAM, 2.6, -70, -65)
     body, head = n['body'], n['head']
     body.box((17.8, 9, 11.8), (0, -2, 0), TEAM)                                  # coat tails
@@ -498,36 +498,36 @@ def make_musketeer():
     flash = hr.child(Node('flash', (0, 1.2, 30)))
     flash.ball(4.4, (0, 0, 2), GLOW, detail=0)
     flash.cyl(2.8, 0, 12, (0, 0, 2), GLOW, sides=5, rot=(90, 0, 0))
-    write_model('musketeer', n['root'], glow=(1.0, 0.8, 0.3))
+    write_model('rifleman', n['root'], glow=(1.0, 0.8, 0.3))
 
 
-def make_mini_pekka():
-    n = humanoid(PEKKA_DARK, (22, 17, 14), PEKKA, 17, 7, PEKKA_DARK, hexc('14182c'), 7.4, 14, 7, PEKKA, 4,
+def make_ironclad():
+    n = humanoid(IRONCLAD_DARK, (22, 17, 14), IRONCLAD_BLUE, 17, 7, IRONCLAD_DARK, hexc('2e2418'), 7.4, 14, 7, IRONCLAD_BLUE, 4,
                  -15, -50)
     body, head = n['body'], n['head']
     body.box((11, 9, 1.2), (0, 10, 7.2), TEAM)                                   # chest emblem
     body.box((19, 23, 1.6), (0, 10, -7.8), TEAM)                                 # cape
-    body.box((22.6, 3, 14.6), (0, 2, 0), PEKKA_DARK)
+    body.box((22.6, 3, 14.6), (0, 2, 0), IRONCLAD_DARK)
     for sx in (-1, 1):
-        body.ball(7, (sx * 14.5, 15, 0), PEKKA_DARK, detail=1, scale=(1, 0.8, 1))
-        head.cyl(2.8, 0, 11, (sx * 6.2, 12.4, 0), PEKKA_DARK, sides=5, rot=(0, 0, -sx * 40))   # horns
-    head.ball(8.6, (0, 7, 0), PEKKA)                                             # helmet
-    head.box((11.5, 2.6, 2.4), (0, 7.4, 8.1), GLOW)                              # glowing visor
+        body.ball(7, (sx * 14.5, 15, 0), IRONCLAD_DARK, detail=1, scale=(1, 0.8, 1))
+        head.box((2.4, 2.2, 1.2), (sx * 3.4, 7.8, 8.2), GLOW)                    # two eye slits
+    head.ball(8.6, (0, 7, 0), IRONCLAD_BLUE)                                             # helmet
+    head.box((1.8, 8, 12), (0, 15, -1), IRONCLAD_DARK)                           # crest fin
     hr = n['hand_r'].group((-42, 0, 0))
-    hr.box((2.6, 2.6, 7), (0, 0, 0), PEKKA_DARK)
-    hr.box((14, 2.8, 2.8), (0, 0, 4), PEKKA_DARK)
+    hr.box((2.6, 2.6, 7), (0, 0, 0), IRONCLAD_DARK)
+    hr.box((14, 2.8, 2.8), (0, 0, 4), IRONCLAD_DARK)
     hr.box((6.4, 1.8, 30), (0, 0, 20.5), hexc('8e9ac8'))
     hr.box((1.4, 2.2, 28), (0, 0, 20.5), GLOW)                                   # glowing edge
-    write_model('mini_pekka', n['root'], glow=(0.3, 0.9, 1.0))
+    write_model('ironclad', n['root'], glow=(0.3, 0.9, 1.0))
 
 
-def make_minion():
+def make_bat():
     root = Node('root')
     body = root.child(Node('body', (0, 14, 0)))
-    body.ball(8.6, (0, 0, 0), MINION_BLUE, scale=(1, 1.1, 1))
-    body.ball(5.8, (0, -1.5, 5), MINION_LIGHT, detail=0)
+    body.ball(8.6, (0, 0, 0), BAT_BLUE, scale=(1, 1.1, 1))
+    body.ball(5.8, (0, -1.5, 5), BAT_LIGHT, detail=0)
     head = body.child(Node('head', (0, 9, 2)))
-    head.ball(7.2, (0, 0, 0), MINION_BLUE)
+    head.ball(7.2, (0, 0, 0), BAT_BLUE)
     for sx in (-1, 1):
         head.ball(2.4, (sx * 3.2, 1.2, 6), hexc('ffe14a'), detail=0)
         head.ball(1.1, (sx * 3.2, 1.2, 8.1), BLACK, detail=0)
@@ -540,9 +540,9 @@ def make_minion():
         wing.box((16, 0.7, 11), (sx * 9, 0, -1), TEAM, rot=(0, -sx * 14, 0))
         wing.box((16.5, 1.2, 1.4), (sx * 9, 0.2, 4), BLACK, rot=(0, -sx * 14, 0))
         arm = body.child(Node('arm_' + side, (sx * 8, -1, 3), (-55, 0, 0)))
-        arm.cyl(1.7, 1.4, -7, (0, 0, 0), MINION_BLUE, sides=5)
+        arm.cyl(1.7, 1.4, -7, (0, 0, 0), BAT_BLUE, sides=5)
         arm.ball(2.4, (0, -7, 0), BLACK, detail=0)
-    write_model('minion', root)
+    write_model('bat', root)
 
 
 # ── Towers ───────────────────────────────────────────────────────────────────
@@ -676,8 +676,8 @@ def make_blast():
 
 
 if __name__ == '__main__':
-    for fn in (make_knight, make_barbarian, make_archer, make_giant, make_musketeer, make_mini_pekka, make_minion,
-               make_goblin, make_spear_goblin, make_sharpshooter, make_bolt,
+    for fn in (make_knight, make_raider, make_archer, make_giant, make_rifleman, make_ironclad, make_bat,
+               make_scamp, make_slinger, make_sharpshooter, make_bolt,
                make_tower, make_castle, make_ruins,
                make_arrow, make_bullet, make_cannonball, make_orb, make_fireball, make_blast):
         fn()

@@ -41,14 +41,14 @@ class CardArtScreen(private val game: StrifelandsGame, private val outDir: Strin
         CardType.KNIGHT     to Spec(92f, 32f, 0.24f, listOf(Item(0f, 0f, 0f))),
         CardType.ARCHER     to Spec(96f, 28f, 0.36f, listOf(Item(-20f, 0f, -8f), Item(20f, 0f, 8f))),
         CardType.GIANT      to Spec(128f, 48f, 0.26f, listOf(Item(0f, 0f, 0f))),
-        CardType.MINIONS    to Spec(100f, 38f, -1f, listOf(Item(-24f, 14f, -6f), Item(0f, 30f, 10f), Item(26f, 12f, -4f))),
-        CardType.BARBARIANS to Spec(112f, 30f, 0.24f, listOf(Item(-28f, 0f, -10f), Item(0f, 0f, 8f), Item(28f, 0f, -8f))),
-        CardType.MUSKETEER  to Spec(100f, 34f, 0.14f, listOf(Item(0f, 0f, 0f))),
-        CardType.MINI_PEKKA to Spec(104f, 36f, 0.26f, listOf(Item(0f, 0f, 0f))),
+        CardType.BATS    to Spec(100f, 38f, -1f, listOf(Item(-24f, 14f, -6f), Item(0f, 30f, 10f), Item(26f, 12f, -4f))),
+        CardType.RAIDERS to Spec(112f, 30f, 0.24f, listOf(Item(-28f, 0f, -10f), Item(0f, 0f, 8f), Item(28f, 0f, -8f))),
+        CardType.RIFLEMAN  to Spec(100f, 34f, 0.14f, listOf(Item(0f, 0f, 0f))),
+        CardType.IRONCLAD to Spec(104f, 36f, 0.26f, listOf(Item(0f, 0f, 0f))),
         CardType.FIREBALL   to Spec(96f, 0f, -1f, emptyList()),
-        CardType.ZAP           to Spec(96f, 0f, -1f, emptyList()),
-        CardType.GOBLINS       to Spec(84f, 20f, 0.26f, listOf(Item(-20f, 0f, -8f), Item(2f, 0f, 10f), Item(22f, 0f, -6f))),
-        CardType.SPEAR_GOBLINS to Spec(96f, 24f, 0.2f, listOf(Item(-20f, 0f, -8f), Item(2f, 0f, 10f), Item(22f, 0f, -6f))),
+        CardType.SHOCK           to Spec(96f, 0f, -1f, emptyList()),
+        CardType.SCAMPS       to Spec(84f, 20f, 0.26f, listOf(Item(-20f, 0f, -8f), Item(2f, 0f, 10f), Item(22f, 0f, -6f))),
+        CardType.SLINGERS to Spec(96f, 24f, 0.2f, listOf(Item(-20f, 0f, -8f), Item(2f, 0f, 10f), Item(22f, 0f, -6f))),
         CardType.SHARPSHOOTER  to Spec(100f, 32f, 0.36f, listOf(Item(0f, 0f, 0f))),
     )
 
@@ -80,7 +80,7 @@ class CardArtScreen(private val game: StrifelandsGame, private val outDir: Strin
             Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
             Gdx.gl.glEnable(GL20.GL_DEPTH_TEST)
             batch.begin(cam)
-            if (card == CardType.FIREBALL) renderFireball(lib, batch, env) else if (card == CardType.ZAP) renderBolt(lib, batch, env) else {
+            if (card == CardType.FIREBALL) renderFireball(lib, batch, env) else if (card == CardType.SHOCK) renderBolt(lib, batch, env) else {
                 for (item in spec.items) {
                     val rig = lib.rig(ModelLibrary.modelFor(card))
                     rig.setTeamColor(BattleScene.TEAM_BLUE)

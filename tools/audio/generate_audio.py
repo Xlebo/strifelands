@@ -382,7 +382,7 @@ def make_sfx():
     nz = lowpassed_noise(n, 0.22)
     sfx('cannon', [nz[i] * math.exp(-i / SR * 6.5) * 1.6 + math.sin(TAU * (52 + 40 * math.exp(-i / SR * 9)) * i / SR) * math.exp(-i / SR * 5) for i in range(n)], 0.95)
 
-    # Minion spit: bubbly upward chirp
+    # Bat spit: bubbly upward chirp
     n = int(0.16 * SR)
     ph, out = 0.0, []
     for i in range(n):
@@ -435,7 +435,7 @@ def make_ui_sfx():
         mix.add(k * 0.11, harp(mtof(m), 0.9), 0.8)
         mix.add(k * 0.11, lead(mtof(m + 12), 0.5, 0.5, 0.6), 0.3)
     sfx('double', mix.buf[:int(1.3 * SR)], 0.8)
-    # Zap: a bright electric crack, then a fizzing buzz
+    # Shock: a bright electric crack, then a fizzing buzz
     zr = random.Random(21)
     n = int(0.55 * SR)
     out = []
@@ -449,7 +449,7 @@ def make_ui_sfx():
         fizz = crackle * (0.5 + 0.5 * math.sin(TAU * 38 * t)) * math.exp(-t * 7) * 0.7
         buzz = math.sin(TAU * (210 + 90 * math.exp(-t * 14)) * t) * math.exp(-t * 9) * 0.5
         out.append(crack + fizz + buzz)
-    sfx('zap', out, 0.85)
+    sfx('shock', out, 0.85)
 
 
 if __name__ == '__main__':

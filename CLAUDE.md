@@ -1,6 +1,6 @@
 # Strifelands
 
-Free-to-play Clash Royale-inspired Android game. 1v1 real-time matches (PvP or against a server-side bot), no pay-to-win, each player builds a deck of 8 from a pool of 12 cards.
+Free-to-play real-time card battler for Android. 1v1 real-time matches (PvP or against a server-side bot), no pay-to-win, each player builds a deck of 8 from a pool of 12 cards.
 
 ## Tech Stack
 
@@ -41,9 +41,9 @@ Tower positions (towers are rectangles, `Arena.towerHalfW/towerHalfH`: tower 3 x
 - P2: Tower(350,2450), Castle(950,2750), Tower(1550,2450)
 (`Arena.towerY/castleY`. A troop that is shoved off the side of a bridge slides back onto it (`Pathing.clampGround`).)
 
-**Placement:** troops go on your own bank only, on whole tiles (the whole width, from the river to the back edge including behind the castle; y 0…1400 for P0, 1600…3000 for P1). The server snaps the aimed point to the centre of its tile (`Arena.snapTroop`) and rejects tiles under (inside the footprint of) a standing tower (`INVALID_PLACEMENT`). The client shows a bright tile grid on the allowed tiles and red on everything else, plus a draft (`PlacementPreview`, `ArenaRenderer.renderPlacementPreview`): the target tile and a hitbox circle per troop. If the aimed tile is not allowed the draft is a suggestion: the aimed tile is crossed out in red with a line to the nearest allowed tile within two tiles (`Arena.suggestTroopTile`), and that tile is what gets played; with no allowed tile that close there is no draft and releasing plays nothing. The client sends the already valid tile centre, the server stays strict. Press/drag shows the draft, releasing plays the card (desktop: it follows the mouse, a click plays). Spells (Fireball, Zap) can be cast anywhere, including the opponent's half, are not snapped and show their blast circle.
+**Placement:** troops go on your own bank only, on whole tiles (the whole width, from the river to the back edge including behind the castle; y 0…1400 for P0, 1600…3000 for P1). The server snaps the aimed point to the centre of its tile (`Arena.snapTroop`) and rejects tiles under (inside the footprint of) a standing tower (`INVALID_PLACEMENT`). The client shows a bright tile grid on the allowed tiles and red on everything else, plus a draft (`PlacementPreview`, `ArenaRenderer.renderPlacementPreview`): the target tile and a hitbox circle per troop. If the aimed tile is not allowed the draft is a suggestion: the aimed tile is crossed out in red with a line to the nearest allowed tile within two tiles (`Arena.suggestTroopTile`), and that tile is what gets played; with no allowed tile that close there is no draft and releasing plays nothing. The client sends the already valid tile centre, the server stays strict. Press/drag shows the draft, releasing plays the card (desktop: it follows the mouse, a click plays). Spells (Fireball, Shock) can be cast anywhere, including the opponent's half, are not snapped and show their blast circle.
 
-**Hand cycling** (as in Clash Royale): of the 8 deck cards only four are playable at a time. The server shuffles each player's deck at match start (`CardCycle` in `GameState.kt`, `GameState.setDeck`): the first four are the hand, the other four wait in the queue. A played card goes to the back of the queue and the first queued card takes its slot in the hand (slot order is stable, so the tray does not jump). A card outside the hand is rejected with `INVALID_CARD` (no elixir is charged, nothing cycles). `GAME_STATE_UPDATE` carries `hand` (4 cards) and `nextCard`; the tray (`CardHandUI`) shows the four cards plus a small NEXT preview and greys out a slot from the moment its card was sent until the new hand arrives. Bots only play cards from their hand (`BotView.hand`); a state without a cycle (tests) allows every card.
+**Hand cycling:** of the 8 deck cards only four are playable at a time. The server shuffles each player's deck at match start (`CardCycle` in `GameState.kt`, `GameState.setDeck`): the first four are the hand, the other four wait in the queue. A played card goes to the back of the queue and the first queued card takes its slot in the hand (slot order is stable, so the tray does not jump). A card outside the hand is rejected with `INVALID_CARD` (no elixir is charged, nothing cycles). `GAME_STATE_UPDATE` carries `hand` (4 cards) and `nextCard`; the tray (`CardHandUI`) shows the four cards plus a small NEXT preview and greys out a slot from the moment its card was sent until the new hand arrives. Bots only play cards from their hand (`BotView.hand`); a state without a cycle (tests) allows every card.
 
 **Gold (code name `elixir`):** in the UI the resource is gold (a row of ten coin stacks above the tray, gold coin cost badges, clock phases GOLD x1 / DOUBLE GOLD); the protocol and server keep the names `elixir`, `myElixir`, `NOT_ENOUGH_ELIXIR`. Starts 5, max 10, **0.7/sec (`ELIXIR_REGEN`) for the first 2 minutes, double that (1.4/sec) in the 3rd minute and in overtime**; `elixirRate` sent to clients is the multiplier on 0.7 (1 or 2) (`GameLogic.elixirRate`, sent to clients as `elixirRate`). Each card costs elixir; the server rejects plays you can't afford (`NOT_ENOUGH_ELIXIR`) and the client shows a red flash + buzz. The bar sits above the card tray with a number badge.
 
@@ -57,13 +57,13 @@ Tower positions (towers are rectangles, `Arena.towerHalfW/towerHalfH`: tower 3 x
 | Archer | 3 | 340 | 60 | 60 | 7.0 | All | Ranged, spawns 2 |
 | Giant | 5 | 3000 | 140 | 40 | melee | Buildings | Ignores troops |
 | Fireball | 4 | — | 600 | — | AoE r=3.5 | Enemy only | Spell, flies 1.2 s (`flightTicks`) then damages whatever is in the circle |
-| Minions | 3 | 240 | 55 | 80 | 2.0 | All | Flying, spawns 3 |
-| Barbarians | 5 | 900 | 100 | 60 | melee | Ground | Spawns 4 |
-| Musketeer | 4 | 580 | 180 | 60 | 6.5 | All | Hard-hitting ranged |
-| Mini PEKKA | 4 | 1200 | 380 | 60 | melee | Ground | Slow, high DMG |
-| Zap | 2 | — | 160 | — | AoE r=2.5 | Enemy only | Spell, lands after 2 ticks, stuns (no attacks for 0.5 s) |
-| Goblins | 2 | 200 | 80 | 110 | melee | Ground | Fast, spawns 3 |
-| Spear Goblins | 2 | 110 | 50 | 100 | 6.0 | All | Ranged, spawns 3 |
+| Bats | 3 | 240 | 55 | 80 | 2.0 | All | Flying, spawns 3 |
+| Raiders | 5 | 900 | 100 | 60 | melee | Ground | Spawns 4 |
+| Rifleman | 4 | 580 | 180 | 60 | 6.5 | All | Hard-hitting ranged |
+| Ironclad | 4 | 1200 | 380 | 60 | melee | Ground | Slow, high DMG |
+| Shock | 2 | — | 160 | — | AoE r=2.5 | Enemy only | Spell, lands after 2 ticks, stuns (no attacks for 0.5 s) |
+| Scamps | 2 | 200 | 80 | 110 | melee | Ground | Fast, spawns 3 |
+| Slingers | 2 | 110 | 50 | 100 | 6.0 | All | Ranged, spawns 3 |
 | Sharpshooter | 5 | 320 | 260 | 45 | 9.0 | All | Archer with the longest troop range, slow shots |
 
 ## Server Architecture
@@ -82,9 +82,9 @@ Tower positions (towers are rectangles, `Arena.towerHalfW/towerHalfH`: tower 3 x
 
 **Castle cannons:** two cannons (`TowerData.guns`, `Arena.cannonX`, `CANNON_DX` = 240 left and right of the castle's centre), each with its own cooldown and focus, `AttackEvent.gun` says which one fired. `CASTLE_RANGE` is derived: the cannon on one side covers the whole tower on its side but stops 10 units short of the footprint of the tower on the other side (`CastleTest`). Bots count the castle's help in defence only when it is awake and a cannon reaches.
 
-**Tower range:** a tower reaches half a tile less than its distance to the near end of the bridge in front of it (`TOWER_RANGE` = 800, derived from `Arena`, measured from the tower's centre), the castle's cannons slightly under 700 (`CASTLE_RANGE`, see Castle cannons), to the edge of the target's hitbox. Ranged troops are tuned against it in `CardDefs` (not hard-coded): Sharpshooter 9 tiles (a tile more than a tower), Archer 7 (one less), Musketeer 6.5 (1.5 less), Spear Goblins 6 (2 less).
+**Tower range:** a tower reaches half a tile less than its distance to the near end of the bridge in front of it (`TOWER_RANGE` = 800, derived from `Arena`, measured from the tower's centre), the castle's cannons slightly under 700 (`CASTLE_RANGE`, see Castle cannons), to the edge of the target's hitbox. Ranged troops are tuned against it in `CardDefs` (not hard-coded): Sharpshooter 9 tiles (a tile more than a tower), Archer 7 (one less), Rifleman 6.5 (1.5 less), Slingers 6 (2 less).
 
-**Focus:** towers and troops lock on their first target (`focusUnit` on `UnitData`/`TowerData`, `focusTower` for troops) and keep it until it dies, leaves the tower's range / the troop's sight, or the shooter is stunned by Zap. A tower locks only onto troops that are in range (nearest first). A troop locks onto a tower once it starts hitting it, so passing enemies do not distract it; before that it still switches to troops that come into sight.
+**Focus:** towers and troops lock on their first target (`focusUnit` on `UnitData`/`TowerData`, `focusTower` for troops) and keep it until it dies, leaves the tower's range / the troop's sight, or the shooter is stunned by Shock. A tower locks only onto troops that are in range (nearest first). A troop locks onto a tower once it starts hitting it, so passing enemies do not distract it; before that it still switches to troops that come into sight.
 
 **Collisions:** every troop is a circle (`Footprints.unitRadius`, shared with the client). Ground troops push each other apart and cannot enter a standing tower (`Collisions.resolve`; towers are solid rectangles, `Arena.distToTower` gives the distance to one); flyers collide only with other flyers. Bigger circles give way less. Attack ranges are measured from hitbox edge to hitbox edge (melee range 40; a tower's edge is its rectangle). Spells hit what their circle touches.
 
@@ -176,7 +176,7 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 14. Polish — sprites, sounds, stat tuning
 
 ### Polish TODO (before any public release)
-- **Restyle the characters to be original.** The current models are fine for a working version, but several designs sit close to the source game's look (Mini PEKKA's horned helmet + glowing visor, the pink-haired archer, the orange-bearded giant, the winged blue minions, the tricorn musketeer). Give each troop its own silhouette, palette and names (also consider renaming the cards and the app). Models live in `tools/models/generate_models.py`; card art is re-exported from them, so re-run the card-art export afterwards.
+- **Restyle the characters to be original.** The current models are fine for a working version, but some designs may still sit close to well-known looks (the pink-haired archer, the orange-bearded giant, the winged blue bats, the tricorn rifleman). Cards are already renamed (Bats, Raiders, Rifleman, Ironclad, Shock, Scamps, Slingers) and the Ironclad is restyled; give the rest their own silhouette and palette too. Models live in `tools/models/generate_models.py`; card art is re-exported from them, so re-run the card-art export afterwards.
 
 ## Distributing to testers (Firebase App Distribution)
 

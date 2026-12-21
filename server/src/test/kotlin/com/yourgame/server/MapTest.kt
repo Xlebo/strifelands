@@ -138,13 +138,13 @@ class MapTest {
 
     @Test fun `flying troops fly straight over the river`() {
         val s = quiet()
-        val u = knight(s, 0, 650f, 1000f, CardType.MINIONS)
+        val u = knight(s, 0, 650f, 1000f, CardType.BATS)
         var offBridgeOverRiver = false
         repeat(900) {
             GameLogic.tick(s)
             if (inRiverOffBridge(u)) offBridgeOverRiver = true
         }
-        assertTrue(offBridgeOverRiver, "minions are not tied to the bridges")
+        assertTrue(offBridgeOverRiver, "bats are not tied to the bridges")
         assertTrue(u.y > Arena.RIVER_Y1)
     }
 
@@ -182,8 +182,8 @@ class MapTest {
 
     @Test fun `sight is three tiles, or the range plus half a tile for ranged troops`() {
         assertEquals(300f, GameLogic.sightRange(CardType.KNIGHT))
-        assertEquals(300f, GameLogic.sightRange(CardType.GOBLINS))
-        for (c in listOf(CardType.ARCHER, CardType.MUSKETEER, CardType.SPEAR_GOBLINS, CardType.SHARPSHOOTER))
+        assertEquals(300f, GameLogic.sightRange(CardType.SCAMPS))
+        for (c in listOf(CardType.ARCHER, CardType.RIFLEMAN, CardType.SLINGERS, CardType.SHARPSHOOTER))
             assertEquals(maxOf(300f, CardDefs[c].range + 50f), GameLogic.sightRange(c), "$c")
         assertTrue(GameLogic.sightRange(CardType.SHARPSHOOTER) > GameLogic.sightRange(CardType.KNIGHT))
     }
@@ -225,7 +225,7 @@ class MapTest {
     @Test fun `troops placed next to the river do not start inside it`() {
         val s = quiet()
         s.elixir[0] = MAX_ELIXIR
-        repeat(10) { GameLogic.applyCardPlay(s, 0, CardType.BARBARIANS, 650f, Arena.RIVER_Y0) }
+        repeat(10) { GameLogic.applyCardPlay(s, 0, CardType.RAIDERS, 650f, Arena.RIVER_Y0) }
         assertTrue(s.units.none { inRiverOffBridge(it) })
     }
 

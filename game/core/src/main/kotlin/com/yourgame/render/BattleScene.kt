@@ -246,23 +246,23 @@ class BattleScene {
         }
         val (model, speed, delay) = when (card) {
             CardType.ARCHER    -> Triple("arrow", 1200f, Poses.ATTACK_DURATION * 0.44f)
-            CardType.SPEAR_GOBLINS -> Triple("arrow", 1000f, Poses.ATTACK_DURATION * 0.42f)
+            CardType.SLINGERS -> Triple("arrow", 1000f, Poses.ATTACK_DURATION * 0.42f)
             CardType.SHARPSHOOTER  -> Triple("arrow", 2200f, Poses.ATTACK_DURATION * 0.44f)
-            CardType.MUSKETEER -> Triple("bullet", 2400f, Poses.ATTACK_DURATION * 0.40f)
+            CardType.RIFLEMAN -> Triple("bullet", 2400f, Poses.ATTACK_DURATION * 0.40f)
             else               -> Triple("orb", 850f, Poses.ATTACK_DURATION * 0.35f)
         }
         projectiles += Projectile(
             rig = lib.rig(model), sourceRig = v.rig, muzzle = "muzzle", owner = e.owner, delay = delay,
-            speed = speed, arc = when (card) { CardType.ARCHER -> 0.08f; CardType.SPEAR_GOBLINS -> 0.12f; CardType.SHARPSHOOTER -> 0.03f; else -> 0f },
+            speed = speed, arc = when (card) { CardType.ARCHER -> 0.08f; CardType.SLINGERS -> 0.12f; CardType.SHARPSHOOTER -> 0.03f; else -> 0f },
             toX = e.toX, toY = e.toY, toH = tgtH, scale = 1f,
-            sfx = when (card) { CardType.ARCHER, CardType.SHARPSHOOTER -> "bow"; CardType.MUSKETEER -> "gun"; else -> "spit" }, sfxVolume = 0.6f,
-            onHit = { spark(e.toX, e.toY, tgtH, 13f, if (card == CardType.MINIONS) Color(0.8f, 0.5f, 1f, 1f) else Color(1f, 0.95f, 0.7f, 1f)) },
+            sfx = when (card) { CardType.ARCHER, CardType.SHARPSHOOTER -> "bow"; CardType.RIFLEMAN -> "gun"; else -> "spit" }, sfxVolume = 0.6f,
+            onHit = { spark(e.toX, e.toY, tgtH, 13f, if (card == CardType.BATS) Color(0.8f, 0.5f, 1f, 1f) else Color(1f, 0.95f, 0.7f, 1f)) },
         )
     }
 
     private fun onSpell(e: SpellEvent) {
         val r = e.radius
-        if (e.card == CardType.ZAP) { onZap(e); return }
+        if (e.card == CardType.SHOCK) { onShock(e); return }
         SoundManager.sfx("fireball", 0.9f)
         // A server that delays the damage tells us how long the flight is: lob it from the caster's castle
         // tower in a high arc that lands exactly when the damage does. (flightMs == 0: old instant dash.)
@@ -281,10 +281,10 @@ class BattleScene {
         )
     }
 
-    /** Zap strikes (almost) at once: a pale ring on the ground plus a tall flash where the bolt hits. */
-    private fun onZap(e: SpellEvent) {
+    /** Shock strikes (almost) at once: a pale ring on the ground plus a tall flash where the bolt hits. */
+    private fun onShock(e: SpellEvent) {
         val d = e.flightMs / 1000f
-        SoundManager.sfx("zap", 0.9f)
+        SoundManager.sfx("shock", 0.9f)
         blasts += Blast(lib.rig("blast"), e.x, e.y, 4f, e.radius, 0.35f, Color(0.55f, 0.85f, 1f, 1f), squash = 0.25f, delay = d)
         blasts += Blast(lib.rig("blast"), e.x, e.y, 4f, e.radius * 0.35f, 0.25f, Color(1f, 1f, 1f, 1f), rise = 120f, squash = 2.4f, delay = d)
     }
@@ -365,13 +365,13 @@ class BattleScene {
         private var spawnT = 0f
         private var walk = 0f
         private var phase = 0f
-        private val stride = when (card) { CardType.GIANT -> 0.11f; CardType.MINIONS -> 0.08f; CardType.GOBLINS, CardType.SPEAR_GOBLINS -> 0.24f; else -> 0.17f }
-        private val modelScale = UNIT_SCALE * when (card) { CardType.GIANT -> 1.15f; CardType.MINI_PEKKA -> 1.05f; else -> 1f }
+        private val stride = when (card) { CardType.GIANT -> 0.11f; CardType.BATS -> 0.08f; CardType.SCAMPS, CardType.SLINGERS -> 0.24f; else -> 0.17f }
+        private val modelScale = UNIT_SCALE * when (card) { CardType.GIANT -> 1.15f; CardType.IRONCLAD -> 1.05f; else -> 1f }
         private val hover = if (flying) 44f * UNIT_SCALE else 0f
 
         fun topHeight() = (when (card) {
-            CardType.GIANT -> 80f; CardType.MINI_PEKKA -> 62f; CardType.KNIGHT -> 56f; CardType.MUSKETEER -> 62f
-            CardType.MINIONS -> 32f; CardType.GOBLINS, CardType.SPEAR_GOBLINS -> 38f; CardType.SHARPSHOOTER -> 60f; else -> 52f
+            CardType.GIANT -> 80f; CardType.IRONCLAD -> 62f; CardType.KNIGHT -> 56f; CardType.RIFLEMAN -> 62f
+            CardType.BATS -> 32f; CardType.SCAMPS, CardType.SLINGERS -> 38f; CardType.SHARPSHOOTER -> 60f; else -> 52f
         }) * modelScale + hover
 
         fun centerHeight() = topHeight() * 0.55f
@@ -575,8 +575,8 @@ class BattleScene {
     private fun teamColor(owner: Int) = if (owner == 0) TEAM_BLUE else TEAM_RED
 
     private fun glowFor(card: CardType) = when (card) {
-        CardType.MINI_PEKKA -> Color(0.3f, 0.9f, 1f, 1f)
-        CardType.MUSKETEER  -> Color(1f, 0.8f, 0.3f, 1f)
+        CardType.IRONCLAD -> Color(0.3f, 0.9f, 1f, 1f)
+        CardType.RIFLEMAN  -> Color(1f, 0.8f, 0.3f, 1f)
         else                -> Color(1f, 0.6f, 0.2f, 1f)
     }
 

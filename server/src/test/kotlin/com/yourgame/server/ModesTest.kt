@@ -64,8 +64,8 @@ class ModesTest {
     }
 
     @Test fun `playing a card that is not in the deck is rejected`() {
-        val deck = listOf(CardType.KNIGHT, CardType.ARCHER, CardType.MUSKETEER, CardType.ZAP,
-            CardType.GOBLINS, CardType.SPEAR_GOBLINS, CardType.SHARPSHOOTER, CardType.MINI_PEKKA)
+        val deck = listOf(CardType.KNIGHT, CardType.ARCHER, CardType.RIFLEMAN, CardType.SHOCK,
+            CardType.SCAMPS, CardType.SLINGERS, CardType.SHARPSHOOTER, CardType.IRONCLAD)
         botMatch(deck = deck, personality = BotPersonality.DEFENDER) { s ->
             s.nextOf<MatchFound>()
             s.sendMsg(PlayCard(CardType.GIANT, 500f, 400f))               // not in this deck

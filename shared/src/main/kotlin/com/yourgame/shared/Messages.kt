@@ -13,8 +13,8 @@ val GameJson = Json {
 // ── Enums ────────────────────────────────────────────────────────────────────
 
 enum class CardType {
-    KNIGHT, ARCHER, GIANT, FIREBALL, MINIONS, BARBARIANS, MUSKETEER, MINI_PEKKA,
-    ZAP, GOBLINS, SPEAR_GOBLINS, SHARPSHOOTER,   // added with deck building: the pool is now 12 cards
+    KNIGHT, ARCHER, GIANT, FIREBALL, BATS, RAIDERS, RIFLEMAN, IRONCLAD,
+    SHOCK, SCAMPS, SLINGERS, SHARPSHOOTER,   // added with deck building: the pool is now 12 cards
 }
 
 /** How a match is made: against another player, or against a server-side bot. */
@@ -29,7 +29,7 @@ object Decks {
     /** The deck every player had before deck building existed (the original 8 cards). */
     val DEFAULT: List<CardType> = listOf(
         CardType.KNIGHT, CardType.ARCHER, CardType.GIANT, CardType.FIREBALL,
-        CardType.MINIONS, CardType.BARBARIANS, CardType.MUSKETEER, CardType.MINI_PEKKA,
+        CardType.BATS, CardType.RAIDERS, CardType.RIFLEMAN, CardType.IRONCLAD,
     )
     fun isValid(deck: List<CardType>?): Boolean = deck != null && deck.size == SIZE && deck.toSet().size == SIZE
 }

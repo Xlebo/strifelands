@@ -9,8 +9,8 @@ class DeckModelTest {
 
     @Test fun `placing a new card replaces the slot`() {
         val m = DeckModel()
-        assertTrue(m.place(0, CardType.ZAP))
-        assertEquals(CardType.ZAP, m.deck[0])
+        assertTrue(m.place(0, CardType.SHOCK))
+        assertEquals(CardType.SHOCK, m.deck[0])
         assertFalse(CardType.KNIGHT in m)
         assertTrue(Decks.isValid(m.deck))
     }
@@ -26,26 +26,26 @@ class DeckModelTest {
     @Test fun `placing a card into its own slot, or into a bad slot, changes nothing`() {
         val m = DeckModel()
         assertFalse(m.place(0, CardType.KNIGHT))
-        assertFalse(m.place(8, CardType.ZAP))
-        assertFalse(m.place(-1, CardType.ZAP))
+        assertFalse(m.place(8, CardType.SHOCK))
+        assertFalse(m.place(-1, CardType.SHOCK))
         assertEquals(Decks.DEFAULT, m.deck)
     }
 
     @Test fun `encode and decode round trip`() {
-        val m = DeckModel().apply { place(3, CardType.SHARPSHOOTER); place(5, CardType.GOBLINS) }
+        val m = DeckModel().apply { place(3, CardType.SHARPSHOOTER); place(5, CardType.SCAMPS) }
         assertEquals(m.deck, DeckModel.decode(m.encode()).deck)
     }
 
     @Test fun `unreadable or invalid stored decks fall back to the default`() {
-        for (bad in listOf(null, "", "KNIGHT", "KNIGHT,NOPE,GIANT,ARCHER,ZAP,GOBLINS,MINIONS,FIREBALL",
-            "KNIGHT,KNIGHT,GIANT,ARCHER,ZAP,GOBLINS,MINIONS,FIREBALL")) {
+        for (bad in listOf(null, "", "KNIGHT", "KNIGHT,NOPE,GIANT,ARCHER,SHOCK,SCAMPS,BATS,FIREBALL",
+            "KNIGHT,KNIGHT,GIANT,ARCHER,SHOCK,SCAMPS,BATS,FIREBALL")) {
             assertEquals(Decks.DEFAULT, DeckModel.decode(bad).deck, "input: $bad")
         }
     }
 
     @Test fun `average elixir`() {
         val costs = mapOf(CardType.KNIGHT to 3, CardType.ARCHER to 3, CardType.GIANT to 5, CardType.FIREBALL to 4,
-            CardType.MINIONS to 3, CardType.BARBARIANS to 5, CardType.MUSKETEER to 4, CardType.MINI_PEKKA to 4)
+            CardType.BATS to 3, CardType.RAIDERS to 5, CardType.RIFLEMAN to 4, CardType.IRONCLAD to 4)
         assertEquals(3.875f, DeckModel().averageElixir(costs::getValue), 0.0001f)
     }
 

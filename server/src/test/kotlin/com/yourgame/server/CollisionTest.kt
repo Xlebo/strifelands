@@ -19,7 +19,7 @@ class CollisionTest {
     @Test fun `every troop has a hitbox`() {
         CardType.entries.filter { !CardDefs[it].isSpell }.forEach { assertTrue(CardDefs[it].radius > 0f, "$it") }
         assertTrue(CardDefs[CardType.GIANT].radius > CardDefs[CardType.KNIGHT].radius)
-        assertTrue(CardDefs[CardType.KNIGHT].radius > CardDefs[CardType.GOBLINS].radius)
+        assertTrue(CardDefs[CardType.KNIGHT].radius > CardDefs[CardType.SCAMPS].radius)
     }
 
     @Test fun `ground troops on the same spot are pushed apart`() {
@@ -32,8 +32,8 @@ class CollisionTest {
     @Test fun `a marching crowd never overlaps`() {
         val s = quiet()
         s.elixir[0] = MAX_ELIXIR
-        GameLogic.applyCardPlay(s, 0, CardType.BARBARIANS, 350f, 350f)
-        GameLogic.applyCardPlay(s, 0, CardType.GOBLINS, 350f, 350f)
+        GameLogic.applyCardPlay(s, 0, CardType.RAIDERS, 350f, 350f)
+        GameLogic.applyCardPlay(s, 0, CardType.SCAMPS, 350f, 350f)
         GameLogic.applyCardPlay(s, 1, CardType.KNIGHT, 350f, 1450f)
         repeat(400) {
             GameLogic.tick(s)
@@ -67,29 +67,29 @@ class CollisionTest {
     @Test fun `flying troops pass over ground troops and towers`() {
         val s = quiet()
         val g = unit(s, 0, 300f, 300f, CardType.KNIGHT)
-        val f = unit(s, 0, 300f, 300f, CardType.MINIONS)
+        val f = unit(s, 0, 300f, 300f, CardType.BATS)
         GameLogic.tick(s)
         assertTrue(d(g, f) < 20f, "a flyer and a ground troop do not push each other (d=${d(g, f)})")
 
         val tower = s.towers.first { it.owner == 1 && it.type == com.yourgame.shared.TowerType.TOWER && it.x == Arena.TOWER_LEFT_X }
-        val flyer = unit(s, 0, tower.x, tower.y, CardType.MINIONS)
+        val flyer = unit(s, 0, tower.x, tower.y, CardType.BATS)
         GameLogic.tick(s)
         assertEquals(0f, tower.distTo(flyer.x, flyer.y), "flyers hover above the tower")
     }
 
     @Test fun `flying troops collide with each other`() {
         val s = quiet()
-        val a = unit(s, 0, 300f, 300f, CardType.MINIONS); val b = unit(s, 1, 300f, 300f, CardType.MINIONS)
+        val a = unit(s, 0, 300f, 300f, CardType.BATS); val b = unit(s, 1, 300f, 300f, CardType.BATS)
         GameLogic.tick(s)
-        assertTrue(d(a, b) >= CardDefs[CardType.MINIONS].radius * 2 - 1f)
+        assertTrue(d(a, b) >= CardDefs[CardType.BATS].radius * 2 - 1f)
     }
 
     @Test fun `the lighter troop gives way`() {
         val s = quiet()
-        val giant = unit(s, 0, 300f, 300f, CardType.GIANT); val gob = unit(s, 0, 310f, 300f, CardType.GOBLINS)
+        val giant = unit(s, 0, 300f, 300f, CardType.GIANT); val gob = unit(s, 0, 310f, 300f, CardType.SCAMPS)
         val gx = giant.x; val bx = gob.x
         GameLogic.tick(s)
-        assertTrue(abs(giant.x - gx) < abs(gob.x - bx), "giant moved ${giant.x - gx}, goblin ${gob.x - bx}")
+        assertTrue(abs(giant.x - gx) < abs(gob.x - bx), "giant moved ${giant.x - gx}, scamp ${gob.x - bx}")
     }
 
     @Test fun `collisions never push a ground troop into the river`() {

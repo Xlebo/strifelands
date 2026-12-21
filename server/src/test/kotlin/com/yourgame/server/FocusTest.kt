@@ -102,14 +102,14 @@ class FocusTest {
         assertTrue(tower.hp < hp, "keeps hitting the tower")
     }
 
-    @Test fun `zap resets the focus of what it stuns`() {
+    @Test fun `shock resets the focus of what it stuns`() {
         val s = GameState(); s.towers.forEach { it.attackCooldown = 1_000_000 }
         val knight = add(s, 1, 300f, 1100f, CardType.KNIGHT)
         val enemy = add(s, 0, 300f, 850f, CardType.KNIGHT)
         GameLogic.tick(s)
         assertEquals(enemy.id, knight.focusUnit)
         s.elixir[0] = MAX_ELIXIR
-        GameLogic.tryPlay(s, 0, CardType.ZAP, 300f, 1100f)
+        GameLogic.tryPlay(s, 0, CardType.SHOCK, 300f, 1100f)
         repeat(3) { GameLogic.tick(s) }
         assertTrue(knight.attackCooldown > 0)
     }

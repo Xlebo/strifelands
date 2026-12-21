@@ -6,13 +6,13 @@ package com.yourgame.shared
  */
 object Footprints {
     private val unitRadius = mapOf(
-        CardType.KNIGHT to 40f, CardType.ARCHER to 28f, CardType.GIANT to 65f, CardType.MINIONS to 24f,
-        CardType.BARBARIANS to 32f, CardType.MUSKETEER to 30f, CardType.MINI_PEKKA to 42f, CardType.GOBLINS to 24f,
-        CardType.SPEAR_GOBLINS to 22f, CardType.SHARPSHOOTER to 32f,
+        CardType.KNIGHT to 40f, CardType.ARCHER to 28f, CardType.GIANT to 65f, CardType.BATS to 24f,
+        CardType.RAIDERS to 32f, CardType.RIFLEMAN to 30f, CardType.IRONCLAD to 42f, CardType.SCAMPS to 24f,
+        CardType.SLINGERS to 22f, CardType.SHARPSHOOTER to 32f,
     )
-    private val spellRadius = mapOf(CardType.FIREBALL to 350f, CardType.ZAP to 250f)
+    private val spellRadius = mapOf(CardType.FIREBALL to 350f, CardType.SHOCK to 250f)
     private val spawnCount = mapOf(
-        CardType.ARCHER to 2, CardType.MINIONS to 3, CardType.BARBARIANS to 4, CardType.GOBLINS to 3, CardType.SPEAR_GOBLINS to 3,
+        CardType.ARCHER to 2, CardType.BATS to 3, CardType.RAIDERS to 4, CardType.SCAMPS to 3, CardType.SLINGERS to 3,
     )
 
     /** Hitbox radius of one troop of [card] (0 for spells). */

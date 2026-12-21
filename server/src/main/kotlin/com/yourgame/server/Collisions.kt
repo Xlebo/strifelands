@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 /**
  * Hitboxes. Every troop is a circle. Ground troops cannot overlap each other or a standing tower; flying troops cannot
  * overlap each other but pass over ground troops and towers (and ground troops pass under them). Heavier troops
- * (bigger circles) give way less than light ones, so a giant ploughs through a crowd of goblins.
+ * (bigger circles) give way less than light ones, so a giant ploughs through a crowd of scamps.
  */
 object Collisions {
     private const val ITERATIONS = 4

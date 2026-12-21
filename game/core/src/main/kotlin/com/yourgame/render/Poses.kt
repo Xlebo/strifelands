@@ -59,8 +59,8 @@ object Poses {
         idle(rig, a)
 
         when (card) {
-            CardType.KNIGHT, CardType.BARBARIANS, CardType.MINI_PEKKA, CardType.GOBLINS, CardType.SPEAR_GOBLINS -> {
-                val heavy = card == CardType.MINI_PEKKA
+            CardType.KNIGHT, CardType.RAIDERS, CardType.IRONCLAD, CardType.SCAMPS, CardType.SLINGERS -> {
+                val heavy = card == CardType.IRONCLAD
                 walkCycle(rig, a, legAmp = 0.85f, armAmp = 0.55f, bob = 2.4f, lean = 0.06f)
                 if (attacking) {
                     val h = hit(p)
@@ -101,7 +101,7 @@ object Poses {
                 }
             }
 
-            CardType.MUSKETEER -> {
+            CardType.RIFLEMAN -> {
                 walkCycle(rig, a, legAmp = 0.8f, armAmp = 0.3f, bob = 2f, lean = 0.05f)
                 if (attacking) {
                     val kick = if (p < 0.2f) 0f else max(0f, 1f - (p - 0.2f) / 0.3f)
@@ -114,7 +114,7 @@ object Poses {
                 }
             }
 
-            CardType.MINIONS -> {
+            CardType.BATS -> {
                 val flap = sin(a.time * (18f + 6f * a.walk)) * 0.75f
                 rig.roll("wing_l", flap)
                 rig.roll("wing_r", -flap)
@@ -130,7 +130,7 @@ object Poses {
                 }
             }
 
-            CardType.FIREBALL, CardType.ZAP -> Unit
+            CardType.FIREBALL, CardType.SHOCK -> Unit
         }
 
         if (rig.has("flash")) rig.scale("flash", if (flash) 1f else 0.0001f)

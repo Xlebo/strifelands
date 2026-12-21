@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 
 object GameLogic {
 
-    /** Attacks from further than this are drawn as projectiles (archers, musketeer, minions, towers). */
+    /** Attacks from further than this are drawn as projectiles (archers, rifleman, bats, towers). */
     private const val RANGED_THRESHOLD = 150f
 
     /** Every troop sees at least this far (3 tiles, hitbox edge to hitbox edge); ranged troops see their range + half a tile. */

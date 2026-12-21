@@ -121,25 +121,25 @@ class GameLogicTest {
         assertTrue(state.units.all { it.card == CardType.ARCHER && it.owner == 0 })
     }
 
-    @Test fun `barbarians spawn exactly 4 units`() {
+    @Test fun `raiders spawn exactly 4 units`() {
         val state = GameState()
-        GameLogic.applyCardPlay(state, 1, CardType.BARBARIANS, 500f, 1000f)
+        GameLogic.applyCardPlay(state, 1, CardType.RAIDERS, 500f, 1000f)
         assertEquals(4, state.units.size)
         assertTrue(state.units.all { it.owner == 1 })
     }
 
-    @Test fun `minions spawn 3 flying units`() {
+    @Test fun `bats spawn 3 flying units`() {
         val state = GameState()
-        GameLogic.applyCardPlay(state, 0, CardType.MINIONS, 500f, 400f)
+        GameLogic.applyCardPlay(state, 0, CardType.BATS, 500f, 400f)
         assertEquals(3, state.units.size)
         assertTrue(state.units.all { it.isFlying })
     }
 
     @Test fun `multi-spawn units do not all share the same position`() {
         val state = GameState()
-        GameLogic.applyCardPlay(state, 0, CardType.BARBARIANS, 500f, 400f)
+        GameLogic.applyCardPlay(state, 0, CardType.RAIDERS, 500f, 400f)
         val positions = state.units.map { it.x to it.y }.toSet()
-        assertTrue(positions.size > 1, "Barbarians should spread across multiple positions")
+        assertTrue(positions.size > 1, "Raiders should spread across multiple positions")
     }
 
     // ── Fireball ──────────────────────────────────────────────────────────────
@@ -329,9 +329,9 @@ class GameLogicTest {
 
     @Test fun `unit killed this tick is removed same tick`() {
         val state = GameState()
-        // Knight with 1 HP in melee range of a Mini PEKKA (380 dmg)
+        // Knight with 1 HP in melee range of a Ironclad (380 dmg)
         state.units += UnitData(state.nextUnitId(), CardType.KNIGHT,    500f, 500f, 1200, 1,    owner = 0)
-        state.units += UnitData(state.nextUnitId(), CardType.MINI_PEKKA, 500f, 600f, 1200, 1200, owner = 1)
+        state.units += UnitData(state.nextUnitId(), CardType.IRONCLAD, 500f, 600f, 1200, 1200, owner = 1)
         GameLogic.tick(state)
         assertFalse(state.units.any { it.card == CardType.KNIGHT }, "Killed knight should be removed")
     }
@@ -438,8 +438,8 @@ class GameLogicTest {
 
     @Test fun `two identical units facing each other kill each other on the same tick`() {
         val state = stateWithoutTowers()
-        GameLogic.applyCardPlay(state, 0, CardType.MINI_PEKKA, 500f, 880f)
-        GameLogic.applyCardPlay(state, 1, CardType.MINI_PEKKA, 500f, 920f)   // 40 apart: in melee range of each other
+        GameLogic.applyCardPlay(state, 0, CardType.IRONCLAD, 500f, 880f)
+        GameLogic.applyCardPlay(state, 1, CardType.IRONCLAD, 500f, 920f)   // 40 apart: in melee range of each other
         state.units.forEach { it.hp = 100 }                                  // either hit is lethal
         GameLogic.tick(state)
         assertTrue(state.units.isEmpty(), "both must die: the first unit in the list must not get a free kill")
@@ -474,11 +474,11 @@ class GameLogicTest {
 
     @Test fun `new troop cards spawn their group`() {
         val state = stateWithoutTowers()
-        GameLogic.applyCardPlay(state, 0, CardType.GOBLINS, 500f, 500f)
-        GameLogic.applyCardPlay(state, 0, CardType.SPEAR_GOBLINS, 300f, 500f)
+        GameLogic.applyCardPlay(state, 0, CardType.SCAMPS, 500f, 500f)
+        GameLogic.applyCardPlay(state, 0, CardType.SLINGERS, 300f, 500f)
         GameLogic.applyCardPlay(state, 0, CardType.SHARPSHOOTER, 700f, 500f)
-        assertEquals(3, state.units.count { it.card == CardType.GOBLINS })
-        assertEquals(3, state.units.count { it.card == CardType.SPEAR_GOBLINS })
+        assertEquals(3, state.units.count { it.card == CardType.SCAMPS })
+        assertEquals(3, state.units.count { it.card == CardType.SLINGERS })
         assertEquals(1, state.units.count { it.card == CardType.SHARPSHOOTER })
     }
 
@@ -497,17 +497,17 @@ class GameLogicTest {
     @Test fun `ranged troops are tuned against the tower range`() {
         assertEquals(TOWER_RANGE + Arena.TILE, CardDefs[CardType.SHARPSHOOTER].range)
         assertEquals(TOWER_RANGE - Arena.TILE, CardDefs[CardType.ARCHER].range)
-        assertEquals(TOWER_RANGE - 1.5f * Arena.TILE, CardDefs[CardType.MUSKETEER].range)
-        assertEquals(TOWER_RANGE - 2 * Arena.TILE, CardDefs[CardType.SPEAR_GOBLINS].range)
+        assertEquals(TOWER_RANGE - 1.5f * Arena.TILE, CardDefs[CardType.RIFLEMAN].range)
+        assertEquals(TOWER_RANGE - 2 * Arena.TILE, CardDefs[CardType.SLINGERS].range)
     }
 
-    @Test fun `goblins are fast and cheap, spear goblins shoot from range`() {
-        assertEquals(2, CardDefs[CardType.GOBLINS].elixirCost)
-        assertTrue(CardDefs[CardType.GOBLINS].speed > CardDefs[CardType.KNIGHT].speed)
-        assertTrue(CardDefs[CardType.SPEAR_GOBLINS].range > 300f)
+    @Test fun `scamps are fast and cheap, spear scamps shoot from range`() {
+        assertEquals(2, CardDefs[CardType.SCAMPS].elixirCost)
+        assertTrue(CardDefs[CardType.SCAMPS].speed > CardDefs[CardType.KNIGHT].speed)
+        assertTrue(CardDefs[CardType.SLINGERS].range > 300f)
     }
 
-    @Test fun `zap hits enemies in its circle, delays their attacks, and spares the casters side`() {
+    @Test fun `shock hits enemies in its circle, delays their attacks, and spares the casters side`() {
         val state = GameState().also { it.towers.forEach { t -> t.attackCooldown = 100_000 } }
         GameLogic.applyCardPlay(state, 1, CardType.KNIGHT, 500f, 900f)
         GameLogic.applyCardPlay(state, 0, CardType.KNIGHT, 500f + 600f, 900f)   // own unit far away, also outside
@@ -517,9 +517,9 @@ class GameLogicTest {
         state.units.filter { it.owner == 0 }.forEach { it.attackCooldown = 100_000 }   // own knights stay passive
         enemy.attackCooldown = 0
         state.elixir[0] = 10f
-        GameLogic.tryPlay(state, 0, CardType.ZAP, 500f, 900f)
-        repeat(CardDefs[CardType.ZAP].flightTicks) { GameLogic.tick(state) }
-        assertEquals(CardDefs[CardType.KNIGHT].hp - CardDefs[CardType.ZAP].damage, enemy.hp)
+        GameLogic.tryPlay(state, 0, CardType.SHOCK, 500f, 900f)
+        repeat(CardDefs[CardType.SHOCK].flightTicks) { GameLogic.tick(state) }
+        assertEquals(CardDefs[CardType.KNIGHT].hp - CardDefs[CardType.SHOCK].damage, enemy.hp)
         assertTrue(enemy.attackCooldown > 0, "stunned: cannot attack right away")
         assertEquals(CardDefs[CardType.KNIGHT].hp, own.hp, "own units are never hit")
     }

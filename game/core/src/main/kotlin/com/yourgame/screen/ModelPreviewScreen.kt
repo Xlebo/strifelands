@@ -127,7 +127,7 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         val aimX: Float, val aimY: Float, val period: Int, val ranged: Boolean,
         val vx: Float = 0f, val vy: Float = 0f, val range: Float = 0f,
     ) {
-        val flying get() = card == CardType.MINIONS
+        val flying get() = card == CardType.BATS
         val maxHp = 1000
         var hp = 1000
         var alive = true
@@ -153,20 +153,20 @@ class ModelPreviewScreen(private val game: StrifelandsGame) : ScreenAdapter() {
             // Melee duels
             add(CardType.KNIGHT, 0, 160f, 820f, 160f, 900f, 22, false)
             add(CardType.KNIGHT, 1, 160f, 900f, 160f, 820f, 22, false)
-            add(CardType.BARBARIANS, 0, 330f, 780f, 360f, 860f, 20, false)
-            add(CardType.BARBARIANS, 0, 400f, 780f, 360f, 860f, 20, false)
-            add(CardType.MINI_PEKKA, 1, 360f, 860f, 360f, 780f, 36, false)
+            add(CardType.RAIDERS, 0, 330f, 780f, 360f, 860f, 20, false)
+            add(CardType.RAIDERS, 0, 400f, 780f, 360f, 860f, 20, false)
+            add(CardType.IRONCLAD, 1, 360f, 860f, 360f, 780f, 36, false)
             // Ranged
             add(CardType.ARCHER, 0, 560f, 640f, 600f, 1000f, 24, true)
             add(CardType.ARCHER, 0, 630f, 640f, 600f, 1000f, 24, true)
-            add(CardType.MUSKETEER, 1, 600f, 1000f, 560f, 640f, 22, true)
-            // Giant + minions
+            add(CardType.RIFLEMAN, 1, 600f, 1000f, 560f, 640f, 22, true)
+            // Giant + bats
             add(CardType.GIANT, 0, 820f, 820f, 820f, 900f, 30, false)
-            for (dx in floatArrayOf(-40f, 0f, 40f)) add(CardType.MINIONS, 1, 820f + dx, 960f + abs(dx) * 0.4f, 820f, 820f, 20, true)
+            for (dx in floatArrayOf(-40f, 0f, 40f)) add(CardType.BATS, 1, 820f + dx, 960f + abs(dx) * 0.4f, 820f, 820f, 20, true)
             // Walkers
             add(CardType.KNIGHT, 0, 100f, 400f, 0f, 0f, 0, false, vx = 60f)
             add(CardType.GIANT, 1, 500f, 1250f, 0f, 0f, 0, false, vy = -40f)
-            add(CardType.MINIONS, 0, 300f, 450f, 0f, 0f, 0, true, vx = 80f, vy = 40f)
+            add(CardType.BATS, 0, 300f, 450f, 0f, 0f, 0, true, vx = 80f, vy = 40f)
             add(CardType.ARCHER, 1, 700f, 1300f, 0f, 0f, 0, true, vx = -60f)
         }
 
