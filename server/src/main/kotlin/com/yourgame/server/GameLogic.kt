@@ -47,7 +47,7 @@ object GameLogic {
 
         // Decrease all cooldowns first so units/towers that just finished
         // their cooldown this tick can act immediately
-        for (u in state.units)  { if (u.attackCooldown > 0) u.attackCooldown--; if (u.ghostTicks > 0) u.ghostTicks-- }
+        for (u in state.units)  { if (u.attackCooldown > 0) u.attackCooldown--; if (u.pushTicks > 0) u.pushTicks-- }
         for (t in state.towers) for (g in t.guns) if (g.cooldown > 0) g.cooldown--
         wakeCastles(state)
 
@@ -232,7 +232,7 @@ object GameLogic {
     /**
      * Unstick: a ground troop that wants to walk but ends the tick (after collisions) hardly anywhere closer to where it
      * went for [STUCK_TICKS] ticks in a row (two archers locked side by side in front of a one-tile bridge, a crowd at its mouth)
-     * turns into a ghost for [GHOST_TICKS]: it passes through its own side's troops and squeezes through. Enemies and towers stay solid.
+     * gets heavier for [PUSH_TICKS] ([PUSH_MASS] x, see [Collisions]), so it shoulders the others aside and breaks the symmetric lock.
      */
     private fun trackStuck(state: GameState, moves: List<Move>, before: List<FloatArray>) {
         val moving = HashSet<UnitData>()
@@ -243,7 +243,7 @@ object GameLogic {
             val intended = dist(before[i][0], before[i][1], m.x, m.y)
             val moved = dist(before[i][0], before[i][1], u.x, u.y)
             if (intended > 0.5f && moved < 0.35f * intended) {
-                if (++u.stuckTicks >= STUCK_TICKS) { u.ghostTicks = GHOST_TICKS; u.stuckTicks = 0 }
+                if (++u.stuckTicks >= STUCK_TICKS) { u.pushTicks = PUSH_TICKS; u.stuckTicks = 0 }
             } else u.stuckTicks = 0
         }
         for (u in state.units) if (u !in moving) u.stuckTicks = 0

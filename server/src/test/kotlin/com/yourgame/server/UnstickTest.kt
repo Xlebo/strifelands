@@ -27,14 +27,23 @@ class UnstickTest {
         assertTrue(crossingTick(listOf(CardType.ARCHER, CardType.RAIDERS, CardType.KNIGHT), 950f) >= 0)
     }
 
-    @Test fun `ghosts only pass their own side, an enemy blocking the bridge still blocks`() {
-        val s = GameState().also { it.elixir[0] = 10f; it.elixir[1] = 10f }
-        s.towers.forEach { it.attackCooldown = 1_000_000 }
-        val a = UnitData(1, CardType.GIANT, 950f, 1500f, 100_000, 100_000, 1, attackCooldown = 1_000_000)
-        val b = UnitData(2, CardType.KNIGHT, 950f, 1500f + 5f, 100_000, 100_000, 0, attackCooldown = 1_000_000)
-        a.ghostTicks = 100; b.ghostTicks = 100
+    @Test fun `a stuck troop shoulders the other one aside, nobody passes through anybody`() {
+        val s = GameState()
+        val a = UnitData(1, CardType.ARCHER, 940f, 1350f, 1000, 1000, 0); val b = UnitData(2, CardType.ARCHER, 960f, 1350f, 1000, 1000, 0)
+        a.pushTicks = PUSH_TICKS
         s.units += a; s.units += b
         Collisions.resolve(s)
-        assertTrue(Math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) >= (a.radius + b.radius) - 1f - 0.1f * 0, "enemies still push each other apart")
+        val gap = Math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()).toFloat()
+        assertTrue(gap >= a.radius + b.radius - 1f, "still no overlap ($gap)")
+        assertTrue(Math.abs(940f - a.x) < Math.abs(960f - b.x), "the heavy one gives way less")
+    }
+
+    @Test fun `an enemy does not give way either, a heavy troop does not walk through a blocking enemy`() {
+        val s = GameState()
+        val a = UnitData(1, CardType.ARCHER, 950f, 1500f, 1000, 1000, 0); val b = UnitData(2, CardType.GIANT, 950f, 1530f, 1000, 1000, 1)
+        a.pushTicks = PUSH_TICKS
+        s.units += a; s.units += b
+        Collisions.resolve(s)
+        assertTrue(Math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) >= a.radius + b.radius - 1.0, "still no overlap")
     }
 }

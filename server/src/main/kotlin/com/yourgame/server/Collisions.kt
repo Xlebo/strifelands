@@ -13,6 +13,8 @@ import kotlin.math.sqrt
 object Collisions {
     private const val ITERATIONS = 4
 
+    private fun pushWeight(u: UnitData, other: UnitData) = if (u.pushTicks > 0 && (other.pushTicks == 0 || u.id < other.id)) PUSH_MASS else 1f
+
     fun resolve(state: GameState) {
         val units = state.units.filter { it.alive }
         if (units.isEmpty()) return
@@ -24,7 +26,6 @@ object Collisions {
             for (i in units.indices) for (j in i + 1 until units.size) {
                 val a = units[i]; val b = units[j]
                 if (a.isFlying != b.isFlying) continue
-                if (a.owner == b.owner && (a.ghostTicks > 0 || b.ghostTicks > 0)) continue     // unstick: a stuck troop slips through its own side
                 var ex = b.x - a.x; var ey = b.y - a.y
                 var d = sqrt(ex * ex + ey * ey)
                 val min = a.radius + b.radius
@@ -35,7 +36,8 @@ object Collisions {
                     if (a.id > b.id) { ex = -ex; ey = -ey }
                 }
                 val overlap = min - d
-                val ma = a.radius * a.radius; val mb = b.radius * b.radius
+                // Unstick: a troop that has been stuck counts heavier, so it shoulders the other one aside (the lower id wins when both are).
+                val ma = a.radius * a.radius * pushWeight(a, b); val mb = b.radius * b.radius * pushWeight(b, a)
                 val shareA = mb / (ma + mb); val shareB = ma / (ma + mb)   // the lighter one moves more
                 val nx = ex / d; val ny = ey / d
                 dx[i] -= nx * overlap * shareA; dy[i] -= ny * overlap * shareA

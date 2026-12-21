@@ -32,7 +32,8 @@ const val TOWER_DAMAGE = 75
 const val CASTLE_DAMAGE     = 60
 const val TOWER_ATTACK_TICKS = 20       // 1 attack / sec
 const val STUCK_TICKS = 10               // a troop that wanted to move but did not get anywhere for this long (0.5 s) ...
-const val GHOST_TICKS = 40               // ... passes through friendly troops for this long (2 s) and so squeezes through
+const val PUSH_TICKS = 30                // ... shoulders the others aside for this long (1.5 s): it counts ...
+const val PUSH_MASS = 6f                 // ... this many times heavier in the collision (the weight is the hitbox area times this)
 
 data class UnitData(
     val id: Int,
@@ -48,8 +49,8 @@ data class UnitData(
     val alive: Boolean get() = hp > 0
     /** Unstick: ticks in a row this troop wanted to move but hardly got anywhere (crowded at a bridge, locked in a symmetric push). */
     var stuckTicks: Int = 0
-    /** While > 0 this troop passes through its own side's troops (see [Collisions]); set when it has been stuck for [STUCK_TICKS]. */
-    var ghostTicks: Int = 0
+    /** While > 0 this troop counts [PUSH_MASS] times heavier in collisions (see [Collisions]), so it shoulders others aside; set when it has been stuck for [STUCK_TICKS]. */
+    var pushTicks: Int = 0
     /** Focus: the target this troop is locked on until it dies, leaves its sight or the troop is stunned (0 / -1 = none). */
     var focusUnit: Int = 0
     var focusTower: Int = -1
