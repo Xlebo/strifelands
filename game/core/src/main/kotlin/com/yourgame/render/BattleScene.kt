@@ -367,7 +367,7 @@ class BattleScene {
         private var walk = 0f
         private var phase = 0f
         private val stride = when (card) { CardType.GIANT -> 0.11f; CardType.BATS -> 0.08f; CardType.SCAMPS, CardType.SLINGERS, CardType.SKELETONS -> 0.24f; else -> 0.17f }
-        private val modelScale = UNIT_SCALE * when (card) { CardType.GIANT -> 1.5f; CardType.IRONCLAD -> 1.25f; CardType.KNIGHT, CardType.RAIDERS -> 1.1f; else -> if (Footprints.weightClass(card).let { it == Footprints.WeightClass.TINY || it == Footprints.WeightClass.LIGHT }) 0.88f else 1f }
+        private val modelScale = UNIT_SCALE * when (card) { CardType.GIANT -> 1.5f; CardType.IRONCLAD -> 1.25f; CardType.KNIGHT, CardType.RAIDERS -> 1.1f; else -> if (Footprints.weightClass(card).let { it == Footprints.WeightClass.TINY || it == Footprints.WeightClass.LIGHT }) 1.33f else 1f }
         private val hover = if (flying) 44f * UNIT_SCALE else 0f
 
         fun topHeight() = (when (card) {
