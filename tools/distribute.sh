@@ -17,7 +17,8 @@ NOTES="${1:-$(git log -1 --pretty=%s)}"
 
 # versionCode must grow with every upload; the commit count is a simple monotonic number.
 CODE="$(git rev-list --count HEAD)"
-./gradlew :game:android:assembleDebug "-PversionCode=$CODE" --no-daemon
+# clean first: BuildConfig.SERVER_URL is a constant that Kotlin inlines, and an incremental build can keep a stale URL
+./gradlew :game:android:clean :game:android:assembleDebug "-PversionCode=$CODE" --no-daemon
 
 APK="game/android/build/outputs/apk/debug/android-debug.apk"
 [ -f "$APK" ] || APK="$(ls game/android/build/outputs/apk/debug/*.apk | head -1)"
