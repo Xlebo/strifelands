@@ -65,4 +65,24 @@ class UnstickTest {
         for (t in 0 until 1500) { GameLogic.tick(s); if (g0.y > Arena.RIVER_Y1 + 100 && g1.y < Arena.RIVER_Y0 - 100) { done = t; break } }
         assertTrue(done >= 0, "giants ended at y=${g0.y.toInt()} / ${g1.y.toInt()}")
     }
+
+    @Test fun `on the bridge troops stay on it and go single file, two archers do not squeeze through side by side`() {
+        val s = GameState().also { it.elixir[0] = 10f }
+        s.towers.forEach { it.attackCooldown = 1_000_000 }
+        GameLogic.tryPlay(s, 0, CardType.ARCHER, 950f, 1350f)
+        val us = s.units.toList()
+        var worstOverlap = 0f; var maxOff = 0f; var onBridgeTogether = 0
+        for (t in 0 until 800) {
+            GameLogic.tick(s)
+            val on = us.filter { Arena.side(it.y) == Arena.ON_RIVER }
+            for (u in on) maxOff = maxOf(maxOff, Math.abs(u.x - 950f) - 0f)
+            if (on.size == 2) {
+                onBridgeTogether++
+                worstOverlap = maxOf(worstOverlap, (us[0].radius + us[1].radius) - Math.hypot((us[0].x - us[1].x).toDouble(), (us[0].y - us[1].y).toDouble()).toFloat())
+            }
+        }
+        assertTrue(us.all { it.y > Arena.RIVER_Y1 }, "both crossed")
+        assertTrue(maxOff <= Arena.BRIDGE_HALF - us[0].radius + 0.5f, "the whole hitbox stayed on the bridge (centre off by $maxOff)")
+        assertTrue(worstOverlap < 4f, "they never overlapped on the bridge ($worstOverlap)")
+    }
 }

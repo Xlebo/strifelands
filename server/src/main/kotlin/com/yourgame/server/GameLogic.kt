@@ -3,6 +3,7 @@ package com.yourgame.server
 import com.yourgame.shared.Arena
 import com.yourgame.shared.AttackEvent
 import com.yourgame.shared.CardType
+import com.yourgame.shared.Footprints
 import com.yourgame.shared.SpellEvent
 import com.yourgame.shared.TowerType
 import kotlin.math.abs
@@ -90,7 +91,7 @@ object GameLogic {
         }
         val before = moves.map { floatArrayOf(it.unit.x, it.unit.y) }
         for (m in moves) {
-            val p = if (m.unit.isFlying) Pathing.clampFlying(m.x, m.y) else Pathing.clampGround(m.x, m.y)
+            val p = if (m.unit.isFlying) Pathing.clampFlying(m.x, m.y) else Pathing.clampGround(m.x, m.y, m.unit.radius)
             m.unit.x = p.x; m.unit.y = p.y
         }
         Collisions.resolve(state)
@@ -159,7 +160,7 @@ object GameLogic {
         for ((dx, rawDy) in spawnOffsets(def.spawnCount)) {
             val dy = if (playerIndex == 0) rawDy else -rawDy
             // Ground troops spawned next to the river must not start inside it.
-            val p = if (def.isFlying) Pathing.clampFlying(x + dx, y + dy) else Pathing.clampGround(x + dx, y + dy)
+            val p = if (def.isFlying) Pathing.clampFlying(x + dx, y + dy) else Pathing.clampGround(x + dx, y + dy, Footprints.unitRadius(card))
             state.units += UnitData(
                 id       = state.nextUnitId(),
                 card     = card,

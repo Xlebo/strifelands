@@ -27,7 +27,7 @@ data class CardDef(
 object CardDefs {
     private val defs = mapOf(
         CardType.KNIGHT     to CardDef(elixirCost=3, hp=1200, damage=120, speed=60f,  range=40f, targets=TargetType.GROUND,    attackSpeedTicks=22),
-        CardType.ARCHER     to CardDef(elixirCost=3, hp=340,  damage=60,  speed=60f,  range=TOWER_RANGE - Arena.TILE, targets=TargetType.ALL,       attackSpeedTicks=24, spawnCount=2),
+        CardType.ARCHER     to CardDef(elixirCost=3, hp=340,  damage=60,  speed=60f,  range=RIFLEMAN_RANGE - Arena.TILE / 2, targets=TargetType.ALL,       attackSpeedTicks=24, spawnCount=2),
         CardType.GIANT      to CardDef(elixirCost=5, hp=3000, damage=140, speed=40f,  range=40f, targets=TargetType.BUILDINGS, attackSpeedTicks=30),
         CardType.FIREBALL   to CardDef(elixirCost=4, damage=600, range=0f, isSpell=true, aoeRadius=350f, flightTicks=24),   // flies 1.2 s from cast to impact,
         CardType.BATS    to CardDef(elixirCost=3, hp=240,  damage=55,  speed=80f,  range=200f, targets=TargetType.ALL,       attackSpeedTicks=20, spawnCount=3, isFlying=true),

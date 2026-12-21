@@ -496,7 +496,8 @@ class GameLogicTest {
 
     @Test fun `ranged troops are tuned against the tower range`() {
         assertEquals(TOWER_RANGE + Arena.TILE, CardDefs[CardType.SHARPSHOOTER].range)
-        assertEquals(TOWER_RANGE - Arena.TILE, CardDefs[CardType.ARCHER].range)
+        assertEquals(RIFLEMAN_RANGE - Arena.TILE / 2, CardDefs[CardType.ARCHER].range)
+        assertEquals(600f, CardDefs[CardType.ARCHER].range)
         assertEquals(TOWER_RANGE - 1.5f * Arena.TILE, CardDefs[CardType.RIFLEMAN].range)
         assertEquals(TOWER_RANGE - 2 * Arena.TILE, CardDefs[CardType.SLINGERS].range)
     }

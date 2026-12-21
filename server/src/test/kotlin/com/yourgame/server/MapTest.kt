@@ -245,7 +245,10 @@ class MapTest {
     @Test fun `a troop shoved off the side of a bridge slides back onto it`() {
         val edge = Arena.BRIDGES[0] + Arena.BRIDGE_HALF
         val p = Pathing.clampGround(edge + 30f, Arena.RIVER_MID - 40f)       // just beside the bridge, inside the river band
-        assertEquals(edge, p.x); assertEquals(Arena.RIVER_MID - 40f, p.y)      // progress kept
+        assertEquals(edge, p.x); assertEquals(Arena.RIVER_MID - 40f, p.y)      // progress kept (a point-sized troop)
+        val wide = Pathing.clampGround(Arena.BRIDGES[0] + 30f, Arena.RIVER_MID, 28f)     // an archer: its whole hitbox stays on the bridge
+        assertEquals(Arena.BRIDGES[0] + Arena.BRIDGE_HALF - 28f, wide.x)
+        assertEquals(Arena.BRIDGES[0], Pathing.clampGround(Arena.BRIDGES[0] + 30f, Arena.RIVER_MID, 65f).x, "a giant is wider than the bridge: down the middle line")
         val far = Pathing.clampGround(Arena.BRIDGES[0] + 200f, Arena.RIVER_MID - 40f)   // far from any bridge: back to the bank
         assertTrue(far.y < Arena.RIVER_Y0)
     }

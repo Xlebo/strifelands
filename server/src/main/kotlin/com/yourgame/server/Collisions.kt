@@ -31,6 +31,16 @@ object Collisions {
                 var d = sqrt(ex * ex + ey * ey)
                 val min = a.radius + b.radius
                 if (d >= min) continue
+                if (!a.isFlying && Arena.side(a.y) == Arena.ON_RIVER && Arena.side(b.y) == Arena.ON_RIVER) {
+                    // On a bridge nobody can step aside, so troops queue single file: they are pushed apart along the bridge only.
+                    val need = sqrt(maxOf(0f, min * min - ex * ex))
+                    val along = if (abs(ey) > 0.001f) sign(ey) else if (a.id < b.id) 1f else -1f
+                    val overlapY = need - abs(ey)
+                    if (overlapY <= 0f) continue
+                    val ma = a.radius * a.radius * pushWeight(a, b); val mb = b.radius * b.radius * pushWeight(b, a)
+                    dy[i] -= along * overlapY * mb / (ma + mb); dy[j] += along * overlapY * ma / (ma + mb)
+                    continue
+                }
                 if (d < 0.001f) {   // exactly on top of each other: split along an axis that does not depend on the order
                     val k = (a.id + b.id) % 4
                     ex = if (k % 2 == 0) 1f else 0f; ey = if (k % 2 == 0) 0f else 1f; d = 1f
@@ -77,7 +87,7 @@ object Collisions {
                         }
                     }
                 }
-                val p = if (u.isFlying) Pathing.clampFlying(x, y) else Pathing.clampGround(x, y)
+                val p = if (u.isFlying) Pathing.clampFlying(x, y) else Pathing.clampGround(x, y, u.radius)
                 u.x = p.x; u.y = p.y
             }
         }

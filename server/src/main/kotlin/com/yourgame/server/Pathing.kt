@@ -12,7 +12,7 @@ object Pathing {
     /** How far from the river the entry/exit points of a bridge lie. */
     private const val MARGIN = 15f
     /** A unit counts as lined up with a bridge when its x is this close to the bridge centre. */
-    private const val ALIGN = 25f
+    private const val ALIGN = 8f
     /** A unit pushed this far (or less) beside a bridge, inside the river band, slides back onto the bridge instead of being put on the bank. */
     private const val EDGE_SLIDE = 80f
 
@@ -62,14 +62,16 @@ object Pathing {
     }
 
     /** Pushes a ground unit that ended up in the river away from a bridge-less spot to the nearest bank; keeps everyone in bounds. */
-    fun clampGround(x: Float, y: Float): Waypoint {
+    fun clampGround(x: Float, y: Float, radius: Float = 0f): Waypoint {
         var cx = x.coerceIn(Arena.MIN_X, Arena.MAX_X)
         var cy = y.coerceIn(Arena.MIN_Y, Arena.MAX_Y)
-        if (Arena.side(cy) == Arena.ON_RIVER && !Arena.onBridge(cx)) {
+        if (Arena.side(cy) == Arena.ON_RIVER) {
             val bx = Arena.nearestBridgeX(cx)
             if (abs(cx - bx) <= Arena.BRIDGE_HALF + EDGE_SLIDE) {
-                // Shoved off the side of a bridge by a crowd: slide back onto it, keep the progress made.
-                cx = bx + (if (cx < bx) -Arena.BRIDGE_HALF else Arena.BRIDGE_HALF)
+                // On (or shoved off the side of) a bridge: the whole hitbox stays on it, so the centre stays within the bridge's
+                // half width minus the troop's radius (a troop wider than the bridge walks down its middle line). Keeps the progress made.
+                val lim = maxOf(0f, Arena.BRIDGE_HALF - radius)
+                cx = cx.coerceIn(bx - lim, bx + lim)
             } else {
                 cy = if (cy < Arena.RIVER_MID) Arena.RIVER_Y0 - 1f else Arena.RIVER_Y1 + 1f
             }
