@@ -19,7 +19,7 @@ tasks.named<JavaExec>("run") {
     workingDir = rootProject.file("game/android/src/main/assets")
     val profile = project.findProperty("server")?.toString() ?: "render"
     val url = project.findProperty("serverUrl")?.toString()
-        ?: mapOf("render" to "wss://cr-spinoff.onrender.com/ws", "local" to "ws://localhost:8080/ws",
+        ?: mapOf("render" to "wss://strifelands-dev.onrender.com/ws", "local" to "ws://localhost:8080/ws",
                  "emulator" to "ws://10.0.2.2:8080/ws")[profile]
         ?: error("Unknown -Pserver=$profile (render | local | emulator)")
     jvmArgs("-DserverUrl=$url")

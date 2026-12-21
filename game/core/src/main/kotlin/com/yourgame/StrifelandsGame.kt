@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 
 class StrifelandsGame(
-    private val serverUrl: String = "wss://cr-spinoff.onrender.com/ws",
+    private val serverUrl: String = "wss://strifelands-dev.onrender.com/ws",
     private val preview: Boolean = false,   // dev: scripted battle, no server (see ModelPreviewScreen)
 ) : Game() {
 
