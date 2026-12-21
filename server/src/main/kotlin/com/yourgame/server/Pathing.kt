@@ -15,6 +15,9 @@ object Pathing {
     private const val ALIGN = 8f
     /** A unit pushed this far (or less) beside a bridge, inside the river band, slides back onto the bridge instead of being put on the bank. */
     private const val EDGE_SLIDE = 80f
+    private const val EDGE_DEPTH = 25f
+    /** At the mouth a troop is let onto the bridge only when its centre is (almost) in the lane, so the snap into the lane is a few units, not a jump. */
+    private const val ENTRY_SLACK = 18f
 
     class Waypoint(val x: Float, val y: Float)
 
@@ -67,7 +70,12 @@ object Pathing {
         var cy = y.coerceIn(Arena.MIN_Y, Arena.MAX_Y)
         if (Arena.side(cy) == Arena.ON_RIVER) {
             val bx = Arena.nearestBridgeX(cx)
-            if (abs(cx - bx) <= Arena.BRIDGE_HALF + EDGE_SLIDE) {
+            // Only a troop that is really on the bridge (a bit inside the river) slides back onto it; one that is pushed against the
+            // bank beside the mouth just stops at the bank, it must not be teleported sideways onto the bridge.
+            val depth = minOf(cy - Arena.RIVER_Y0, Arena.RIVER_Y1 - cy)
+            val lane = maxOf(0f, Arena.BRIDGE_HALF - radius)
+            val onIt = if (depth > EDGE_DEPTH) abs(cx - bx) <= Arena.BRIDGE_HALF + EDGE_SLIDE else abs(cx - bx) <= lane + ENTRY_SLACK
+            if (onIt) {
                 // On (or shoved off the side of) a bridge: the whole hitbox stays on it, so the centre stays within the bridge's
                 // half width minus the troop's radius (a troop wider than the bridge walks down its middle line). Keeps the progress made.
                 val lim = maxOf(0f, Arena.BRIDGE_HALF - radius)

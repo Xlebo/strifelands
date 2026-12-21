@@ -18,6 +18,8 @@ object Collisions {
     private const val SHOVE_BACK = 1.0f
     /** ... and sideways (the side is picked by the lighter troop's id, so it does not flip-flop). */
     private const val SHOVE_SIDE = 0.8f
+    /** The shove (the part on top of plain separation) one troop gets per pass, so it is a quick slide over several ticks and not a jump. */
+    private const val SHOVE_STEP = 2.2f
 
     /**
      * 0..1: how decisively the heavier one wins. Grows fast with the weight ratio and saturates, so even two troops of one class
@@ -44,8 +46,9 @@ object Collisions {
         val units = state.units.filter { it.alive }
         if (units.isEmpty()) return
         val dx = FloatArray(units.size); val dy = FloatArray(units.size)
+        val sx = FloatArray(units.size); val sy = FloatArray(units.size)      // the shove part of each troop's push, capped below
         for (iteration in 0 until ITERATIONS) {
-            dx.fill(0f); dy.fill(0f)
+            dx.fill(0f); dy.fill(0f); sx.fill(0f); sy.fill(0f)
             val shove = iteration < ITERATIONS - 1      // the last pass only separates, so nobody is left overlapping the one they were shoved into
             // Separation of overlapping pairs on the same layer. Displacements are collected first and applied together
             // so the list order (= player seat) never decides who gets pushed.
@@ -68,7 +71,7 @@ object Collisions {
                     val aLight = ma < mb || (ma == mb && a.id > b.id)
                     val extra = overlapY * SHOVE_BACK * diff
                     dy[i] -= along * overlapY * mb / (ma + mb); dy[j] += along * overlapY * ma / (ma + mb)
-                    if (shove) { if (aLight) dy[i] -= along * extra else dy[j] += along * extra }
+                    if (shove) { if (aLight) sy[i] -= along * extra else sy[j] += along * extra }
                     continue
                 }
                 if (d < 0.001f) {   // exactly on top of each other: split along an axis that does not depend on the order
@@ -85,17 +88,18 @@ object Collisions {
                 val diff = shoveStrength(ma, mb)
                 if (shove && diff > 0f) {
                     val aLight = ma < mb || (ma == mb && a.id > b.id)
-                    val sx = if (aLight) -nx else nx; val sy = if (aLight) -ny else ny      // from the heavier towards the lighter
+                    val fx = if (aLight) -nx else nx; val fy = if (aLight) -ny else ny      // from the heavier towards the lighter
                     val light = if (aLight) a else b
                     val side = if (light.id % 2 == 0) 1f else -1f
                     val back = overlap * SHOVE_BACK * diff; val aside = overlap * SHOVE_SIDE * diff * side
-                    val ox = sx * back - sy * aside; val oy = sy * back + sx * aside
-                    if (aLight) { dx[i] += ox; dy[i] += oy } else { dx[j] += ox; dy[j] += oy }
+                    val ox = fx * back - fy * aside; val oy = fy * back + fx * aside
+                    if (aLight) { sx[i] += ox; sy[i] += oy } else { sx[j] += ox; sy[j] += oy }
                 }
             }
             for (i in units.indices) {
                 val u = units[i]
-                var x = u.x + dx[i]; var y = u.y + dy[i]
+                val sl = sqrt(sx[i] * sx[i] + sy[i] * sy[i]); val k = if (sl > SHOVE_STEP) SHOVE_STEP / sl else 1f
+                var x = u.x + dx[i] + sx[i] * k; var y = u.y + dy[i] + sy[i] * k
                 if (!u.isFlying) {
                     // Towers are solid (rectangular footprints) for ground troops.
                     for (t in state.towers) {
