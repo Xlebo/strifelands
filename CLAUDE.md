@@ -30,6 +30,8 @@ Free-to-play real-time card battler for Android. 1v1 real-time matches (PvP or a
 ./gradlew :game:desktop:run
 ```
 
+**Desktop game against a local server in one go:** `./gradlew :game:desktop:testRun` starts the server itself (unless something already answers `/health` on :8080; log in `game/desktop/build/testRun-server.log`), opens the game against `ws://localhost:8080/ws` and stops the server it started when the window is closed.
+
 **Android:** Build and install via IntelliJ IDEA's Android run configuration. Requires Android SDK installed and a physical device or emulator.
 
 ## Game Design
