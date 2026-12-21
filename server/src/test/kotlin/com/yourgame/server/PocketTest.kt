@@ -18,10 +18,10 @@ class PocketTest {
         val s = rich(); tower(s, 1, Arena.TOWER_LEFT_X).hp = 0
         assertTrue(ok(s, 0, 350f, 1650f), "right behind the river")
         assertTrue(ok(s, 0, 350f, 2250f), "up to three tiles short of the castle")
-        assertTrue(ok(s, 0, 650f, 2000f), "up to where the castle's width begins")
+        assertTrue(ok(s, 0, 850f, 2000f), "everything up to the middle column, also in front of the castle")
         assertFalse(ok(s, 0, 350f, 2350f), "not closer than three tiles to the castle")
-        assertFalse(ok(s, 0, 750f, 2000f), "not under the width of the castle")
         assertFalse(ok(s, 0, 950f, 2000f), "not the middle column")
+        assertFalse(ok(s, 0, 1050f, 2000f), "not the other side")
         assertFalse(ok(s, 0, 1550f, 2000f), "not the other side")
         assertFalse(ok(s, 1, 350f, 1050f), "the other player gets nothing from it")
     }
@@ -29,7 +29,15 @@ class PocketTest {
     @Test fun `the pocket of player 1 lies on the bank of player 0`() {
         val s = rich(); tower(s, 0, Arena.TOWER_RIGHT_X).hp = 0
         assertTrue(ok(s, 1, 1550f, 1350f)); assertTrue(ok(s, 1, 1550f, 750f))
-        assertFalse(ok(s, 1, 1550f, 650f)); assertFalse(ok(s, 1, 1150f, 1000f)); assertFalse(ok(s, 1, 350f, 1350f))
+        assertFalse(ok(s, 1, 1550f, 650f)); assertTrue(ok(s, 1, 1050f, 1000f)); assertFalse(ok(s, 1, 950f, 1000f)); assertFalse(ok(s, 1, 350f, 1350f))
+    }
+
+    @Test fun `with both towers down the pocket is the whole width, the middle road included`() {
+        val s = rich(); tower(s, 1, Arena.TOWER_LEFT_X).hp = 0; tower(s, 1, Arena.TOWER_RIGHT_X).hp = 0
+        for (x in listOf(50f, 350f, 850f, 950f, 1050f, 1550f, 1850f)) assertTrue(ok(s, 0, x, 2050f), "x=$x")
+        assertFalse(ok(s, 0, 950f, 2350f), "still three tiles short of the castle")
+        val one = rich(); tower(one, 1, Arena.TOWER_LEFT_X).hp = 0
+        assertFalse(ok(one, 0, 950f, 2050f), "with one tower down the middle stays out")
     }
 
     @Test fun `a troop is put on the tile centre in a pocket and costs gold, an outside tile is refused`() {

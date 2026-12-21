@@ -99,19 +99,21 @@ object Arena {
     }
 
     /**
-     * The part of the enemy bank that [player] has unlocked for troops: when an enemy tower falls, the strip on its side,
-     * from the river up to [POCKET_CASTLE_GAP] tiles short of the enemy castle's front edge, and not under the width of the
-     * castle (it ends where the castle's footprint begins, two tiles either side of the middle column). Never right under the
-     * enemy castle. Each rectangle is (x0, y0, x1, y1).
+     * The part of the enemy bank that [player] has unlocked for troops: when an enemy tower falls, the strip on its side
+     * (everything but the middle column, the road to the castle), from the river up to [POCKET_CASTLE_GAP] tiles short of
+     * the enemy castle's front edge. When both towers of that side are down the pocket is the whole width, middle included.
+     * Never right under the enemy castle. Each rectangle is (x0, y0, x1, y1).
      */
-    fun unlockedPockets(player: Int, towers: List<TowerState>): List<FloatArray> = towers
-        .filter { it.type == TowerType.TOWER && !it.alive && it.owner != player }
-        .map { t ->
-            val inner = towerHalfW(TowerType.CASTLE)                      // the castle's half width: 2 tiles beyond the middle column
-            val (x0, x1) = if (t.x < CASTLE_X) MIN_X to CASTLE_X - inner else CASTLE_X + inner to MAX_X
-            val gap = POCKET_CASTLE_GAP * TILE + towerHalfH(TowerType.CASTLE)
+    fun unlockedPockets(player: Int, towers: List<TowerState>): List<FloatArray> {
+        val fallen = towers.filter { it.type == TowerType.TOWER && !it.alive && it.owner != player }
+        if (fallen.isEmpty()) return emptyList()
+        val gap = POCKET_CASTLE_GAP * TILE + towerHalfH(TowerType.CASTLE)
+        fun rect(x0: Float, x1: Float) =
             if (player == 0) floatArrayOf(x0, RIVER_Y1, x1, castleY(1) - gap) else floatArrayOf(x0, castleY(0) + gap, x1, RIVER_Y0)
-        }
+        if (fallen.size >= 2) return listOf(rect(MIN_X, MAX_X))
+        val inner = TILE / 2                                              // the middle column (one tile) stays out of a single pocket
+        return fallen.map { t -> if (t.x < CASTLE_X) rect(MIN_X, CASTLE_X - inner) else rect(CASTLE_X + inner, MAX_X) }
+    }
 
     /** Tiles between an unlocked pocket and the front edge of the enemy castle. */
     const val POCKET_CASTLE_GAP = 3
