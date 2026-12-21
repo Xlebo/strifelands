@@ -99,17 +99,22 @@ object Arena {
     }
 
     /**
-     * The part of the enemy bank that [player] has unlocked for troops: when an enemy tower falls, the strip on its side
-     * (not the middle column of the castle) from the river back to the far edge of that tower's footprint. Each rectangle is
-     * (x0, y0, x1, y1).
+     * The part of the enemy bank that [player] has unlocked for troops: when an enemy tower falls, the strip on its side,
+     * from the river up to [POCKET_CASTLE_GAP] tiles short of the enemy castle's front edge, and not under the width of the
+     * castle (it ends where the castle's footprint begins, two tiles either side of the middle column). Never right under the
+     * enemy castle. Each rectangle is (x0, y0, x1, y1).
      */
     fun unlockedPockets(player: Int, towers: List<TowerState>): List<FloatArray> = towers
         .filter { it.type == TowerType.TOWER && !it.alive && it.owner != player }
         .map { t ->
-            val (x0, x1) = if (t.x < CASTLE_X) MIN_X to CASTLE_X - TILE / 2 else CASTLE_X + TILE / 2 to MAX_X
-            val edge = towerHalfH(TowerType.TOWER)
-            if (player == 0) floatArrayOf(x0, RIVER_Y1, x1, t.y + edge) else floatArrayOf(x0, t.y - edge, x1, RIVER_Y0)
+            val inner = towerHalfW(TowerType.CASTLE)                      // the castle's half width: 2 tiles beyond the middle column
+            val (x0, x1) = if (t.x < CASTLE_X) MIN_X to CASTLE_X - inner else CASTLE_X + inner to MAX_X
+            val gap = POCKET_CASTLE_GAP * TILE + towerHalfH(TowerType.CASTLE)
+            if (player == 0) floatArrayOf(x0, RIVER_Y1, x1, castleY(1) - gap) else floatArrayOf(x0, castleY(0) + gap, x1, RIVER_Y0)
         }
+
+    /** Tiles between an unlocked pocket and the front edge of the enemy castle. */
+    const val POCKET_CASTLE_GAP = 3
 
     /** True when the tile centred at ([cx], [cy]) is inside a pocket that [player] has unlocked. */
     fun isPocketTile(player: Int, cx: Float, cy: Float, towers: List<TowerState>): Boolean =
