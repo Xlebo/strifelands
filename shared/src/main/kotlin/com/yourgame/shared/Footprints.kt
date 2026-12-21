@@ -5,11 +5,27 @@ package com.yourgame.shared
  * the hitbox radius of each troop, the blast radius of each spell and how a card's troops are spread around the tile.
  */
 object Footprints {
-    private val unitRadius = mapOf(
-        CardType.KNIGHT to 40f, CardType.ARCHER to 28f, CardType.GIANT to 65f, CardType.BATS to 24f,
-        CardType.RAIDERS to 32f, CardType.RIFLEMAN to 30f, CardType.IRONCLAD to 42f, CardType.SCAMPS to 24f,
-        CardType.SLINGERS to 22f, CardType.SHARPSHOOTER to 32f,
+    /**
+     * The five weight classes: every troop is in exactly one and gets its hitbox radius and its default weight from it.
+     * A troop's own weight is the class weight times a random factor chosen when it spawns ([MASS_SPREAD]), which never
+     * changes the hitbox and never lets one class overlap the next, but makes two troops of one class differ, so in a
+     * collision one of them clearly wins. The heavier shoves the lighter one back and aside.
+     */
+    enum class WeightClass(val radius: Float, val mass: Float) {
+        TINY(24f, 1f), LIGHT(30f, 2f), MEDIUM(38f, 4f), HEAVY(48f, 8f), HUGE(65f, 16f)
+    }
+    /** The weight of a single troop deviates from its class by up to this fraction either way (classes are a factor 2 apart). */
+    const val MASS_SPREAD = 0.2f
+
+    private val weightClass = mapOf(
+        CardType.BATS to WeightClass.TINY, CardType.SCAMPS to WeightClass.TINY, CardType.SLINGERS to WeightClass.TINY,
+        CardType.ARCHER to WeightClass.LIGHT, CardType.RIFLEMAN to WeightClass.LIGHT, CardType.SHARPSHOOTER to WeightClass.LIGHT,
+        CardType.RAIDERS to WeightClass.MEDIUM, CardType.KNIGHT to WeightClass.MEDIUM,
+        CardType.IRONCLAD to WeightClass.HEAVY,
+        CardType.GIANT to WeightClass.HUGE,
     )
+    fun weightClass(card: CardType): WeightClass? = weightClass[card]
+    private val unitRadius = weightClass.mapValues { it.value.radius }
     private val spellRadius = mapOf(CardType.FIREBALL to 350f, CardType.SHOCK to 250f)
     private val spawnCount = mapOf(
         CardType.ARCHER to 2, CardType.BATS to 3, CardType.RAIDERS to 4, CardType.SCAMPS to 3, CardType.SLINGERS to 3,
@@ -17,6 +33,8 @@ object Footprints {
 
     /** Hitbox radius of one troop of [card] (0 for spells). */
     fun unitRadius(card: CardType): Float = unitRadius[card] ?: 0f
+    /** The default weight of a troop of [card] (its class weight; 0 for spells). */
+    fun unitMass(card: CardType): Float = weightClass[card]?.mass ?: 0f
     /** Blast radius of a spell, 0 for troop cards. */
     fun spellRadius(card: CardType): Float = spellRadius[card] ?: 0f
     fun isSpell(card: CardType) = card in spellRadius

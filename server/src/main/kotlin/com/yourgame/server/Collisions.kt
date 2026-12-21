@@ -6,22 +6,47 @@ import kotlin.math.sign
 import kotlin.math.sqrt
 
 /**
- * Hitboxes. Every troop is a circle. Ground troops cannot overlap each other or a standing tower; flying troops cannot
- * overlap each other but pass over ground troops and towers (and ground troops pass under them). Heavier troops
- * (bigger circles) give way less than light ones, so a giant ploughs through a crowd of scamps.
+ * Hitboxes. Every troop is a circle (its radius comes from its weight class). Ground troops cannot overlap each other or a
+ * standing tower; flying troops cannot overlap each other but pass over ground troops and towers (and ground troops pass
+ * under them). The heavier troop (its own weight: class weight times a random factor from its spawn) gives way less, and
+ * the lighter one is also shoved: it is pushed back along the contact line and to the side, more the bigger the weight
+ * difference, so a giant ploughs through a crowd of scamps and an archer that meets a knight head-on is shouldered aside.
  */
 object Collisions {
     private const val ITERATIONS = 4
+    /** How much further than the plain overlap the lighter troop is pushed back (times the weight difference 0..1). */
+    private const val SHOVE_BACK = 1.0f
+    /** ... and sideways (the side is picked by the lighter troop's id, so it does not flip-flop). */
+    private const val SHOVE_SIDE = 0.8f
 
-    /** A troop that has been stuck counts heavier by its pseudo-random [UnitData.pushMass]; between two such troops the heavier one wins (the lower id when exactly equal). */
-    private fun pushWeight(u: UnitData, other: UnitData) = if (u.pushTicks > 0) u.pushMass else 1f
+    /**
+     * 0..1: how decisively the heavier one wins. Grows fast with the weight ratio and saturates, so even two troops of one class
+     * (weights within +-20%) have a clear winner while a giant against a scamp is (nearly) 1.
+     */
+    private fun shoveStrength(ma: Float, mb: Float): Float {
+        val r = maxOf(ma, mb) / minOf(ma, mb)
+        return if (r <= 1.0001f) 0f else 1f - 1f / (1f + 6f * (r - 1f))
+    }
+
+    /**
+     * The two weights in a collision. A troop that has been stuck counts [PUSH_BOOST] times heavier for a moment; when both of
+     * them are stuck (a head-on lock) only the heavier one gets it, so even two troops of almost equal weight end up clearly unequal.
+     */
+    private fun weights(a: UnitData, b: UnitData): Pair<Float, Float> {
+        var ma = a.mass; var mb = b.mass
+        val ba = a.pushTicks > 0; val bb = b.pushTicks > 0
+        if (ba && bb) { if (ma > mb || (ma == mb && a.id < b.id)) ma *= PUSH_BOOST else mb *= PUSH_BOOST }
+        else { if (ba) ma *= PUSH_BOOST; if (bb) mb *= PUSH_BOOST }
+        return ma to mb
+    }
 
     fun resolve(state: GameState) {
         val units = state.units.filter { it.alive }
         if (units.isEmpty()) return
         val dx = FloatArray(units.size); val dy = FloatArray(units.size)
-        repeat(ITERATIONS) {
+        for (iteration in 0 until ITERATIONS) {
             dx.fill(0f); dy.fill(0f)
+            val shove = iteration < ITERATIONS - 1      // the last pass only separates, so nobody is left overlapping the one they were shoved into
             // Separation of overlapping pairs on the same layer. Displacements are collected first and applied together
             // so the list order (= player seat) never decides who gets pushed.
             for (i in units.indices) for (j in i + 1 until units.size) {
@@ -31,14 +56,19 @@ object Collisions {
                 var d = sqrt(ex * ex + ey * ey)
                 val min = a.radius + b.radius
                 if (d >= min) continue
+                val (ma, mb) = weights(a, b)
                 if (!a.isFlying && Arena.side(a.y) == Arena.ON_RIVER && Arena.side(b.y) == Arena.ON_RIVER) {
-                    // On a bridge nobody can step aside, so troops queue single file: they are pushed apart along the bridge only.
+                    // On a bridge nobody can step aside, so troops queue single file: they are pushed apart along the bridge only
+                    // (the lighter one gives way more, so it is the one that backs off).
                     val need = sqrt(maxOf(0f, min * min - ex * ex))
                     val along = if (abs(ey) > 0.001f) sign(ey) else if (a.id < b.id) 1f else -1f
                     val overlapY = need - abs(ey)
                     if (overlapY <= 0f) continue
-                    val ma = a.radius * a.radius * pushWeight(a, b); val mb = b.radius * b.radius * pushWeight(b, a)
+                    val diff = shoveStrength(ma, mb)
+                    val aLight = ma < mb || (ma == mb && a.id > b.id)
+                    val extra = overlapY * SHOVE_BACK * diff
                     dy[i] -= along * overlapY * mb / (ma + mb); dy[j] += along * overlapY * ma / (ma + mb)
+                    if (shove) { if (aLight) dy[i] -= along * extra else dy[j] += along * extra }
                     continue
                 }
                 if (d < 0.001f) {   // exactly on top of each other: split along an axis that does not depend on the order
@@ -47,12 +77,21 @@ object Collisions {
                     if (a.id > b.id) { ex = -ex; ey = -ey }
                 }
                 val overlap = min - d
-                // Unstick: a troop that has been stuck counts heavier, so it shoulders the other one aside.
-                val ma = a.radius * a.radius * pushWeight(a, b); val mb = b.radius * b.radius * pushWeight(b, a)
                 val shareA = mb / (ma + mb); val shareB = ma / (ma + mb)   // the lighter one moves more
                 val nx = ex / d; val ny = ey / d
                 dx[i] -= nx * overlap * shareA; dy[i] -= ny * overlap * shareA
                 dx[j] += nx * overlap * shareB; dy[j] += ny * overlap * shareB
+                // Shove: on top of that the lighter one is pushed back (away from the heavier) and to the side, the more the lighter it is.
+                val diff = shoveStrength(ma, mb)
+                if (shove && diff > 0f) {
+                    val aLight = ma < mb || (ma == mb && a.id > b.id)
+                    val sx = if (aLight) -nx else nx; val sy = if (aLight) -ny else ny      // from the heavier towards the lighter
+                    val light = if (aLight) a else b
+                    val side = if (light.id % 2 == 0) 1f else -1f
+                    val back = overlap * SHOVE_BACK * diff; val aside = overlap * SHOVE_SIDE * diff * side
+                    val ox = sx * back - sy * aside; val oy = sy * back + sx * aside
+                    if (aLight) { dx[i] += ox; dy[i] += oy } else { dx[j] += ox; dy[j] += oy }
+                }
             }
             for (i in units.indices) {
                 val u = units[i]

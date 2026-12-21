@@ -170,7 +170,7 @@ object GameLogic {
                 hp       = def.hp,
                 owner    = playerIndex,
                 isFlying = def.isFlying,
-            )
+            ).also { it.mass *= 1f + (state.rnd.nextFloat() * 2f - 1f) * Footprints.MASS_SPREAD }   // the weight deviates from the class weight, the hitbox does not
         }
     }
 
@@ -230,11 +230,6 @@ object GameLogic {
         }
     }
 
-    /**
-     * Unstick: a ground troop that wants to walk but ends the tick (after collisions) hardly anywhere closer to where it
-     * went for [STUCK_TICKS] ticks in a row (two archers locked side by side in front of a one-tile bridge, a crowd at its mouth)
-     * gets heavier for [PUSH_TICKS] (by a pseudo-random factor [PUSH_MASS_MIN]..[PUSH_MASS_MAX] that depends on its id and the tick, so two stuck troops almost never get the same one, see [Collisions]), so it shoulders the others aside and breaks the symmetric lock.
-     */
     /** Unstick, second part: a troop that is shoving (see [trackStuck]) also veers 35 degrees off its course, to the side its id picks, so two that meet head-on slip past each other on open ground. */
     private fun wiggle(unit: UnitData, m: Move): Move {
         if (unit.pushTicks <= 0) return m
@@ -244,14 +239,11 @@ object GameLogic {
         return Move(unit, unit.x + dx * c - dy * sn, unit.y + dx * sn + dy * c)
     }
 
-    /** Deterministic pseudo-random factor in [PUSH_MASS_MIN]..[PUSH_MASS_MAX] for troop [id] at [tick] (no shared random state, so matches replay the same). */
-    internal fun pushFactor(id: Int, tick: Int): Float {
-        var h = id * -1640531527 + (tick / 1200) * 668265263      // changes once a minute: within a push-and-shove the same troop keeps winning
-        h = (h xor (h ushr 15)) * -2048144789; h = h xor (h ushr 13)
-        val frac = (h and 0xFFFF) / 65535f
-        return PUSH_MASS_MIN + (PUSH_MASS_MAX - PUSH_MASS_MIN) * frac + (id % 1000) * 1e-5f   // the id term: never exactly equal for two troops
-    }
-
+    /**
+     * Unstick: a ground troop that wants to walk but ends the tick (after collisions) hardly anywhere closer to where it
+     * went for [STUCK_TICKS] ticks in a row (two archers locked side by side in front of a one-tile bridge, a crowd at its mouth)
+     * gets [PUSH_BOOST] times heavier for [PUSH_TICKS] (see [Collisions]), so it shoulders the others aside and breaks a lock.
+     */
     private fun trackStuck(state: GameState, moves: List<Move>, before: List<FloatArray>) {
         val moving = HashSet<UnitData>()
         for ((i, m) in moves.withIndex()) {
@@ -261,7 +253,7 @@ object GameLogic {
             val intended = dist(before[i][0], before[i][1], m.x, m.y)
             val moved = dist(before[i][0], before[i][1], u.x, u.y)
             if (intended > 0.5f && moved < 0.35f * intended) {
-                if (++u.stuckTicks >= STUCK_TICKS) { u.pushTicks = PUSH_TICKS; u.pushMass = pushFactor(u.id, state.tick); u.stuckTicks = 0 }
+                if (++u.stuckTicks >= STUCK_TICKS) { u.pushTicks = PUSH_TICKS; u.stuckTicks = 0 }
             } else u.stuckTicks = 0
         }
         for (u in state.units) if (u !in moving) u.stuckTicks = 0

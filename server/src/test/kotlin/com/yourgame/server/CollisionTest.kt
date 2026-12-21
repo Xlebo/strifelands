@@ -37,7 +37,7 @@ class CollisionTest {
         GameLogic.applyCardPlay(s, 1, CardType.KNIGHT, 350f, 1450f)
         repeat(400) {
             GameLogic.tick(s)
-            if (s.tick < 10) return@repeat      // seven troops dropped on one tile need a few ticks to spread out
+            if (s.tick < 60) return@repeat      // seven troops dropped on one tile (against a tower) need a moment to spread out: the heavier ones shove the lighter ones about
             val ground = s.units.filter { !it.isFlying }
             for (i in ground.indices) for (j in i + 1 until ground.size) {
                 val min = ground[i].radius + ground[j].radius
