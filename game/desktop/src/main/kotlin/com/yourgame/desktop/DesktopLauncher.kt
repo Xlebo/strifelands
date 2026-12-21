@@ -1,5 +1,6 @@
 package com.yourgame.desktop
 
+import com.badlogic.gdx.Files
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
 import com.yourgame.StrifelandsGame
@@ -7,6 +8,7 @@ import com.yourgame.StrifelandsGame
 fun main() {
     val config = Lwjgl3ApplicationConfiguration().apply {
         setTitle("Strifelands")
+        setWindowIcon(Files.FileType.Classpath, "icons/icon_128.png", "icons/icon_64.png", "icons/icon_32.png", "icons/icon_16.png")
         setWindowedMode(480, 854)
         setResizable(false)
         setForegroundFPS(60)

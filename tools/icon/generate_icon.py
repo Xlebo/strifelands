@@ -1,5 +1,5 @@
 """Strifelands app icon: a stone castle with two cannons behind a stack of gold coins, on a dusk-blue field.
-Writes the Android adaptive icon (res/mipmap-*) and a 512 px store logo (tools/icon/logo_512.png).
+Writes the Android adaptive icon (res/mipmap-*), a 512 px store logo (tools/icon/logo_512.png) and the desktop window icons.
 Run: python tools/icon/generate_icon.py   (needs Pillow)"""
 import os, math
 from PIL import Image, ImageDraw, ImageFilter
@@ -90,6 +90,10 @@ def save_all():
     mask = Image.new('L', (S, S), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.22), fill=255)
     out = Image.new('RGBA', (S, S), (0, 0, 0, 0)); out.paste(logo, (0, 0), mask)
     out.resize((512, 512), Image.LANCZOS).save(os.path.join(os.path.dirname(__file__), 'logo_512.png'))
+    # desktop window icons (classpath resources of :game:desktop)
+    ico = os.path.join(ROOT, 'game', 'desktop', 'src', 'main', 'resources', 'icons'); os.makedirs(ico, exist_ok=True)
+    for px in (16, 32, 64, 128):
+        out.resize((px, px), Image.LANCZOS).save(os.path.join(ico, 'icon_%d.png' % px))
 
 if __name__ == '__main__':
     save_all()
