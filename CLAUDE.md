@@ -139,6 +139,7 @@ All messages: JSON with `"type"` discriminator field. Use `kotlinx.serialization
 - Card art (`game/android/src/main/assets/cards/*.png`) is rendered from the 3D models: `./gradlew :game:desktop:run "-Pcardart=<abs path to that folder>"` (see `CardArtScreen`). Re-run after changing the models.
 - UI font: `python tools/fonts/generate_font.py` renders Roboto (SIL OFL, `tools/fonts/OFL.txt`) into `assets/fonts/ui.fnt/png` at 64 px; `ui/UiFont.kt` loads it mip-mapped and `font.setUiScale(s)` keeps the old scale numbers (1 ≈ 15 px). Always use `setUiScale`, never `data.setScale(x)` with one argument (it would be 4× too big).
 - Menu screenshot without a server: `./gradlew :game:desktop:run "-Pmenushot=<png>" -Pmenutab=DECK -Pmenumode=BOT` (it also writes your saved choices, delete `~/.prefs/strifelands` afterwards).
+- App icon / logo: `python tools/icon/generate_icon.py` (Pillow) draws a castle behind a stack of gold coins and writes the Android adaptive icon (`game/android/src/main/res/mipmap-*`) and `tools/icon/logo_512.png` (store logo). Edit the script, re-run, commit both.
 - Audio: music, stingers and SFX are synthesised by `python tools/audio/generate_audio.py` into `game/android/src/main/assets/audio/` (original compositions; edit the note tables in the script). `audio/SoundManager.kt` plays them (volumes at the top of the file; failures never crash the game).
 - Assets in `game/android/src/main/assets` are read with `Gdx.files.internal`; the desktop `run` task uses that folder as its working dir. Models stay on the classpath.
 
