@@ -24,7 +24,7 @@ fun clockPhase(u: GameStateUpdate): ClockPhase = when {
     else -> ClockPhase.NORMAL
 }
 
-/** Match clock pill in the top right corner, with the current elixir phase under it. */
+/** Match clock pill in the top right corner, with the current gold phase under it. */
 class MatchTimerUI(private val font: BitmapFont) {
     private val layout = com.badlogic.gdx.graphics.g2d.GlyphLayout()
     private var unit = 34f
@@ -49,7 +49,7 @@ class MatchTimerUI(private val font: BitmapFont) {
         sr.rect(pillX - 2f, pillY - 2f, pillW + 4f, pillH + 4f)
         sr.color = when (phase) {
             ClockPhase.OVERTIME -> Color(0.55f + 0.2f * pulse(), 0.08f, 0.10f, 0.95f)
-            ClockPhase.DOUBLE   -> Color(0.38f, 0.10f, 0.50f, 0.95f)
+            ClockPhase.DOUBLE   -> Color(0.48f, 0.32f, 0.04f, 0.95f)
             ClockPhase.NORMAL   -> Color(0.13f, 0.16f, 0.24f, 0.95f)
         }
         sr.rect(pillX, pillY, pillW, pillH)
@@ -63,8 +63,8 @@ class MatchTimerUI(private val font: BitmapFont) {
         font.drawCentered(batch, clockText(u.timeRemainingMs), pillX + pillW / 2f, pillY + pillH * 0.66f)
         val (label, color) = when (clockPhase(u)) {
             ClockPhase.OVERTIME -> "SUDDEN DEATH" to Color(1f, 0.85f, 0.45f, 1f)
-            ClockPhase.DOUBLE   -> "DOUBLE ELIXIR" to Color(1f, 0.75f, 1f, 1f)
-            ClockPhase.NORMAL   -> "ELIXIR x1" to Color(0.75f, 0.80f, 0.95f, 0.85f)
+            ClockPhase.DOUBLE   -> "DOUBLE GOLD" to Color(1f, 0.85f, 0.35f, 1f)
+            ClockPhase.NORMAL   -> "GOLD x1" to Color(0.95f, 0.85f, 0.55f, 0.85f)
         }
         font.setUiScale(unit / 36f)
         font.color = color

@@ -43,8 +43,8 @@ class ArenaRenderer {
     fun resize(screenW: Int, screenH: Int, trayH: Float) {
         scale = (screenH - trayH) / (Arena.MAX_Y - Arena.MIN_Y)
         arenaLeft = (screenW - (Arena.MAX_X - Arena.MIN_X) * scale) / 2f
-        // Elixir bar sits just above the card tray, with a numbered badge on its left end.
-        val barH = max(14f, screenH * 0.021f)
+        // The gold meter sits just above the card tray, with a numbered coin on its left end.
+        val barH = max(22f, screenH * 0.034f)
         bar.set(screenW * 0.19f, trayH + 8f, screenW * 0.64f, barH)
         badgeR = barH * 1.05f
         scene.resize(screenW, screenH, trayH)
@@ -203,6 +203,10 @@ class ArenaRenderer {
         sr.end()
     }
 
+    /**
+     * The gold meter: ten small stacks of coins in a row. Each stack holds three coins and fills one coin at a time
+     * (the coin that is being earned grows), so the whole row shows the amount from 0 to 10. A numbered gold coin sits at its left end.
+     */
     private fun drawElixirBar(elixir: Float, rate: Float) {
         val now = TimeUtils.millis()
         val denied = UiFeedback.deniedAmount()
@@ -210,39 +214,61 @@ class ArenaRenderer {
         val double = rate > 1f
         val glow = if (double) 0.5f + 0.5f * sin(now * 0.008f) else 0f
 
-        sr.color = Color(0.05f, 0.02f, 0.08f, 1f)
+        // dark tray under the stacks
+        sr.color = Color(0.10f, 0.07f, 0.02f, 1f)
         sr.rect(x - 3f, bar.y - 3f, bar.width + 6f, bar.height + 6f)
-        sr.color = Color(0.20f, 0.12f, 0.26f, 1f)
+        sr.color = Color(0.20f, 0.14f, 0.05f, 1f)
         sr.rect(x, bar.y, bar.width, bar.height)
 
-        val fill = Color(COLOR_ELIXIR).lerp(Color(1f, 0.55f, 1f, 1f), glow * 0.55f).lerp(Color(0.95f, 0.15f, 0.15f, 1f), denied)
-        sr.color = fill
-        sr.rect(x, bar.y, bar.width * (elixir / 10f).coerceIn(0f, 1f), bar.height)
-        // whole-elixir dividers
-        sr.color = Color(0.08f, 0.03f, 0.12f, 1f)
-        for (i in 1..9) sr.rect(x + bar.width * i / 10f - 1f, bar.y, 2f, bar.height)
+        val cell = bar.width / 10f
+        val cw = cell * 0.78f                       // coin width
+        val ch = bar.height * 0.30f                 // coin face height (the ellipse)
+        val th = bar.height * 0.17f                 // coin thickness
+        val top = Color(GOLD_TOP).lerp(Color(1f, 0.95f, 0.6f, 1f), glow * 0.5f).lerp(Color(0.95f, 0.2f, 0.15f, 1f), denied)
+        val side = Color(GOLD_SIDE).lerp(Color(0.95f, 0.45f, 0.1f, 1f), glow * 0.4f).lerp(Color(0.6f, 0.08f, 0.05f, 1f), denied)
+        for (i in 0 until 10) {
+            val cx = x + cell * (i + 0.5f)
+            val base = bar.y + bar.height * 0.10f
+            val fill = (elixir - i).coerceIn(0f, 1f) * 3f      // 0..3 coins in this stack
+            // empty places for the coins, so the capacity is visible
+            sr.color = Color(0.30f, 0.22f, 0.08f, 1f)
+            for (k in 0 until 3) sr.ellipse(cx - cw / 2f, base + k * th, cw, ch)
+            for (k in 0 until 3) {
+                val part = (fill - k).coerceIn(0f, 1f)
+                if (part <= 0f) continue
+                val w = cw * (0.35f + 0.65f * part)                  // a coin that is being earned grows to full size
+                val y = base + k * th
+                sr.color = side; sr.rect(cx - w / 2f, y + ch / 2f, w, th); sr.ellipse(cx - w / 2f, y, w, ch)   // edge of the coin
+                sr.color = top; sr.ellipse(cx - w / 2f, y + th, w, ch)                                         // its face
+                sr.color = Color(top).lerp(Color(1f, 1f, 0.8f, 1f), 0.45f); sr.ellipse(cx - w * 0.28f, y + th + ch * 0.22f, w * 0.56f, ch * 0.56f)
+            }
+        }
 
-        // numbered badge
+        // numbered gold coin at the left end
         val cx = x
         val cy = bar.y + bar.height / 2f
-        sr.color = Color(0.05f, 0.02f, 0.08f, 1f)
+        sr.color = GOLD_RIM
         sr.circle(cx, cy, badgeR + 3f, 24)
-        sr.color = Color(COLOR_ELIXIR).lerp(Color(1f, 0.55f, 1f, 1f), glow * 0.45f).lerp(Color(0.95f, 0.15f, 0.15f, 1f), denied)
+        sr.color = Color(top)
         sr.circle(cx, cy, badgeR, 24)
+        sr.color = Color(side).lerp(Color.WHITE, 0.1f)
+        sr.circle(cx, cy, badgeR * 0.80f, 24)
+        sr.color = Color(top)
+        sr.circle(cx, cy, badgeR * 0.70f, 24)
     }
 
-    /** Elixir number, "x2" tag and the double-elixir banner. Call inside a SpriteBatch begin/end. */
+    /** Gold number, "x2" tag and the double-gold banner. Call inside a SpriteBatch begin/end. */
     fun drawElixirText(batch: SpriteBatch, font: BitmapFont, elixir: Float, rate: Float) {
         val prevX = font.data.scaleX
         val prevY = font.data.scaleY
         val cy = bar.y + bar.height / 2f
-        font.color = Color.WHITE
+        font.color = GOLD_TEXT
         font.setUiScale(badgeR / 9.5f)
         layout.setText(font, elixir.toInt().coerceIn(0, 10).toString())
         font.draw(batch, layout, bar.x - layout.width / 2f, cy + layout.height / 2f)
         if (rate > 1f) {
             font.setUiScale(badgeR / 12f)
-            font.color = Color(1f, 0.85f, 1f, 1f)
+            font.color = Color(1f, 0.88f, 0.4f, 1f)
             layout.setText(font, "x${rate.toInt()}")
             font.draw(batch, layout, bar.x + bar.width + 8f, cy + layout.height / 2f)
         }
@@ -250,7 +276,7 @@ class ArenaRenderer {
             val k = ((bannerUntilMs - TimeUtils.millis()) / 3200f).coerceIn(0f, 1f)
             font.setUiScale(badgeR / 6.5f)
             font.color = Color(1f, 0.85f, 0.3f, (k * 3f).coerceAtMost(1f))
-            layout.setText(font, "DOUBLE ELIXIR!")
+            layout.setText(font, "DOUBLE GOLD!")
             font.draw(batch, layout, (bar.x * 2f + bar.width) / 2f - layout.width / 2f, bar.y + bar.height + badgeR * 5f)
         }
         font.color = Color.WHITE
@@ -277,6 +303,9 @@ class ArenaRenderer {
     }
 
     companion object {
-        private val COLOR_ELIXIR = Color(0.65f, 0.10f, 0.85f, 1f)
+        private val GOLD_TOP = Color(1f, 0.80f, 0.15f, 1f)
+        private val GOLD_SIDE = Color(0.74f, 0.50f, 0.06f, 1f)
+        private val GOLD_RIM = Color(0.30f, 0.19f, 0.02f, 1f)
+        private val GOLD_TEXT = Color(0.33f, 0.19f, 0.0f, 1f)
     }
 }

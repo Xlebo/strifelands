@@ -47,7 +47,7 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
     private val panel = Color(0.13f, 0.15f, 0.21f, 1f)
     private val accent = Color(0.18f, 0.42f, 0.80f, 1f)
     private val gold = Color(0.95f, 0.78f, 0.25f, 1f)
-    private val elixir = Color(0.65f, 0.10f, 0.85f, 1f)
+    private val elixir = Color(1f, 0.80f, 0.15f, 1f)   // gold
 
     private fun artOf(card: CardType): Texture? = art.getOrPut(card) {
         try {
@@ -210,7 +210,7 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
             }
             texts += { text(msg, w / 2f, warnY, u / 480f, gold) }
         }
-        texts += { text("deck avg ${"%.1f".format(choices.deck.averageElixir(CardHandUI.COSTS::getValue))} elixir", w / 2f, py + ph + u * 0.035f, u / 480f, Color.LIGHT_GRAY) }
+        texts += { text("deck avg ${"%.1f".format(choices.deck.averageElixir(CardHandUI.COSTS::getValue))} gold", w / 2f, py + ph + u * 0.035f, u / 480f, Color.LIGHT_GRAY) }
     }
 
     private fun botInfo(p: BotPersonality) = when (p) {
@@ -228,7 +228,7 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         val avg = deck.averageElixir(CardHandUI.COSTS::getValue)
         val top = h - u * 0.07f
         texts += { text("YOUR DECK", w / 2f - u * 0.2f, top, u / 330f) }
-        texts += { text("avg ${"%.1f".format(avg)}", w / 2f + u * 0.3f, top, u / 400f, Color(0.85f, 0.45f, 1f, 1f)) }
+        texts += { text("avg ${"%.1f".format(avg)}", w / 2f + u * 0.3f, top, u / 400f, Color(1f, 0.82f, 0.25f, 1f)) }
 
         val cols = 4
         val gap = u * 0.025f
@@ -277,7 +277,7 @@ class MenuScreen(private val game: StrifelandsGame) : ScreenAdapter() {
         artOf(card)?.let { b.draw(it, x + (cw - side) / 2f, y + ch * 0.2f, side, side) }
         b.setColor(1f, 1f, 1f, 1f)
         text(CardHandUI.LABELS[card] ?: card.name, x + cw / 2f, y + ch * 0.12f, cw / 112f, Color(1f, 1f, 1f, alpha))
-        text("${CardHandUI.COSTS[card]}", x + cw * 0.17f, y + ch - cw * 0.17f, cw / 120f, Color(elixir.r + 0.2f, elixir.g + 0.3f, elixir.b, alpha))
+        text("${CardHandUI.COSTS[card]}", x + cw * 0.17f, y + ch - cw * 0.17f, cw / 120f, Color(1f, 0.85f, 0.3f, alpha))
     }
 
     private fun onSlotTap(slot: Int) {

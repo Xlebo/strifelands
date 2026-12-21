@@ -104,9 +104,17 @@ class CardHandUI(private val font: BitmapFont, private val deck: List<CardType> 
                 else               -> Color(0.18f, 0.38f, 0.72f, 1f)
             }
             sr.rect(slotX(screenW, i), slotY, cardW, cardH)
-            // Elixir cost badge, bottom centre
-            sr.color = if (elixir < cost || i == pendingSlot) Color(0.30f, 0.12f, 0.36f, 1f) else ELIXIR_COLOR
-            sr.circle(slotX(screenW, i) + cardW / 2f, badgeCy(), badgeR(), 18)
+            // Cost badge, bottom centre: a gold coin (dull when it cannot be afforded)
+            val on = elixir >= cost && i != pendingSlot
+            val bx = slotX(screenW, i) + cardW / 2f
+            sr.color = if (on) GOLD_RIM else Color(0.16f, 0.13f, 0.07f, 1f)
+            sr.circle(bx, badgeCy(), badgeR() + 2f, 18)
+            sr.color = if (on) GOLD_COLOR else Color(0.42f, 0.35f, 0.18f, 1f)
+            sr.circle(bx, badgeCy(), badgeR(), 18)
+            sr.color = if (on) GOLD_EDGE else Color(0.34f, 0.28f, 0.14f, 1f)
+            sr.circle(bx, badgeCy(), badgeR() * 0.80f, 18)
+            sr.color = if (on) GOLD_COLOR else Color(0.42f, 0.35f, 0.18f, 1f)
+            sr.circle(bx, badgeCy(), badgeR() * 0.70f, 18)
         }
 
         sr.end()
@@ -142,8 +150,8 @@ class CardHandUI(private val font: BitmapFont, private val deck: List<CardType> 
             layout.setText(font, LABELS.getValue(card))
             font.draw(batch, layout, x + cardW / 2f - layout.width / 2f, slotY + cardH - gap * 0.6f)
 
-            // Cost, centred in the badge
-            font.color = Color.WHITE
+            // Cost, centred in the coin
+            font.color = GOLD_TEXT
             font.setUiScale(fontScale * 0.9f)
             layout.setText(font, cost.toString())
             font.draw(batch, layout, x + cardW / 2f - layout.width / 2f, badgeCy() + layout.height / 2f)
@@ -163,7 +171,7 @@ class CardHandUI(private val font: BitmapFont, private val deck: List<CardType> 
             font.color = Color(0.75f, 0.85f, 1f, 1f)
             layout.setText(font, "NEXT")
             font.draw(batch, layout, nx + nextW / 2f - layout.width / 2f, ny + nh - gap * 0.5f)
-            font.color = Color.WHITE
+            font.color = Color(1f, 0.85f, 0.3f, 1f)
             layout.setText(font, COSTS.getValue(card).toString())
             font.draw(batch, layout, nx + nextW / 2f - layout.width / 2f, ny + nh * 0.27f)
             font.setUiScale(fontScale)
@@ -181,7 +189,10 @@ class CardHandUI(private val font: BitmapFont, private val deck: List<CardType> 
         /** Cards that can be played at a time, and the width of the "next" preview relative to a card. */
         const val SLOTS = 4
         private const val NEXT_RATIO = 0.62f
-        private val ELIXIR_COLOR = Color(0.65f, 0.10f, 0.85f, 1f)
+        private val GOLD_COLOR = Color(1f, 0.80f, 0.15f, 1f)
+        private val GOLD_EDGE = Color(0.74f, 0.50f, 0.06f, 1f)
+        private val GOLD_RIM = Color(0.30f, 0.19f, 0.02f, 1f)
+        private val GOLD_TEXT = Color(0.33f, 0.19f, 0.0f, 1f)
 
         val COSTS = mapOf(
             CardType.KNIGHT     to 3,
