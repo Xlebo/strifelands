@@ -120,8 +120,8 @@ class HordeTest {
         }
     }
 
-    @Test fun `two archers or two skeletons placed on one tile cross the bridge side by side`() {
-        for ((card, x) in listOf(CardType.ARCHER to 950f, CardType.SKELETONS to 950f, CardType.ARCHER to 350f, CardType.SCAMPS to 1550f)) {
+    @Test fun `two archers or two scamps placed on one tile cross the bridge side by side`() {
+        for ((card, x) in listOf(CardType.ARCHER to 950f, CardType.SCAMPS to 950f, CardType.ARCHER to 350f, CardType.SLINGERS to 1550f)) {
             for (seed in 1..4) {
                 val s = GameState(Random(seed)).also { it.elixir[0] = 10f }
                 s.towers.forEach { it.attackCooldown = 1_000_000 }
@@ -138,5 +138,14 @@ class HordeTest {
                 assertTrue(us.all { it.y > Arena.RIVER_Y1 }, "$card at x=$x seed=$seed crossed")
             }
         }
+    }
+
+    @Test fun `a troop that fits the lane keeps its x, one beside the bridge only brings its near edge to the bridge's edge, giants use the middle`() {
+        fun wp(x: Float, r: Float) = Pathing.waypoint(x, 1300f, 950f, 1700f, 950f, r).x
+        assertEquals(955f, wp(955f, 38f), 0.01f)                 // knight (lane +-12) already fits
+        assertEquals(930f, wp(930f, 25f), 0.01f)                 // archer inside its lane (+-25)
+        assertEquals(962f, wp(1100f, 38f), 0.01f)                // right of the bridge: right edge to the bridge's right edge (950 + 50 - 38)
+        assertEquals(925f, wp(800f, 25f), 0.01f)                 // left of the bridge: left edge to the bridge's left edge
+        assertEquals(950f, wp(1010f, 65f), 0.01f)                // giant: wider than the bridge, the middle line
     }
 }

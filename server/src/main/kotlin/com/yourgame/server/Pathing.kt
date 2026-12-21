@@ -11,8 +11,6 @@ import kotlin.math.hypot
 object Pathing {
     /** How far from the river the entry/exit points of a bridge lie. */
     private const val MARGIN = 15f
-    /** A unit counts as lined up with a bridge when its x is this close to the bridge centre. */
-    private const val ALIGN = 8f
     /** A unit pushed this far (or less) beside a bridge, inside the river band, slides back onto the bridge instead of being put on the bank. */
     private const val EDGE_SLIDE = 80f
     private const val EDGE_DEPTH = 25f
@@ -45,15 +43,17 @@ object Pathing {
         val bx = bridgeX ?: bridgeFor(x, tx)
         val entryY = if (mine == 0) Arena.RIVER_Y0 - MARGIN else Arena.RIVER_Y1 + MARGIN
         val exitY = if (mine == 0) Arena.RIVER_Y1 + MARGIN else Arena.RIVER_Y0 - MARGIN
-        // Lined up = anywhere in the lane, not only on the centre line: a troop keeps its own place across the bridge, so two slim
-        // troops that arrive side by side (two archers on one tile) cross side by side instead of both squeezing onto the middle.
-        // A troop that already fits the lane does not move sideways at all. One that does not fit moves only as far as it must when it is
-        // slim (right of the bridge: its right edge to the bridge's right edge). A wide one (two of them can never stand abreast)
-        // heads for the middle instead: at the edges several of them would block each other side by side at the mouth.
-        val inLane = abs(x - bx) <= lane + ALIGN
-        val laneX = if (inLane || radius <= Arena.BRIDGE_HALF / 2f) x.coerceIn(bx - lane, bx + lane) else bx
-        return if (abs(x - laneX) > ALIGN) Waypoint(laneX, entryY) else Waypoint(laneX, exitY)
+        // Every troop (a giant, wider than the bridge, has a lane of zero width: the middle line) stands in the bridge's lane or is brought
+        // there with as little sideways movement as possible: one that already fits does not move sideways at all, one beside the bridge
+        // only brings its near edge level with the bridge's edge (right of the bridge: right edge to right edge).
+        val laneX = x.coerceIn(bx - lane, bx + lane)
+        // It walks on while it is still a little off the lane (within what the mouth lets through, see clampGround), sliding in as it goes,
+        // so two wide troops that cannot stand abreast do not wait at the mouth for each other.
+        return if (abs(x - bx) > lane + entrySlack(radius)) Waypoint(laneX, entryY) else Waypoint(laneX, exitY)
     }
+
+    /** How far outside the lane a troop's centre may be and still be let onto the bridge from its mouth (the snap into the lane is at most this). */
+    fun entrySlack(radius: Float) = maxOf(ENTRY_SLACK, 0.7f * radius)
 
     /** Walking distance from ([x], [y]) to ([tx], [ty]): straight for flyers, around the river via the best bridge for ground units. */
     fun distance(x: Float, y: Float, tx: Float, ty: Float, flying: Boolean, bridgeX: Float? = null): Float {
@@ -83,7 +83,7 @@ object Pathing {
             // bank beside the mouth just stops at the bank, it must not be teleported sideways onto the bridge.
             val depth = minOf(cy - Arena.RIVER_Y0, Arena.RIVER_Y1 - cy)
             val lane = maxOf(0f, Arena.BRIDGE_HALF - radius)
-            val onIt = if (depth > EDGE_DEPTH) abs(cx - bx) <= Arena.BRIDGE_HALF + EDGE_SLIDE else abs(cx - bx) <= lane + maxOf(ENTRY_SLACK, 0.7f * radius)
+            val onIt = if (depth > EDGE_DEPTH) abs(cx - bx) <= Arena.BRIDGE_HALF + EDGE_SLIDE else abs(cx - bx) <= lane + entrySlack(radius)
             if (onIt) {
                 // On (or shoved off the side of) a bridge: the whole hitbox stays on it, so the centre stays within the bridge's
                 // half width minus the troop's radius (a troop wider than the bridge walks down its middle line). Keeps the progress made.
