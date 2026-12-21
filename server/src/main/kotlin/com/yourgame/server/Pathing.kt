@@ -47,8 +47,11 @@ object Pathing {
         val exitY = if (mine == 0) Arena.RIVER_Y1 + MARGIN else Arena.RIVER_Y0 - MARGIN
         // Lined up = anywhere in the lane, not only on the centre line: a troop keeps its own place across the bridge, so two slim
         // troops that arrive side by side (two archers on one tile) cross side by side instead of both squeezing onto the middle.
-        // Only slim troops (two of them fit in the lane) do that; a wider one lines up on the middle, as before.
-        val laneX = if (radius <= Arena.BRIDGE_HALF / 2f) x.coerceIn(bx - lane, bx + lane) else bx
+        // A troop that already fits the lane does not move sideways at all. One that does not fit moves only as far as it must when it is
+        // slim (right of the bridge: its right edge to the bridge's right edge). A wide one (two of them can never stand abreast)
+        // heads for the middle instead: at the edges several of them would block each other side by side at the mouth.
+        val inLane = abs(x - bx) <= lane + ALIGN
+        val laneX = if (inLane || radius <= Arena.BRIDGE_HALF / 2f) x.coerceIn(bx - lane, bx + lane) else bx
         return if (abs(x - laneX) > ALIGN) Waypoint(laneX, entryY) else Waypoint(laneX, exitY)
     }
 
